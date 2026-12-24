@@ -6,11 +6,13 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 | Suite | Result |
 |:--|:--|
-| Rules, bots, saving (`Seep.Core.Tests`) | 167 passed, 0 failed |
+| Rules, bots, saving (`Seep.Core.Tests`) | 175 passed, 0 failed |
 | Server (`Seep.Server.Tests`) | 79 passed, 0 failed, 4 skipped (combinations with more people than seats) |
 | Screens in Unity (`Seep.PlayTests`), four languages, 320x568 to 800x1280, one full online match on the real server | 31 passed, 0 failed, **before** the change below |
 
 **Added later the same day:** terms and conditions, Google login, bots thinking in the background. Rule and server tests ran with these changes. The app code compiles against the Unity libraries, but the screen tests, the APK and the emulator were **not** run again: Unity had no licence, because Unity Hub was no longer on the PC.
+
+**Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
 ## 10,400 bot matches
 
