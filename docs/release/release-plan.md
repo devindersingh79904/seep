@@ -4,7 +4,7 @@
 Everything marked here needs the owner's accounts, money or signature.
 
 1. **Decide:** package ID (`com.devinderpanesar.seep`, cannot change after the first upload), the under-9 rule, audience 18+.
-2. **Repository:** allow the first commit and a push to a private repository, which EasyPanel needs.
+2. **Repository:** done, `devindersingh79904/seep` (private). Give EasyPanel read access to it.
 3. **Server:** domain, EasyPanel service, volume and settings as in [online.md](../online.md) section 4.
 4. **Facebook (optional):** Meta app, ID and secret in EasyPanel only.
 5. **Notifications (optional):** Firebase project, six values in EasyPanel ([online.md](../online.md) section 6).
