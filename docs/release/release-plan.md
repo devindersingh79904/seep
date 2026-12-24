@@ -6,7 +6,8 @@ Everything marked here needs the owner's accounts, money or signature.
 1. **Decide:** package ID (`com.devinderpanesar.seep`, cannot change after the first upload), the under-9 rule, audience 18+.
 2. **Repository:** done, `devindersingh79904/seep` (private). Give EasyPanel read access to it.
 3. **Server:** domain, EasyPanel service, volume and settings as in [online.md](../online.md) section 4.
-4. **Facebook (optional):** Meta app, ID and secret in EasyPanel only.
+4. **Facebook and Google login (optional):** ID and secret of each in EasyPanel only ([online.md](../online.md) section 5).
+   **Terms and privacy policy:** let a lawyer read [terms.md](../terms.md) and [privacy-policy.md](../privacy-policy.md). They are drafts by the developer, not legal advice.
 5. **Notifications (optional):** Firebase project, six values in EasyPanel ([online.md](../online.md) section 6).
 6. **Upload key:** create it with the command below, keep two copies outside the project.
 7. **Play Console:** create the app, paste the [listing](store-listing.md), the [answers](play-console-answers.md) and the pictures.
@@ -29,7 +30,7 @@ keytool -genkeypair -v -keystore seep-upload.jks -alias seep -keyalg RSA -keysiz
 - [ ] Installed on a real phone: solo, pass and play, online with a second phone
 - [ ] Airplane mode: solo works, online explains the missing connection
 - [ ] Update over the previous version keeps score and unfinished game
-- [ ] `https://your-domain/health`, `/privacy` and `/delete` open
+- [ ] `https://your-domain/health`, `/privacy`, `/terms` and `/delete` open
 - [ ] Android app has only INTERNET, ACCESS_NETWORK_STATE, VIBRATE, POST_NOTIFICATIONS, WAKE_LOCK and the Firebase receive permission
 
 ## Test and rollout

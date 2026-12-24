@@ -26,7 +26,7 @@ namespace Seep.Core.Profile
         /// <summary>The hand is ordered by value instead of by suit.</summary>
         public bool SortByValue { get; set; }
 
-        /// <summary>The player confirmed to be 18 and accepted the privacy policy for online play.</summary>
+        /// <summary>The player confirmed to be 18 and accepted the terms for online play.</summary>
         public bool OnlineAccepted { get; set; }
 
         /// <summary>A rule: read when a match starts, so it never changes one in progress.</summary>

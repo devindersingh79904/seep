@@ -23,9 +23,9 @@ The server also keeps a short technical log: the time, your account number, what
 
 Your network address reaches the server with every connection. We use it only to limit abuse and do not store it in the game database.
 
-## Facebook login
+## Facebook or Google login
 
-Login is optional. If you use it, we receive the number that Facebook gives our app for you, and your public name. We store that number to find your account again. We store the name only if you had not chosen one. We do not receive your password, friends or email address, and we never post anything.
+Login is optional and only offered when we have switched it on. If you use it, we receive the number that Facebook or Google gives us for you, and basic public profile details such as your name. We store that number to find your account again. We store the name only if you had not chosen one, and nothing else. We do not receive your password, friends or email address, and we never post anything.
 
 ## Who can see what
 
@@ -51,7 +51,7 @@ If backup is on in your Android settings, Android may keep a copy of the game's 
 ## Deleting your data
 
 - In the app: Play online, then your profile, then Delete account.
-- On the web: the Delete your account page of the game server, for accounts with a Facebook login.
+- On the web: the Delete your account page of the game server, for accounts with a Facebook or Google login.
 - Your name, avatar, login, coins, statistics, blocks and reports are removed at once. Coin movements stay without any name or login. Server backups are replaced within 30 days.
 - Clearing the app's storage or uninstalling removes what is on the phone. A guest account that was not deleted first can then no longer be opened by anyone.
 

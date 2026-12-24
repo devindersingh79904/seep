@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Seep.Core.Bots;
@@ -16,6 +17,7 @@ namespace Seep.Core.Online
         private readonly string _secret;
         private readonly DeckSource _decks;
         private readonly IBot _bot;
+        private readonly IBot _quickBot;
         private readonly List<MatchCommand> _commands = new List<MatchCommand>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
@@ -27,6 +29,7 @@ namespace Seep.Core.Online
             _secret = secret;
             _decks = decks;
             _bot = BotFactory.Create(BotLevel.Hard, rng);
+            _quickBot = BotFactory.Create(BotLevel.Medium, rng);
             Engine = new MatchEngine(settings, decks, log);
             _events.AddRange(Engine.TakeOpeningEvents());
             SeepsBySeat = new int[settings.Players];
@@ -52,10 +55,16 @@ namespace Seep.Core.Online
         }
 
         /// <summary>What a bot would do for the current seat, seeing only what that seat may see.</summary>
-        public MatchCommand BotChoice()
+        /// <returns>The thinking itself, which may run on another thread: it works on a copy of the table. True asks for a quick, simpler answer.</returns>
+        public Func<bool, MatchCommand> BotChoice()
         {
             BotView view = BotView.For(Engine, Engine.CurrentSeat);
-            return Engine.Phase == MatchPhase.Bidding ? MatchCommand.OfBid(_bot.ChooseBid(view)) : MatchCommand.OfMove(_bot.ChooseMove(view));
+            bool bidding = Engine.Phase == MatchPhase.Bidding;
+            return quick =>
+            {
+                IBot bot = quick ? _quickBot : _bot;
+                return bidding ? MatchCommand.OfBid(bot.ChooseBid(view)) : MatchCommand.OfMove(bot.ChooseMove(view));
+            };
         }
 
         /// <summary>The fingerprint of the deck in play, and the deck itself once the deal is over.</summary>

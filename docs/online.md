@@ -56,6 +56,8 @@ SEEP_Server__PublicUrl=https://play.example.com
 SEEP_Server__BehindProxy=true
 SEEP_Logins__facebook__ClientId=
 SEEP_Logins__facebook__ClientSecret=
+SEEP_Logins__google__ClientId=
+SEEP_Logins__google__ClientSecret=
 # Notifications, see section 6. Leave out to run without them.
 SEEP_Push__ProjectId=
 SEEP_Push__ClientEmail=
@@ -79,15 +81,20 @@ A new deployment interrupts running matches for a few seconds. They are stored a
 
 Without EasyPanel: `server/docker-compose.yml` starts the same image with its own HTTPS proxy.
 
-## 5. Facebook login
+## 5. Facebook and Google login
 
-Leave both Facebook values empty to run without it; everybody then plays as a guest. To switch it on, create an app at developers.facebook.com, add Facebook Login and enter:
+The app shows only the logins whose two values are set. Without any, everybody plays as a guest. No new app version is needed to switch one on.
+
+**Facebook:** create an app at developers.facebook.com, add Facebook Login and enter:
 
 | Field | Value |
 |:--|:--|
 | Valid OAuth redirect URI | `https://your-domain/auth/facebook/callback` |
 | Privacy policy | `https://your-domain/privacy` |
 | Data deletion callback | `https://your-domain/facebook/delete` |
+| Terms of service | `https://your-domain/terms` |
+
+**Google:** in console.cloud.google.com set up the consent screen (scopes `openid` and `profile`, the same privacy and terms addresses), then create an OAuth client of the type **Web application** with the redirect URI `https://your-domain/auth/google/callback`.
 
 ## 6. Notifications
 

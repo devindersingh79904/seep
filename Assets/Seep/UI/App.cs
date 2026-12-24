@@ -222,7 +222,9 @@ namespace Seep.UI
 
         public void ShowSettings() => Show(new SettingsScreen(this));
 
-        public void ShowPrivacy() => Show(new PrivacyScreen(this));
+        public void ShowPrivacy() => Show(new DocumentScreen(this, "privacy", "Privacy", ShowSettings));
+
+        public void ShowTerms() => Show(new DocumentScreen(this, "terms", "Terms", ShowSettings));
 
         public void ShowTutorial() => Show(new TutorialScreen(this, new TutorialMatch(PlayerName, RandomNames(1)[0], NewMatchLog())));
 
@@ -245,12 +247,16 @@ namespace Seep.UI
                 EnterOnline();
                 return;
             }
-            Ui.Dialog(_root, Strings.Get("onlineFirstTitle"), Strings.Get("onlineFirstBody"), Strings.Get("onlineFirstYes"), "btn-primary", () =>
+            VisualElement consent = Ui.Dialog(_root, Strings.Get("onlineFirstTitle"), Strings.Get("onlineFirstBody"), Strings.Get("onlineFirstYes"), "btn-primary", () =>
             {
                 Data.Settings.OnlineAccepted = true;
                 Save();
                 EnterOnline();
             }, Strings.Get("cancel"));
+            // Both can be read before agreeing. Back leads to this question again.
+            void Link(string key, string resource) => consent.Q(className: "dialog").Add(Ui.Button(Strings.Get(key), "btn-quiet", () => { consent.RemoveFromHierarchy(); Show(new DocumentScreen(this, key, resource, () => { ShowHome(); PlayOnline(); })); }));
+            Link("terms", "Terms");
+            Link("privacy", "Privacy");
         }
 
         private void EnterOnline()

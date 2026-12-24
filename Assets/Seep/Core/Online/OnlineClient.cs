@@ -65,6 +65,9 @@ namespace Seep.Core.Online
         /// <summary>The public Firebase settings of this server, or null when it sends no notifications.</summary>
         public JsonObject PushSetup { get; private set; }
 
+        /// <summary>The logins this server offers, such as "facebook" and "google".</summary>
+        public IReadOnlyList<string> Logins { get; private set; } = Array.Empty<string>();
+
         public ConnectionState Connection { get; private set; }
         public string Token { get; private set; }
         public OnlineAccount Account { get; private set; }
@@ -207,6 +210,7 @@ namespace Seep.Core.Online
             Connection = ConnectionState.Online;
             KeepToken(answer);
             PushSetup = answer.Object("notifications");
+            Logins = answer.Texts("logins");
             if (!answer.Has("room")) ClearRoom();
             if (!answer.Has("game")) CloseGame();
             Changed?.Invoke();

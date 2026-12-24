@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Seep.Core.Engine;
 using Seep.Core.Logging;
@@ -20,6 +21,8 @@ public sealed class Hub(Store store, Economy economy, ServerOptions options, Log
     /// <summary>No vowels, 0, 1, I, L or O: easy to read aloud and no accidental words.</summary>
     private const string CodeLetters = "23456789BCDFGHJKMNPQRSTVWXYZ";
 
+    private static readonly TimeSpan PatienceForBots = TimeSpan.FromMilliseconds(500);
+
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Connection> _connections = [];
     private readonly Dictionary<string, Room> _rooms = [];
@@ -29,13 +32,32 @@ public sealed class Hub(Store store, Economy economy, ServerOptions options, Log
     private readonly Limiter _talk = new(options.TalksPerMinute, TimeSpan.FromMinutes(1), time);
     private readonly Limiter _reports = new(options.ReportsPerDay, TimeSpan.FromDays(1), time);
     private readonly IRandomSource _rng = new SecureRandomSource();
+    private readonly SemaphoreSlim _thinking = new(Math.Max(1, Environment.ProcessorCount - 1));
 
     public int RoomCount
     {
         get { lock (_gate) return _rooms.Count; }
     }
 
-    private Room.Services RoomServices => new(store, economy, options, time, Send, _connections.ContainsKey, push.YourTurn);
+    private Room.Services RoomServices => new(store, economy, options, time, Send, _connections.ContainsKey, push.YourTurn, Think);
+
+    /// <summary>
+    /// Bots think outside the lock, and never on all processors at once, so that people are answered quickly.
+    /// When the server is so busy that a bot had to wait, it plays a simpler move instead of holding up its table.
+    /// </summary>
+    private async Task<MatchCommand> Think(Func<bool, MatchCommand> choose)
+    {
+        long asked = Stopwatch.GetTimestamp();
+        await _thinking.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() => choose(Stopwatch.GetElapsedTime(asked) > PatienceForBots)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _thinking.Release();
+        }
+    }
 
     /// <summary>Continues the matches that ran when the server stopped. One that cannot go on is refunded.</summary>
     public void RestoreMatches()

@@ -12,8 +12,9 @@ public static class Pages
     public static void Map(WebApplication app)
     {
         app.MapGet("/health", (Hub hub) => Results.Text(Envelope.Response(0, Envelope.NewCorrelationId(), new JsonObject { ["rooms"] = hub.RoomCount }).ToString(), "application/json"));
-        app.MapGet("/", () => Page("Seep", "<p>Seep is a card game for 2 or 4 players. Bid. Build. Sweep.</p><p><a href='/privacy'>Privacy policy</a> · <a href='/delete'>Delete your account</a></p>"));
-        app.MapGet("/privacy", () => Page("Privacy policy", PolicyHtml()));
+        app.MapGet("/", () => Page("Seep", "<p>Seep is a card game for 2 or 4 players. Bid. Build. Sweep.</p><p><a href='/privacy'>Privacy policy</a> · <a href='/terms'>Terms and conditions</a> · <a href='/delete'>Delete your account</a></p>"));
+        app.MapGet("/privacy", () => Page("Privacy policy", DocumentHtml("privacy-policy.md")));
+        app.MapGet("/terms", () => Page("Terms and conditions", DocumentHtml("terms.md")));
 
         app.MapGet("/r/{code}", (string code) =>
         {
@@ -60,9 +61,9 @@ public static class Pages
         app.MapGet("/deleted/{receipt}", () => Page("Deletion finished", "<p>The Seep account of this Facebook login was deleted when the request arrived.</p>"));
     }
 
-    private static string PolicyHtml()
+    private static string DocumentHtml(string file)
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "privacy-policy.md");
+        string path = Path.Combine(AppContext.BaseDirectory, file);
         var html = new System.Text.StringBuilder();
         bool list = false;
         foreach (string line in File.ReadLines(path).Skip(1).Select(l => WebUtility.HtmlEncode(l.Trim())).Where(l => l.Length > 0))

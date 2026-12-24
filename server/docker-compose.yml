@@ -10,6 +10,8 @@ services:
       SEEP_Server__BehindProxy: "true"
       SEEP_Logins__facebook__ClientId: ${FACEBOOK_APP_ID:-}
       SEEP_Logins__facebook__ClientSecret: ${FACEBOOK_APP_SECRET:-}
+      SEEP_Logins__google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      SEEP_Logins__google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - data:/data # the database, and a copy for each of the last 14 days in /data/backups
 

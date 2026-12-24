@@ -258,18 +258,21 @@ namespace Seep.UI.Screens
             var parts = new List<VisualElement> { PlayerSheet.Stats(me.Stats) };
             if (me.IsGuest)
             {
-                parts.Add(Ui.Text(T("guestInfo"), "body gap"));
-                parts.Add(Ui.Button(T("facebook"), "btn-facebook", () =>
+                parts.Add(Ui.Text(T(Online.Logins.Count > 0 ? "guestInfo" : "guestOnly"), "body gap"));
+                foreach (string provider in Online.Logins)
                 {
-                    sheet.RemoveFromHierarchy();
-                    Do(done => Online.BeginLogin("facebook", answer =>
+                    parts.Add(Ui.Button(T("loginWith", ProviderName(provider)), "btn-" + provider, () =>
                     {
-                        if (answer.Flag("ok")) Application.OpenURL(answer.Text("url"));
-                        done(answer);
+                        sheet.RemoveFromHierarchy();
+                        Do(done => Online.BeginLogin(provider, answer =>
+                        {
+                            if (answer.Flag("ok")) Application.OpenURL(answer.Text("url"));
+                            done(answer);
+                        }));
                     }));
-                }));
+                }
             }
-            else parts.Add(Ui.Box("shuffle", new Icon(Glyph.Check, "icon icon-small", Palette.Gold), Ui.Text(T("linked"), "body")));
+            else parts.Add(Ui.Box("shuffle", new Icon(Glyph.Check, "icon icon-small", Palette.Gold), Ui.Text(T("linked", string.Join(", ", me.Providers.Select(ProviderName))), "body")));
             for (int i = 0; i < me.Blocked.Count; i++)
             {
                 int index = i;
@@ -287,6 +290,8 @@ namespace Seep.UI.Screens
             }));
             sheet = Ui.Sheet(App.Root, me.Name, Ui.Scroll(Ui.Box("stack", parts.ToArray())));
         }
+
+        private static string ProviderName(string provider) => char.ToUpperInvariant(provider[0]) + provider.Substring(1);
 
         /// <summary>Back from the browser. When this login already has an account, the player decides which one to keep.</summary>
         public void FinishLogin(string code, bool change) => Online.FinishLogin(code, change, answer =>

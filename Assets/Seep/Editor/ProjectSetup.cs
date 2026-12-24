@@ -44,11 +44,12 @@ namespace Seep.Editor
         [MenuItem("Seep/Build Android App Bundle (check only)")]
         public static void BuildCheckBundle() => Build(true, true);
 
-        /// <summary>The app shows the same privacy policy as the server, and knows the server from the build settings.</summary>
+        /// <summary>The app shows the same privacy policy and terms as the server, and knows the server from the build settings.</summary>
         private static void CopyTexts()
         {
             Directory.CreateDirectory(ResourceFolder);
             File.Copy("docs/privacy-policy.md", ResourceFolder + "Privacy.txt", true);
+            File.Copy("docs/terms.md", ResourceFolder + "Terms.txt", true);
             File.WriteAllText(ResourceFolder + "Server.txt", AppConfig.Load(".env").ServerUrl);
             AssetDatabase.Refresh();
         }

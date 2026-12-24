@@ -7,8 +7,10 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 | Suite | Result |
 |:--|:--|
 | Rules, bots, saving (`Seep.Core.Tests`) | 167 passed, 0 failed |
-| Server (`Seep.Server.Tests`) | 77 passed, 0 failed, 4 skipped (combinations with more people than seats) |
-| Screens in Unity (`Seep.PlayTests`), four languages, 320x568 to 800x1280, one full online match on the real server | 31 passed, 0 failed |
+| Server (`Seep.Server.Tests`) | 79 passed, 0 failed, 4 skipped (combinations with more people than seats) |
+| Screens in Unity (`Seep.PlayTests`), four languages, 320x568 to 800x1280, one full online match on the real server | 31 passed, 0 failed, **before** the change below |
+
+**Added later the same day:** terms and conditions, Google login, bots thinking in the background. Rule and server tests ran with these changes. The app code compiles against the Unity libraries, but the screen tests, the APK and the emulator were **not** run again: Unity had no licence, because Unity Hub was no longer on the PC.
 
 ## 10,400 bot matches
 
@@ -59,8 +61,15 @@ Found and fixed: SEEP-42, 43, 44, 45.
 ## Server
 
 - 500 people at once for 60 s: 13,250 requests, 0 errors, half answered within 15 ms, 99% within 187 ms, 109 MB memory. This was before the final bots, and no bots played.
-- **Known limit:** a Hard bot thinks about 6 ms per move on this PC and the server handles one thing at a time. Hundreds of tables with bots at once were not tested and could slow it down.
-- Docker image: starts, runs without root rights, `/health`, `/privacy`, `/delete` answer.
+- 300 people for 40 s, each at a table with three bots, server limited to 2 processors of this PC:
+
+| | Requests | Half within | 95% within | 99% within | Longest |
+|:--|--:|--:|--:|--:|--:|
+| Bots thinking while everybody waits (before) | 3479 | 30 ms | 479 ms | 1168 ms | 1494 ms |
+| Bots thinking in the background (now) | 3376 | 16 ms | 45 ms | 101 ms | 203 ms |
+
+  When a bot has waited half a second for its turn to think, it plays on Medium. A rented server can be slower than this PC.
+- Docker image: started without root rights and answered, before `/terms` was added. The same files were built and started again without Docker; `/health`, `/privacy`, `/terms`, `/delete` answer.
 
 ## Store bundle (debug key, `Builds/seep-check.aab`)
 
@@ -69,6 +78,6 @@ Found and fixed: SEEP-42, 43, 44, 45.
 ## Not tested
 
 - A real phone: speed, memory, battery, sound, feel of the vibration
-- Notifications through the real Firebase, and Facebook login with a real Meta app (both only against stand-ins)
+- Notifications through the real Firebase, and Facebook and Google login with real accounts (all only against stand-ins)
 - The server on EasyPanel with a domain and https
 - A bundle signed with the owner's upload key, and anything in the Play Console

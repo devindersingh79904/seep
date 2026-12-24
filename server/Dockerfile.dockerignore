@@ -4,6 +4,7 @@
 !Assets/Seep/Persistence
 !src
 !docs/privacy-policy.md
+!docs/terms.md
 **/bin
 **/obj
 **/*.meta

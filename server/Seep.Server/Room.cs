@@ -47,6 +47,10 @@ public sealed class Room
     private readonly Action<string, JsonObject> _send;
     private readonly Func<string, bool> _isConnected;
     private readonly Action<string> _tellTurn;
+    private readonly Func<Func<bool, MatchCommand>, Task<MatchCommand>> _think;
+
+    /// <summary>What a bot will do now, while it is thinking or waiting for its turn.</summary>
+    private Task<MatchCommand>? _choice;
     private HostedMatch? _match;
     private string _secret = "";
     private bool _settled;
@@ -61,7 +65,7 @@ public sealed class Room
 
     public Room(string code, MatchSettings settings, int entry, Services services)
     {
-        (_store, _economy, _options, _time, _send, _isConnected, _tellTurn) = (services.Store, services.Economy, services.Options, services.Time, services.Send, services.IsConnected, services.TellTurn);
+        (_store, _economy, _options, _time, _send, _isConnected, _tellTurn, _think) = (services.Store, services.Economy, services.Options, services.Time, services.Send, services.IsConnected, services.TellTurn, services.Think);
         Code = code;
         Settings = settings;
         Entry = entry;
@@ -69,7 +73,7 @@ public sealed class Room
         _lastUsed = _opened = _time.GetUtcNow();
     }
 
-    public sealed record Services(Store Store, Economy Economy, ServerOptions Options, TimeProvider Time, Action<string, JsonObject> Send, Func<string, bool> IsConnected, Action<string> TellTurn);
+    public sealed record Services(Store Store, Economy Economy, ServerOptions Options, TimeProvider Time, Action<string, JsonObject> Send, Func<string, bool> IsConnected, Action<string> TellTurn, Func<Func<bool, MatchCommand>, Task<MatchCommand>> Think);
 
     public string Code { get; }
     public MatchSettings Settings { get; private set; }
@@ -264,8 +268,11 @@ public sealed class Room
             Run(seat, MatchCommand.NextDeal);
             return;
         }
+        _choice ??= _think(_match.BotChoice());
+        if (!_choice.IsCompleted) return;
+        MatchCommand choice = _choice.GetAwaiter().GetResult();
         if (seat.IsPlaying && !seat.Away && ++seat.Missed >= _options.MissedTurns) seat.Away = true;
-        Run(seat, _match.BotChoice());
+        Run(seat, choice);
     }
 
     private void Run(Seat seat, MatchCommand command)
@@ -315,6 +322,8 @@ public sealed class Room
         double wait = engine.Phase == MatchPhase.DealScored ? _options.ScoreSeconds * 1000.0
             : seat.IsPlaying && !seat.Away ? _options.TurnSeconds * 1000.0 : _options.BotDelayMs;
         _actAt = _time.GetUtcNow().AddMilliseconds(showMs + wait);
+        // Bots use the time the phones need for the animation. A choice for an earlier position is dropped.
+        _choice = !_settled && (engine.IsPlaying || engine.Phase == MatchPhase.Bidding) && (!seat.IsPlaying || seat.Away) ? _think(_match.BotChoice()) : null;
         TellTurn();
     }
 

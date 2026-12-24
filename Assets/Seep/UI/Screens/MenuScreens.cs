@@ -217,23 +217,27 @@ namespace Seep.UI.Screens
             .Select(i => Ui.Box("panel", Ui.Text(T("r" + i + "t"), "heading gold"), Ui.Text(T("r" + i + "b"), "body"))).ToArray());
     }
 
-    /// <summary>The same text as docs/privacy-policy.md; the project setup copies it.</summary>
-    internal sealed class PrivacyScreen : AppScreen
+    /// <summary>The privacy policy or the terms: the same text as in docs; the project setup copies it.</summary>
+    internal sealed class DocumentScreen : AppScreen
     {
-        public PrivacyScreen(App app) : base(app) { }
+        private readonly string _title;
+        private readonly string _resource;
+        private readonly Action _back;
+
+        public DocumentScreen(App app, string title, string resource, Action back) : base(app) => (_title, _resource, _back) = (title, resource, back);
 
         public override VisualElement Build()
         {
             var parts = new List<VisualElement>();
-            foreach (string line in Resources.Load<TextAsset>("Privacy").text.Split('\n').Skip(1).Select(l => l.Trim()).Where(l => l.Length > 0))
+            foreach (string line in Resources.Load<TextAsset>(_resource).text.Split('\n').Skip(1).Select(l => l.Trim()).Where(l => l.Length > 0))
             {
                 if (line.StartsWith("## ", StringComparison.Ordinal)) parts.Add(Ui.Text(line.Substring(3), "heading gold policy-head"));
                 else parts.Add(Ui.Text(line.StartsWith("- ", StringComparison.Ordinal) ? "•  " + line.Substring(2) : line, "body policy-line"));
             }
-            return Ui.Box("screen", Ui.Header(T("privacy"), OnBack), Ui.Scroll(Ui.Box("panel", parts.ToArray())));
+            return Ui.Box("screen", Ui.Header(T(_title), OnBack), Ui.Scroll(Ui.Box("panel", parts.ToArray())));
         }
 
-        public override void OnBack() => App.ShowSettings();
+        public override void OnBack() => _back();
     }
 
     internal sealed class ScoreScreen : AppScreen
@@ -302,7 +306,7 @@ namespace Seep.UI.Screens
         public SettingsScreen(App app) : base(app) { }
 
         public override VisualElement Build() => Ui.Box("screen", Ui.Header(T("settings"), OnBack),
-            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ScoreScreen.ProfilePanel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).ToArray()));
+            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ScoreScreen.ProfilePanel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).Append(Ui.IconButton(Glyph.Book, T("terms"), "btn-secondary", App.ShowTerms)).ToArray()));
 
         public static string LanguageName(Language language) => language switch
         {

@@ -36,6 +36,7 @@
 .btn-secondary { background-color: rgba(255,255,255,0.1); border-color: rgba(255,253,248,0.28); }
 .btn-danger { background-color: #8E2433; border-bottom-width: 4px; border-bottom-color: #5E1420; }
 .btn-facebook { background-color: #1666D6; }
+.btn-google { background-color: #FFFFFF; color: #1F1F1F; }
 .btn-quiet { background-color: rgba(0,0,0,0); }
 .btn-small { height: 48px; font-size: 15px; padding: 0 14px; }
 .btn-tiny { height: 48px; font-size: 13px; padding: 0 8px; flex-shrink: 1; flex-grow: 1; min-width: 0; }

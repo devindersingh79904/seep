@@ -160,7 +160,7 @@ namespace Seep.PlayTests
             foreach ((string name, Action show) in new (string, Action)[]
             {
                 ("home", _app.ShowHome), ("solo", () => _app.ShowSetup(false)), ("family", () => _app.ShowSetup(true)),
-                ("rules", _app.ShowRules), ("score", _app.ShowScore), ("settings", _app.ShowSettings), ("privacy", _app.ShowPrivacy),
+                ("rules", _app.ShowRules), ("score", _app.ShowScore), ("settings", _app.ShowSettings), ("privacy", _app.ShowPrivacy), ("terms", _app.ShowTerms),
             })
             {
                 show();
@@ -498,6 +498,10 @@ namespace Seep.PlayTests
             _app.Data.Settings.Mode = MatchMode.Normal;
             Click("playOnline");
             yield return Capture("online-consent");
+            Click("terms");
+            Assert.That(_app.CurrentScreen, Is.InstanceOf<DocumentScreen>());
+            _app.Back();
+            yield return Frames(3);
             Click("onlineFirstYes");
             yield return Until(() => _app.Online.Account != null);
             yield return Capture("online-home");

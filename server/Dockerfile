@@ -5,7 +5,7 @@ COPY server/Seep.Server/ server/Seep.Server/
 COPY Assets/Seep/Core/ Assets/Seep/Core/
 COPY Assets/Seep/Persistence/ Assets/Seep/Persistence/
 COPY src/ src/
-COPY docs/privacy-policy.md docs/
+COPY docs/privacy-policy.md docs/terms.md docs/
 RUN dotnet publish server/Seep.Server -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

@@ -8,7 +8,7 @@ The Stitch pictures in `artifacts/design/new/` show an older design and are no l
 | Home | Profile, coins (when online), Play online, Play solo, Pass and play, Rules, Score, Settings. The tutorial is offered once |
 | Setup | Players 2 / 4, One deal / Baazi, Houses Multiple / Fix 2; bot level (solo) or names and seats (pass and play, at least two people) |
 | Rules, Tutorial | Nine short sections; nine steps on the real table |
-| Score, Settings, Privacy policy | Offline statistics; settings apply at once and are saved |
+| Score, Settings, Privacy policy, Terms | Offline statistics; settings apply at once and are saved |
 | Online | Coins, daily reward or free refill, the same game options, entry, room code, Quick play, Room with friends |
 | Room | Code with Copy and Share, seats, add a bot, Ready, Start. Quick play shows "Finding players" instead |
 | Player sheet | Win %, left early %, games, best streak, seeps; hide messages, block, report |

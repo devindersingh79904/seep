@@ -131,14 +131,15 @@ namespace Seep.Server.Tests
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             _facebook = builder.Build();
             _facebook.MapGet("/dialog", (string redirect_uri, string state, string client_id, string scope) =>
-                client_id == "app-id" && scope == "public_profile" ? Results.Redirect($"{redirect_uri}?code=fb-code&state={state}") : Results.BadRequest());
+                client_id == "app-id" && scope is "public_profile" or "openid profile" ? Results.Redirect($"{redirect_uri}?code=fb-code&state={state}") : Results.BadRequest());
             _facebook.MapPost("/token", async (HttpRequest r) =>
             {
                 IFormCollection form = await r.ReadFormAsync();
-                bool good = form["code"] == "fb-code" && form["client_secret"] == "app-secret" && form["redirect_uri"] == "http://seep.test/auth/facebook/callback";
+                bool good = form["code"] == "fb-code" && form["client_secret"] == "app-secret" && form["redirect_uri"].ToString() is "http://seep.test/auth/facebook/callback" or "http://seep.test/auth/google/callback";
                 return good ? Results.Json(new { access_token = "fb-token", token_type = "bearer" }) : Results.BadRequest();
             });
             _facebook.MapGet("/me", (HttpRequest r) => r.Headers.Authorization == "Bearer fb-token" ? Results.Json(new { id = FacebookUser.Id, name = FacebookUser.Name }) : Results.Unauthorized());
+            _facebook.MapGet("/userinfo", (HttpRequest r) => r.Headers.Authorization == "Bearer fb-token" ? Results.Json(new { sub = "google-7", name = "Asha" }) : Results.Unauthorized());
             _facebook.MapPost("/push-token", async (HttpRequest r) =>
             {
                 string[] parts = (await r.ReadFormAsync())["assertion"].ToString().Split('.');
@@ -161,6 +162,9 @@ namespace Seep.Server.Tests
                 _settings.TryAdd("Push:" + key, value);
             foreach ((string key, string value) in new[] { ("ClientId", "app-id"), ("ClientSecret", "app-secret"), ("AuthorizeUrl", url + "/dialog"), ("TokenUrl", url + "/token"), ("UserUrl", url + "/me") })
                 _settings.TryAdd("Logins:facebook:" + key, value);
+            // The rest of the Google settings is the real appsettings.json.
+            foreach ((string key, string value) in new[] { ("ClientId", "app-id"), ("ClientSecret", "app-secret"), ("AuthorizeUrl", url + "/dialog"), ("TokenUrl", url + "/token"), ("UserUrl", url + "/userinfo") })
+                _settings.TryAdd("Logins:google:" + key, value);
         }
 
         private static string Address(WebApplication app) => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();

@@ -524,6 +524,27 @@ namespace Seep.Server.Tests
         }
 
         [Test]
+        public async Task GoogleLoginWorksTheSameWay()
+        {
+            await using Rig rig = await Rig.Start();
+            Phone p = await rig.NewPhone("Asha").Connect();
+            Assert.That(p.Client.Logins, Is.EqualTo(new[] { "facebook", "google" }));
+            JsonObject begin = await p.Answer(d => p.Client.BeginLogin("google", d));
+            Assert.That(await p.Ask(async d => p.Client.FinishLogin(await rig.LogInWithBrowser(begin.Text("url")), false, d)), Is.EqualTo("ok"));
+            Assert.That(p.Client.Account.Providers, Is.EqualTo(new[] { "google" }));
+            Assert.That(rig.Store.FindByLogin("google", "google-7"), Is.EqualTo(p.Client.Account.Id));
+        }
+
+        [Test]
+        public async Task ALoginThatIsNotSetUpIsNotOffered()
+        {
+            await using Rig rig = await Rig.Start(("Logins:facebook:ClientId", ""), ("Logins:google:ClientId", ""));
+            Phone p = await rig.NewPhone("Asha").Connect();
+            Assert.That(p.Client.Logins, Is.Empty);
+            Assert.That(await p.Ask(d => p.Client.BeginLogin("google", d)), Is.EqualTo("noLogin"));
+        }
+
+        [Test]
         public async Task ALoginCodeIsWorthlessToAnybodyElse()
         {
             await using Rig rig = await Rig.Start();
@@ -666,7 +687,7 @@ namespace Seep.Server.Tests
         public async Task ThePagesAnswer()
         {
             await using Rig rig = await Rig.Start();
-            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
+            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
                 Assert.That(await rig.Browser.GetStringAsync(rig.Url + path), Does.Contain(text), path);
             Assert.That(await rig.Browser.GetStringAsync(rig.Url + "/auth/facebook/callback?state=x&code=y"), Does.Contain("did not work"));
         }
