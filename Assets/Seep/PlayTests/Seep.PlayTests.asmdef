@@ -1,0 +1,26 @@
+{
+    "name": "Seep.PlayTests",
+    "rootNamespace": "Seep.PlayTests",
+    "references": [
+        "Seep.Core",
+        "Seep.Audio",
+        "Seep.Haptics",
+        "Seep.UI",
+        "Seep.Persistence",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": []
+}

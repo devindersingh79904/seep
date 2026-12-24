@@ -1,0 +1,56 @@
+# Unity / editor artifacts (never commit these)
+/Library/
+/Temp/
+/Locks/
+/Logs/
+/UserSettings/
+/MemoryPool/
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebugs/
+*.user
+*.suo
+
+# IDE churn
+/.vs/
+/.idea/
+*.csproj.user
+.vscode/*
+!.vscode/settings.json
+
+# OS noise
+Thumbs.db
+.DS_Store
+
+# Playwright traces from QA runs stay untracked unless intentionally archived
+/playwright-report/
+/test-results/
+
+# Playwright MCP browser logs
+/.playwright-mcp/
+
+# Unity builds and generated solutions
+/[Bb]uilds/
+/[Bb]uild/
+/.utmp/
+/*.apk
+/*.aab
+*.keystore
+*.jks
+/*.slnx
+/[Ss]eep.sln
+/Assembly-CSharp*.csproj
+/Seep.*.csproj
+/Unity.*.csproj
+
+# Local developer settings
+/.env
+/server/.env
+*.db
+*.db-shm
+*.db-wal
+
+# Left behind when a Unity test run is stopped
+/Assets/InitTestScene*

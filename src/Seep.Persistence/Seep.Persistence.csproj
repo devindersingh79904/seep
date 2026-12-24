@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RootNamespace>Seep.Persistence</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Seep/Persistence/**/*.cs" LinkBase="Persistence" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Seep.Core/Seep.Core.csproj" />
+  </ItemGroup>
+
+</Project>

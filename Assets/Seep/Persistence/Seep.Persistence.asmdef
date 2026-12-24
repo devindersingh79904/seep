@@ -1,0 +1,13 @@
+{
+    "name": "Seep.Persistence",
+    "rootNamespace": "Seep.Persistence",
+    "references": ["Seep.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}

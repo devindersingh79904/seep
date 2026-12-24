@@ -1,0 +1,19 @@
+{
+    "name": "Seep.UI",
+    "rootNamespace": "Seep.UI",
+    "references": [
+        "Seep.Core",
+        "Seep.Persistence",
+        "Seep.Audio",
+        "Seep.Haptics",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}

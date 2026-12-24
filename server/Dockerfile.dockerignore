@@ -1,0 +1,10 @@
+*
+!server/Seep.Server
+!Assets/Seep/Core
+!Assets/Seep/Persistence
+!src
+!docs/privacy-policy.md
+**/bin
+**/obj
+**/*.meta
+**/*.db*

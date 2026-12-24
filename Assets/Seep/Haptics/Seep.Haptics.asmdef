@@ -1,0 +1,13 @@
+{
+    "name": "Seep.Haptics",
+    "rootNamespace": "Seep.Haptics",
+    "references": ["Seep.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}

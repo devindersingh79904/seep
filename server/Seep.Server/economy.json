@@ -1,0 +1,16 @@
+{
+  "Economy": {
+    "StartingCoins": 10000,
+    "Tables": [ { "Entry": 500, "MinCoins": 500 }, { "Entry": 1000, "MinCoins": 5000 }, { "Entry": 5000, "MinCoins": 25000 } ],
+    "RakePercent": 0,
+    "StreakRewards": [ 500, 600, 700, 800, 900, 1000, 1200 ],
+    "DailyHalfFrom": 50000,
+    "DailyNoneFrom": 100000,
+    "RefillBelow": 500,
+    "RefillTo": 1000,
+    "RefillCooldownMinutes": 240,
+    "RefillsPerDay": 3,
+    "BotEntryMax": 500,
+    "BotBalanceMax": 100000
+  }
+}

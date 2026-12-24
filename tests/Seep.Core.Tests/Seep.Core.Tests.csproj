@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Headless NUnit harness mirroring Unity EditMode testing intent per architecture.md §1/§7 -->
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Seep.Core.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Test sources live in their own tree; no duplicate compilation of Assets/** here -->
+    <Compile Remove="Assets/**" />
+    <!-- The texts have no Unity types, so they are checked here as well. -->
+    <Compile Include="../../Assets/Seep/UI/Strings.cs" Link="Strings.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BuildingInsideUnity)' != 'true'">
+    <ProjectReference Include="../../src/Seep.Core/Seep.Core.csproj" />
+    <ProjectReference Include="../../src/Seep.Persistence/Seep.Persistence.csproj" />
+  </ItemGroup>
+
+</Project>
