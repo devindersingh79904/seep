@@ -250,6 +250,8 @@ namespace Seep.Server.Tests
             await PlayOut(pair);
             Assert.That(pair.Sum(p => p.Coins), Is.EqualTo(20000));
             Assert.That(pair.Select(p => p.Client.Account.Stats.Games), Is.All.EqualTo(1));
+            // The room, with the other player's new record, arrives a moment after the own account.
+            await Phone.Until(pair, () => pair[0].Client.Room.Seats[1].Stats.Games == 1);
             Assert.That(pair[0].Client.Room.Seats[1].Stats.Games, Is.EqualTo(1), "players see each other's record");
             Assert.That(pair.All(p => p.Client.Room.IsOver), "a quick table is for one match");
             pair[0].Client.LeaveRoom();
