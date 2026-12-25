@@ -32,4 +32,4 @@ No ads and no purchases. Online play is for adults aged 18 and over. The game do
 
 **Category:** Card. **Tags:** card, multiplayer, offline. **Contact:** the owner's support email (owner fills in).
 
-**Pictures:** `artifacts/store/`: icon 512, feature graphic 1024x500, phone screenshots.
+**Pictures:** `artifacts/store/`: icon 512, feature graphic 1024x500, eight phone screenshots (home, setup, bidding, 4 players, 2 players, pass and play, score, settings) and three tablet screenshots. They are taken from the screen tests; make them again after a change of design.
