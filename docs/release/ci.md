@@ -10,7 +10,7 @@ In GitHub: repository, Settings, Secrets and variables, Actions.
 
 | Secret | Value |
 |:--|:--|
-| `UNITY_LICENSE` | The text of `Unity_lic.ulf`. Unity Hub, Preferences, Licenses, Add, "Get a free personal license", then the file `C:\ProgramData\Unity\Unity_lic.ulf` |
+| `UNITY_LICENSE` | The text of `Unity_lic.ulf`. Unity Hub, Preferences, Licenses, **Add license**, "Get a free personal license", **even when a Personal licence is already listed**: only this step writes the file `C:\ProgramData\Unity\Unity_lic.ulf`. On 25 Dec 2026 this PC showed a Personal licence in the Hub and had no such file |
 | `UNITY_EMAIL`, `UNITY_PASSWORD` | The Unity account of that licence |
 | `ANDROID_KEYSTORE_BASE64` | The upload key as text: `base64 -w0 seep-upload.jks` (Git Bash) |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | As chosen when the key was made ([release-plan.md](release-plan.md)) |

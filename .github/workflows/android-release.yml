@@ -34,7 +34,8 @@ jobs:
   test:
     name: Rules and server tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The bots play thousands of deals in these tests: about 2 minutes on a fast PC, far longer on a 2-core runner.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -42,8 +43,8 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - run: dotnet test tests/Seep.Core.Tests --nologo
-      - run: dotnet test tests/Seep.Server.Tests --nologo
+      - run: dotnet test tests/Seep.Core.Tests -c Release --nologo
+      - run: dotnet test tests/Seep.Server.Tests -c Release --nologo
 
   build:
     name: Signed app bundle
@@ -183,7 +184,7 @@ jobs:
   notify:
     name: Tell about a failure
     needs: [test, build, upload]
-    if: ${{ failure() }}
+    if: ${{ failure() || cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Write the summary and call the webhook
