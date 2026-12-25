@@ -682,6 +682,27 @@ namespace Seep.PlayTests
             Assert.That(_app.Root.Q<Button>("start").worldBound.yMax, Is.LessThanOrEqualTo(visibleDp), "start stays reachable");
         }
 
+        [UnityTest]
+        public IEnumerator TableAndCardBackAreChosenByColour()
+        {
+            yield return Launch();
+            _app.ShowSettings();
+            yield return null;
+            Press(_app.Root.Q<Button>("theme-Royal"));
+            Press(_app.Root.Q<Button>("back-Navy"));
+            yield return null;
+            VisualElement page = _app.Root;
+            while (page != null && !page.ClassListContains("theme-royal")) page = page.parent;
+            Assert.That(page, Is.Not.Null, "the new table is shown at once");
+            Assert.That(page.ClassListContains("backs-navy") && !page.ClassListContains("theme-peacock"), Is.True);
+            Assert.That((_app.Data.Settings.Theme, _app.Data.Settings.CardBack), Is.EqualTo((TableTheme.Royal, CardBackStyle.Navy)));
+            yield return Capture("looks-settings");
+            StartGame("HBBB", 3);
+            yield return Until(() => MyTurn);
+            yield return Frames(SettleFrames);
+            yield return Capture("looks-table");
+        }
+
         // ---- Dragging cards, and who sits where ----
 
         private GameScreen Table => (GameScreen)_app.CurrentScreen;

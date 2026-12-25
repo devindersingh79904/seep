@@ -18,7 +18,7 @@ Our own design. It replaces the Stitch screens, which the owner did not like. Va
 | Danger | `#8E2433` | Conceding, leaving, deleting |
 | Ink | `#1D1403` | Text on gold and white |
 
-Themes: Peacock (above), Green and Midnight change the page, felt and dialogs only.
+Themes: Peacock (above), Green, Midnight, Maroon and Royal change the page, felt and dialogs only. Card backs: maroon (above), navy `#1D2F6F` and emerald `#0F5B45`. Both are chosen in Settings by tapping their colour.
 
 Cards: white `#FFFEFA`; ♠ ♣ `#111827`, ♥ ♦ `#B91C1C`. Four-colour cards: ♦ `#1D4ED8`, ♣ `#166534`. J, Q and K have a gold bar. Back: maroon `#7A1B36` with gold diamonds.
 

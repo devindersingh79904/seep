@@ -213,6 +213,10 @@ namespace Seep.UI
             {
                 _root.EnableInClassList("theme-" + theme.ToString().ToLowerInvariant(), theme == s.Theme);
             }
+            foreach (CardBackStyle back in Enum.GetValues(typeof(CardBackStyle)))
+            {
+                _root.EnableInClassList("backs-" + back.ToString().ToLowerInvariant(), back == s.CardBack);
+            }
             (Color top, Color bottom) = Palette.Page(s.Theme);
             _root.style.backgroundImage = Gradients.Vertical(top, bottom);
         }

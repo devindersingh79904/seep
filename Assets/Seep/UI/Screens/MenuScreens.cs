@@ -333,6 +333,26 @@ namespace Seep.UI.Screens
                 set(v);
                 app.SettingsChanged();
             });
+            // Looks are chosen by their colour, so no names have to be read or translated.
+            VisualElement Looks<TValue>(string name, TValue[] values, TValue selected, Func<TValue, Color> colour, Action<TValue> set)
+            {
+                VisualElement row = Ui.Box("swatches swatches-left");
+                foreach (TValue value in values)
+                {
+                    Button swatch = null;
+                    swatch = Ui.Button(string.Empty, "swatch", () =>
+                    {
+                        set(value);
+                        foreach (VisualElement other in row.Children()) other.EnableInClassList("swatch-on", other == swatch);
+                        app.SettingsChanged();
+                    });
+                    swatch.name = name + "-" + value;
+                    swatch.style.backgroundColor = colour(value);
+                    swatch.EnableInClassList("swatch-on", Equals(value, selected));
+                    row.Add(swatch);
+                }
+                return row;
+            }
             VisualElement Choice<TValue>(TValue[] values, TValue selected, Func<TValue, string> label, Action<TValue> set) => Ui.Pills(values, selected, label, v =>
             {
                 set(v);
@@ -351,7 +371,9 @@ namespace Seep.UI.Screens
                         rebuild();
                     }),
                     Ui.Text(T("theme"), "label"),
-                    Choice(new[] { TableTheme.Peacock, TableTheme.Green, TableTheme.Midnight }, s.Theme, t => T(t.ToString()), t => s.Theme = t),
+                    Looks("theme", (TableTheme[])Enum.GetValues(typeof(TableTheme)), s.Theme, t => Palette.Felt(t).inner, t => s.Theme = t),
+                    Ui.Text(T("cardBack"), "label"),
+                    Looks("back", (CardBackStyle[])Enum.GetValues(typeof(CardBackStyle)), s.CardBack, Palette.Back, b => s.CardBack = b),
                     Ui.Text(T("speed"), "label"),
                     Choice(new[] { false, true }, s.Fast, f => f ? "2x" : "1x", f => s.Fast = f)),
                 Ui.Box("panel",

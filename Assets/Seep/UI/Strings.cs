@@ -233,10 +233,8 @@ namespace Seep.UI
 
             // Settings
             ["language"] = R("Language", "Bhasha", "भाषा", "ਭਾਸ਼ਾ"),
+            ["cardBack"] = R("Card back", "Card ka peeche ka rang", "पत्ते की पीठ", "ਪੱਤੇ ਦੀ ਪਿੱਠ"),
             ["theme"] = R("Table", "Table", "मेज़", "ਮੇਜ਼"),
-            ["Peacock"] = R("Peacock", "Peacock", "मोर", "ਮੋਰ"),
-            ["Green"] = R("Green", "Green", "हरा", "ਹਰਾ"),
-            ["Midnight"] = R("Midnight", "Midnight", "रात", "ਰਾਤ"),
             ["speed"] = R("Speed", "Speed", "गति", "ਰਫ਼ਤਾਰ"),
             ["sound"] = R("Sound", "Sound", "आवाज़", "ਆਵਾਜ਼"),
             ["vibration"] = R("Vibration", "Vibration", "कंपन", "ਵਾਈਬ੍ਰੇਸ਼ਨ"),

@@ -2,6 +2,10 @@
 .root { --page: #0A1B30; --panel: rgba(255,255,255,0.07); --dialog: #163457; --line: rgba(255,253,248,0.14); --ink: #1D1403; }
 .theme-green { --page: #0A2618; --dialog: #154A32; }
 .theme-midnight { --page: #12132E; --dialog: #282A5E; }
+.theme-maroon { --page: #2A0F16; --dialog: #5A2130; }
+.theme-royal { --page: #1D1033; --dialog: #432A6B; }
+.backs-navy .card-back { background-color: #1D2F6F; }
+.backs-emerald .card-back { background-color: #0F5B45; }
 .root { flex-grow: 1; background-color: var(--page); color: #FFFDF8; font-size: 15px; align-items: center; }
 .safe { flex-grow: 1; width: 100%; max-width: 600px; }
 .screen { flex-grow: 1; padding: 10px 16px 14px 16px; }
@@ -276,6 +280,8 @@
 .swatches { flex-direction: row; justify-content: space-between; }
 .swatch { width: 48px; height: 48px; padding: 0; border-radius: 24px; border-width: 3px; flex-shrink: 1; min-width: 30px; }
 .swatch-on { border-color: #FFFDF8; }
+.swatches-left { justify-content: flex-start; }
+.swatches-left > .swatch { margin-right: 10px; }
 .policy-head { margin-top: 14px; }
 .policy-line { margin-top: 5px; }
 
