@@ -609,10 +609,16 @@ namespace Seep.Server.Tests
             using var client = new OnlineClient(new Uri(rig.Url.Replace("http", "ws") + "/play"), null, (_, text, correlation, user, file, _) => lines.Add((text, correlation, user)));
             client.Connect("Asha");
             JsonObject answer = null;
+            bool asked = false;
             for (int i = 0; i < 4000 && answer == null; i++)
             {
                 client.Update();
-                if (client.Account != null && lines.Count == 1) client.JoinRoom("ZZZZZZ", a => answer = a);
+                // Asked once: on a slow machine the answer, and with it the log line, takes several rounds.
+                if (client.Account != null && !asked)
+                {
+                    asked = true;
+                    client.JoinRoom("ZZZZZZ", a => answer = a);
+                }
                 await Task.Delay(1);
             }
             (string text, string correlation, string user) = lines.Single(l => l.Text.StartsWith("join"));
