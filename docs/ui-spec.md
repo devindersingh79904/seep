@@ -20,14 +20,24 @@ Top to bottom: menu, deal and bid, rules (online: ready-made messages); score st
 
 **Seats:** with four players the partner sits at the top and the opponents left and right; with two the opponent sits at the top. Houses and loose cards lie between them.
 
-**Playing a card:** drag it from the hand. Everything on the table that it can be used with gets a green edge, and the cards of the move under the card get a gold one. Dropped on a card or house, it does what belongs to that place; dropped on the felt, it picks up or is thrown. If the place leaves several moves open, the card waits with a cross, the move in words ("2/3", tap for the next) and a tick. Dropped outside the table, it goes back. Tapping does the same without dragging: tap the card, tap table cards to change the move, tap the tick.
+**Playing a card: place, then take.** Drag a card from the hand. Everything it can be used with gets a green edge, and the cards of the move under the card get a gold one.
+
+- **On the table** (a card, a house or the felt): the card stays there, a little below what it was put on. Under the table are a cross, the move in words and a tick. The tick plays it, the cross takes it back. With several possible moves the words show "1/3"; a tap on them, or on a table card, shows the next one.
+- **On your pile** (the two card backs beside your picture): the card picks up at once. A placed card can also be dragged on to the pile. If the card picks up nothing, the game says so.
+- **Anywhere else:** the card goes back to the hand.
+
+Tapping does the same without dragging: tap the card, tap table cards to change the move, tap the tick. Cards that are picked up fly to the pile of whoever took them.
+
+**Why not:** a refused move always names the real reason. 7 on 6 without a K in the hand: "7♥ + 6♠ would make house K (13), but you have no other K in your hand to pick it up later".
+
+**End of the match:** the table stays for a moment with "You won!" (and confetti) or "You lost", then the result page opens.
 
 | State | What is shown |
 |:--|:--|
 | Bidding | Four cards, four face-down cards, buttons 9 to K. Values not in the hand are disabled |
 | Redeal | The bidder's four cards, why no bid is possible, who deals again |
-| Your turn | "Your turn". Cards without a move are grey when "Show possible moves" is on |
-| One move | Played when dropped. After a tap: cross, the move in words, tick; the table cards it uses are outlined |
+| Your turn | "Your turn". Cards without a move are grey |
+| One move | Cross, the move in words, tick; the table cards it uses are outlined |
 | Several moves | Cross, the current move in words with "1/3", tick. Never chosen silently. Tapping a table card, or the words, shows the next move |
 | Not allowed | A line that says why, for example "Keep this K: you own the K house" |
 | Menu | Continue game, Rules, Home, Restart, Concede, then the settings. A game on this phone stands still; an online game goes on. A lesson has no Restart or Concede |

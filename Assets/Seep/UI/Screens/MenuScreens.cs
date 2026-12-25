@@ -357,8 +357,6 @@ namespace Seep.UI.Screens
                 Ui.Box("panel",
                     Toggle("sound", s.Sound, v => s.Sound = v),
                     Toggle("vibration", s.Vibration, v => s.Vibration = v),
-                    Toggle("showMoves", s.ShowMoves, v => s.ShowMoves = v),
-                    Toggle("confirmPlay", s.ConfirmPlay, v => s.ConfirmPlay = v),
                     Toggle("fourColour", s.FourColourCards, v => s.FourColourCards = v),
                     Toggle("reduceMotion", s.ReduceMotion, v => s.ReduceMotion = v)),
             };

@@ -43,6 +43,7 @@ Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto 
 - **Mode button (home):** 66dp high, a picture in a circle, a name and one line. Gold for online, teal for solo, violet for pass and play. One page, one main thing: nothing else on the home page is coloured.
 - **Tick and cross:** a card that has several moves waits with a cross on the left, the move in words, and a gold tick on the right.
 - **Drag:** the card is drawn above the finger. Green edge: can be used. Gold edge: will be used.
+- **Pile:** two card backs beside the own picture. Cards that are picked up fly there, and a card dropped on it picks up.
 - **Toast:** one white line on the table that says in plain words why a move is not allowed.
 
 ## Layout

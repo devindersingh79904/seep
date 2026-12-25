@@ -198,9 +198,11 @@ namespace Seep.PlayTests
             yield return Launch(width, width == 360 ? 640 : 844);
             StartGame("H" + new string('B', players - 1), 11);
             int turns = 0;
+            bool ended = false;
             float end = Time.realtimeSinceStartup + 90;
             while (_app.CurrentScreen is GameScreen)
             {
+                ended |= _app.Root.Query<Label>(className: "banner").ToList().Any(b => new[] { "youWon", "youLost", "draw" }.Any(key => b.text == Strings.Get(key)));
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), "match did not finish");
                 if (MyTurn)
                 {
@@ -214,6 +216,7 @@ namespace Seep.PlayTests
                 yield return null;
             }
             Assert.That(turns, Is.GreaterThanOrEqualTo(12));
+            Assert.That(ended, Is.True, "the table says who won before the result page");
             Assert.That((_app.Data.Profile.Games, _app.Data.Match), Is.EqualTo((1, (SavedMatch)null)));
             yield return Capture($"result-{players}p-{width}");
             _app.ShowScore();
@@ -714,35 +717,46 @@ namespace Seep.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator ADraggedCardPlaysWhereItIsDropped()
+        public IEnumerator ADraggedCardIsPlacedAndThenTaken()
         {
             yield return Launch();
             StartGame("HB", 4);
             yield return Until(() => MyTurn);
             PlayTurn();
-            bool onTable = false, onCard = false, asked = false, back = false, refused = false;
-            for (int turn = 0; turn < 40 && !(onTable && onCard && asked && back && refused); turn++)
+            bool placed = false, picked = false, back = false, refused = false, nothing = false;
+            for (int turn = 0; turn < 40 && !(placed && picked && back && refused && nothing); turn++)
             {
                 yield return Until(() => !(_app.CurrentScreen is GameScreen) || (MyTurn && Session.State.IsPlaying && Hand().Count == Session.State.Hand.Count));
                 if (!(_app.CurrentScreen is GameScreen)) break;
                 yield return Frames(3);
                 TurnContext rules = Session.State.Turn;
                 int plays = Session.State.PlayCount;
+                Rect table = _app.Root.Q(className: "table").worldBound;
+                Vector2 pile = _app.Root.Q("pile").worldBound.center;
+                Label toast = _app.Root.Q<Label>(className: "toast");
                 CardView dead = Hand().FirstOrDefault(v => MoveRules.Legal(rules, v.Card).Count == 0);
                 if (dead != null && !refused)
                 {
                     Assert.That(Table.BeginDrag(dead), Is.False, "a card without a move stays in the hand");
-                    Assert.That(_app.Root.Q<Label>(className: "toast").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "and the game says why");
+                    Assert.That(toast.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "and the game says why");
                     refused = true;
                 }
-                CardView card = Hand().Where(v => MoveRules.Legal(rules, v.Card).Count > 0).OrderBy(v => MoveRules.Legal(rules, v.Card).Count).First();
+                CardView thrown = Hand().FirstOrDefault(v => MoveRules.Legal(rules, v.Card).Count > 0 && MoveRules.Legal(rules, v.Card).All(m => m.Kind != MoveKind.Capture));
+                if (thrown != null && !nothing)
+                {
+                    Assert.That(Table.BeginDrag(thrown), Is.True);
+                    Table.Drop(pile);
+                    Assert.That((Session.State.PlayCount, toast.text), Is.EqualTo((plays, Strings.Get("whyNothingToPick", Strings.Name(thrown.Card)))), "nothing to pick up");
+                    nothing = true;
+                }
+                CardView card = Hand().Where(v => MoveRules.Legal(rules, v.Card).Count > 0).OrderByDescending(v => MoveRules.Legal(rules, v.Card).Count(m => m.Kind == MoveKind.Capture) == 1).First();
                 List<Move> moves = MoveRules.Legal(rules, card.Card);
                 if (!back)
                 {
                     Assert.That(Table.BeginDrag(card), Is.True);
                     Table.DragTo(FreeSpot());
                     yield return null;
-                    Assert.That(card.worldBound.Overlaps(_app.Root.Q(className: "table").worldBound), Is.True, "the card follows the finger");
+                    Assert.That(card.worldBound.Overlaps(table), Is.True, "the card follows the finger");
                     if (moves.Any(m => m.Loose.Count > 0)) Assert.That(_app.Root.Query(className: "card-hint").ToList(), Is.Not.Empty, "usable cards light up");
                     yield return Capture("drag");
                     Table.Drop(_app.Root.Q(className: "hand").worldBound.center);
@@ -750,39 +764,34 @@ namespace Seep.PlayTests
                     Assert.That((Session.State.PlayCount, _app.Root.Query(className: "card-hint").ToList().Count, _app.Root.Q<Button>("play")), Is.EqualTo((plays, 0, (Button)null)), "dropped outside the table: nothing happens");
                     back = true;
                 }
-                Move target = moves.FirstOrDefault(m => m.Loose.Count > 0 && moves.Count(o => o.Loose.Contains(m.Loose[0])) == 1);
                 Assert.That(Table.BeginDrag(card), Is.True);
-                if (target != null && !onCard)
+                if (moves.Count(m => m.Kind == MoveKind.Capture) == 1 && !picked)
                 {
-                    CardView loose = _app.Root.Query<CardView>(className: "table-item").ToList().First(v => v.Card == target.Loose[0]);
-                    Table.DragTo(loose.worldBound.center);
-                    Assert.That(loose.ClassListContains("card-target"), Is.True, "the move is shown before letting go");
-                    Table.Drop(loose.worldBound.center);
-                    Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "dropped on a card: " + target);
-                    onCard = true;
+                    Table.DragTo(pile);
+                    Assert.That(_app.Root.Q("pile").ClassListContains("pile-target"), Is.True, "the pile shows that it takes the card");
+                    Table.Drop(pile);
+                    Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "dropped on the own pile: picked up");
+                    picked = true;
+                    continue;
                 }
-                else
-                {
-                    Table.Drop(FreeSpot());
-                    if (moves.Count == 1)
-                    {
-                        Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "one possible move is played at once");
-                        onTable = true;
-                    }
-                    else
-                    {
-                        yield return null;
-                        Assert.That((Session.State.PlayCount, _app.Root.Q<Button>("next") != null), Is.EqualTo((plays, true)), "several moves: the player decides");
-                        if (!asked) yield return Capture("drag-choice");
-                        asked = true;
-                        Press(_app.Root.Q<Button>("next"));
-                        yield return null;
-                        Press(_app.Root.Q<Button>("play"));
-                        Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1));
-                    }
-                }
+                Vector2 spot = FreeSpot();
+                Table.Drop(spot);
+                yield return Frames(2);
+                Assert.That((Session.State.PlayCount, _app.Root.Q<Button>("play") != null), Is.EqualTo((plays, true)), "put on the table: waits for the tick");
+                yield return Frames(SettleFrames);
+                Assert.That(table.Contains(card.worldBound.min) && table.Contains(card.worldBound.max) && Vector2.Distance(card.worldBound.center, spot) < 60, Is.True, "and stays where it was put, on the table");
+                if (!placed) yield return Capture("drag-placed");
+                Press(_app.Root.Q<Button>("cancel"));
+                yield return Frames(SettleFrames);
+                Assert.That((Session.State.PlayCount, card.worldBound.Overlaps(table)), Is.EqualTo((plays, false)), "the cross takes it back");
+                Assert.That(Table.BeginDrag(card), Is.True);
+                Table.Drop(spot);
+                yield return null;
+                Press(_app.Root.Q<Button>("play"));
+                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "the tick plays it");
+                placed = true;
             }
-            Assert.That((onTable, back, onCard || asked), Is.EqualTo((true, true, true)));
+            Assert.That((placed, back, picked), Is.EqualTo((true, true, true)));
         }
 
         // ---- New versions ----

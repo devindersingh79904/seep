@@ -188,6 +188,11 @@
 .choice-bar { width: 100%; max-width: 520px; }
 .choice { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 48px; margin: 0 8px; padding: 0 6px; font-size: 14px; white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
 .choice-more { background-color: rgba(245,196,67,0.16); border-color: rgba(245,196,67,0.6); }
+.pile { width: 44px; height: 52px; margin-left: 6px; flex-shrink: 0; border-radius: 10px; border-width: 2px; border-color: rgba(0,0,0,0); }
+.pile-card { position: absolute; left: 4px; top: 2px; width: 30px; height: 42px; border-radius: 5px; }
+.pile-top { left: 8px; top: 5px; }
+.pile-hint { border-color: #5EE0B4; background-color: rgba(94,224,180,0.18); }
+.pile-target { border-color: #F5C443; background-color: rgba(245,196,67,0.3); scale: 1.12 1.12; }
 .card-drag { transition-duration: 0s; scale: 1.1 1.1; }
 .card-hint { border-width: 3px; border-color: #5EE0B4; }
 .house-hint { border-color: #5EE0B4; }

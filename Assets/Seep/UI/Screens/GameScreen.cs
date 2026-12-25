@@ -37,6 +37,9 @@ namespace Seep.UI.Screens
         private const float TableMargin = 8;
         private const float DragStart = 8;
         private const float DragLift = 46;
+        private const float PileReach = 12;
+        private static readonly Vector2 PlacedShift = new Vector2(20, 34);
+        private const float EndSeconds = 1.8f;
         private const float Edge = 10;
         private const float FlyingWidth = HandLayout.CardWidth, FlyingHeight = HandLayout.CardHeight;
         private const double HurrySeconds = 10;
@@ -84,6 +87,9 @@ namespace Seep.UI.Screens
         private Vector2 _pressAt;
         private int _dragEndFrame = -9;
         private bool _hinted;
+        private Vector2? _droppedAt;
+        private Vector2? _placedAt;
+        private VisualElement _pile;
         private Move _chosen;
         private float _playedSeconds;
         private bool _finished;
@@ -189,7 +195,10 @@ namespace Seep.UI.Screens
             _toast.BringToFront();
             _me.Clear();
             Button sort = Ui.IconButton(Glyph.Sort, T(Settings.SortByValue ? "sortValue" : "sortSuit"), "btn-small sort", ToggleSort);
+            _pile = Ui.Box("pile", new CardBack("pile-card"), new CardBack("pile-card pile-top"));
+            _pile.name = "pile";
             _me.Add(_seats[_viewer]);
+            _me.Add(_pile);
             _me.Add(_status);
             _me.Add(sort);
         }
@@ -280,10 +289,26 @@ namespace Seep.UI.Screens
                     case SessionPhase.Over:
                         _finished = true;
                         yield return Wait(0.5f);
+                        if (IsRealMatch) yield return ShowEnd();
                         OnFinished();
                         yield break;
                 }
             }
+        }
+
+        /// <summary>The table stays for a moment and says who won, so the result page does not cut the last card off.</summary>
+        private IEnumerator ShowEnd()
+        {
+            MatchResult result = _game.State.Result;
+            if (result == null) yield break;
+            bool draw = result.Winner == MatchResult.Draw, own = result.Winner == OwnSide;
+            string[] names = DealSummary.Names(_game.Seats, OwnSide, !_game.IsPassAndPlay);
+            string text = draw ? T("draw") : _game.IsPassAndPlay ? T("teamWins", names[own ? 0 : 1]) : T(own ? "youWon" : "youLost");
+            Select(null);
+            _status.text = string.Empty;
+            App.Sounds.Play(draw || own || _game.IsPassAndPlay ? Sound.Seep : Sound.Lose);
+            if (!draw && (own || _game.IsPassAndPlay) && !Settings.ReduceMotion) _table.Add(new Confetti());
+            yield return Banner(text, draw || own || _game.IsPassAndPlay ? "banner-seep" : "banner-theirs", EndSeconds);
         }
 
         private void OnChanged() => _changed = true;
@@ -515,7 +540,8 @@ namespace Seep.UI.Screens
                 Vector2[] starts = taken.Select(CentreOf).ToArray();
                 VisualElement[] all = taken.Append(played).ToArray();
                 foreach (VisualElement view in taken) view.AddToClassList("gathering");
-                yield return Fly(all, i => i < starts.Length ? starts[i] : middle, _ => SeatPoint(e.Seat), 0.35f);
+                Vector2 pile = e.Seat == _viewer ? _table.WorldToLocal(_pile.worldBound.center) : SeatPoint(e.Seat);
+                yield return Fly(all, i => i < starts.Length ? starts[i] : middle, _ => pile, 0.35f);
             }
             played.RemoveFromHierarchy();
             ShowTable(e.Table);
@@ -788,7 +814,9 @@ namespace Seep.UI.Screens
         {
             CardView inHand = seat == _viewer ? _handViews.FirstOrDefault(v => v.Card == card) : null;
             if (inHand == null) return SeatPoint(seat);
-            Vector2 from = CentreOf(inHand);
+            // A dragged card goes on from where it was let go, not from the hand again.
+            Vector2 from = _droppedAt ?? CentreOf(inHand);
+            _droppedAt = null;
             App.Haptics.Tick();
             ShowHand(_handViews.Where(v => v != inHand).Select(v => v.Card).ToList());
             return from;
@@ -881,7 +909,7 @@ namespace Seep.UI.Screens
                 var view = new CardView(cards[i], Settings.FourColourCards, "hand-card");
                 view.style.left = left + layout.Positions[i].X;
                 view.style.top = top + layout.Positions[i].Y;
-                view.EnableInClassList("card-off", choosing && Settings.ShowMoves && MoveRules.Legal(state.Turn, cards[i]).Count == 0);
+                view.EnableInClassList("card-off", choosing && MoveRules.Legal(state.Turn, cards[i]).Count == 0);
                 view.RegisterCallback<ClickEvent>(_ => { if (Time.frameCount - _dragEndFrame > 1) Tap(view); });
                 view.RegisterCallback<PointerDownEvent>(e => (_pressed, _pressAt) = (view, e.position));
                 view.RegisterCallback<PointerMoveEvent>(e => MoveCard(view, e));
@@ -954,11 +982,13 @@ namespace Seep.UI.Screens
                 Explain(MoveRules.Validate(turn, Move.Throw(card)), card, null);
                 return;
             }
-            if (moves.Count == 1 && !Settings.ConfirmPlay) Play(moves[0]);
-            else Select(view, moves.Count == 1 ? moves[0] : null);
+            Select(view);
         }
 
         // ---- Dragging ----
+
+        /// <summary>A move to offer before the others. The tutorial puts the one it teaches first.</summary>
+        protected virtual bool Prefers(Move move) => false;
 
         private static bool Uses(Move move, int house) => move.HouseValue == house || move.RaisedFrom == house || (move.Kind == MoveKind.Capture && move.Card.Value == house);
 
@@ -1001,46 +1031,76 @@ namespace Seep.UI.Screens
                 Explain(MoveRules.Validate(turn, Move.Throw(view.Card)), view.Card, null);
                 return false;
             }
-            (_dragged, _dragMoves) = (view, moves);
+            (_dragged, _dragMoves) = (view, moves.OrderByDescending(Prefers).ToList());
             view.AddToClassList("card-drag");
             view.BringToFront();
             _table.AddToClassList("table-drop");
             foreach (KeyValuePair<Card, CardView> loose in _loose) loose.Value.EnableInClassList("card-hint", moves.Any(m => m.Loose.Contains(loose.Key)));
             foreach (KeyValuePair<int, HouseView> house in _houses) house.Value.EnableInClassList("house-hint", moves.Any(m => Uses(m, house.Key)));
+            _pile.EnableInClassList("pile-hint", moves.Any(m => m.Kind == MoveKind.Capture));
             App.Haptics.Tick();
             return true;
+        }
+
+        /// <summary>The nearest place where a whole card fits inside the area.</summary>
+        private static Vector2 Inside(Rect area, Vector2 middle)
+        {
+            Vector2 half = new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) / 2 + Vector2.one * 4;
+            return new Vector2(Mathf.Clamp(middle.x, area.xMin + half.x, area.xMax - half.x), Mathf.Clamp(middle.y, area.yMin + half.y, area.yMax - half.y));
+        }
+
+        /// <summary>Shows a hand card with its middle at this place of the screen.</summary>
+        private void PutAt(CardView view, Vector2 middle)
+        {
+            Vector2 local = _hand.WorldToLocal(middle);
+            view.style.translate = new Translate(local.x - view.layout.x - HandLayout.CardWidth / 2, local.y - view.layout.y - HandLayout.CardHeight / 2);
         }
 
         /// <param name="aim">Where the middle of the card is, in screen points.</param>
         internal void DragTo(Vector2 aim)
         {
-            Vector2 local = _hand.WorldToLocal(aim);
-            _dragged.style.translate = new Translate(local.x - _dragged.layout.x - HandLayout.CardWidth / 2, local.y - _dragged.layout.y - HandLayout.CardHeight / 2);
-            Mark(MoveAt(aim, out _, out _));
+            PutAt(_dragged, Inside(App.Root.worldBound, aim));
+            Move move = MoveAt(aim, out _, out _, out bool pile);
+            Mark(move);
+            _pile.EnableInClassList("pile-target", pile && move != null);
         }
 
-        /// <summary>Plays the move that belongs to the place, asks when there are several, or puts the card back.</summary>
+        /// <summary>
+        /// On the table the card stays where it was put, with its move outlined, until the tick or the cross is tapped.
+        /// On the own pile it picks up at once. Anywhere else it goes back to the hand.
+        /// </summary>
         internal void Drop(Vector2 aim)
         {
             CardView view = _dragged;
             List<Move> moves = _dragMoves;
-            Move move = MoveAt(aim, out Card? loose, out House house);
+            Move move = MoveAt(aim, out Card? loose, out House house, out bool pile);
             EndDrag();
             if (move == null)
             {
-                if (loose.HasValue) Toast(T("notTogether", Strings.Name(view.Card), Strings.Name(loose.Value)));
+                if (pile) Toast(T("whyNothingToPick", Strings.Name(view.Card)));
+                else if (loose.HasValue) ExplainPair(view.Card, loose.Value);
                 else if (house != null) Explain(MoveRules.WhyNot(_game.State.Turn, view.Card, house), view.Card, house);
                 return;
             }
-            int fitting = loose.HasValue ? moves.Count(m => m.Loose.Contains(loose.Value)) : house != null ? moves.Count(m => Uses(m, house.Value)) : moves.Count;
-            if (fitting == 1) Play(move);
-            else Select(view, move);
+            if (pile && moves.Count(m => m.Kind == MoveKind.Capture) == 1)
+            {
+                Play(move);
+                return;
+            }
+            // On a card or house the card lies a little lower, like on a real table, so what is under it stays readable.
+            VisualElement under = loose.HasValue ? _loose[loose.Value] : house != null ? _houses[house.Value] : null;
+            Vector2 spot = under == null ? aim : new Vector2(under.worldBound.center.x + PlacedShift.x, under.worldBound.yMax - HandLayout.CardHeight / 2 + PlacedShift.y);
+            _placedAt = pile ? (Vector2?)null : Inside(_table.worldBound, spot);
+            Select(view, move);
         }
 
         /// <summary>The move for a card held over this place. Null outside the table, and over a card or house it cannot be used with.</summary>
-        private Move MoveAt(Vector2 aim, out Card? loose, out House house)
+        private Move MoveAt(Vector2 aim, out Card? loose, out House house, out bool pile)
         {
             (loose, house) = (null, null);
+            Rect own = _pile.worldBound;
+            pile = new Rect(own.x - PileReach, own.y - PileReach, own.width + 2 * PileReach, own.height + 2 * PileReach).Contains(aim);
+            if (pile) return _dragMoves.FirstOrDefault(m => m.Kind == MoveKind.Capture);
             if (!_table.worldBound.Contains(aim)) return null;
             foreach (KeyValuePair<Card, CardView> item in _loose)
             {
@@ -1064,6 +1124,8 @@ namespace Seep.UI.Screens
             _table.RemoveFromClassList("table-drop");
             foreach (CardView loose in _loose.Values) loose.RemoveFromClassList("card-hint");
             foreach (HouseView house in _houses.Values) house.RemoveFromClassList("house-hint");
+            _pile.RemoveFromClassList("pile-hint");
+            _pile.RemoveFromClassList("pile-target");
             Mark(null);
             _dragged = null;
             _dragEndFrame = Time.frameCount;
@@ -1077,7 +1139,12 @@ namespace Seep.UI.Screens
                 _hinted = false;
                 RefreshStatus();
             }
-            _selected?.RemoveFromClassList("card-chosen");
+            if (_selected != null)
+            {
+                _selected.RemoveFromClassList("card-chosen");
+                _selected.style.translate = StyleKeyword.Null;
+            }
+            if (view != _selected || view == null) _placedAt = view != null && _selected == null ? _placedAt : null;
             if (_game.Phase != SessionPhase.HumanTurn || _game.State.Phase != MatchPhase.Bidding) HideChoices();
             _action.Clear();
             _selected = view;
@@ -1085,10 +1152,11 @@ namespace Seep.UI.Screens
             Mark(null);
             if (view == null) return;
             view.AddToClassList("card-chosen");
+            if (_placedAt.HasValue) PutAt(view, _placedAt.Value);
             App.Haptics.Tick();
             TurnContext turn = _game.State.Turn;
             List<Move> moves = MoveRules.Legal(turn, view.Card);
-            Offer(moves, moves.Contains(chosen) ? chosen : moves[0]);
+            Offer(moves, moves.Contains(chosen) ? chosen : moves.FirstOrDefault(Prefers) ?? moves[0]);
         }
 
         private void Offer(IReadOnlyList<Move> moves, Move move)
@@ -1132,7 +1200,7 @@ namespace Seep.UI.Screens
             if (!CanChoose || _selected == null) return;
             List<Move> moves = MoveRules.Legal(_game.State.Turn, _selected.Card);
             Move move = Next(moves.Where(m => m.Loose.Contains(card)).ToList());
-            if (move == null) Toast(T("notTogether", Strings.Name(_selected.Card), Strings.Name(card)));
+            if (move == null) ExplainPair(_selected.Card, card);
             else if (!move.Equals(_chosen)) Select(_selected, move);
         }
 
@@ -1152,12 +1220,25 @@ namespace Seep.UI.Screens
         private Move Next(List<Move> moves) => moves.Count == 0 ? null : moves[(moves.FindIndex(m => m.Equals(_chosen)) + 1) % moves.Count];
 
         /// <summary>Says in plain words which rule forbids the move.</summary>
-        private void Explain(MoveError error, Card card, House house)
+        private void Explain(MoveError error, Card card, House house) => Explain(error, card, house?.Value ?? card.Value);
+
+        /// <param name="value">The house the reason is about.</param>
+        private void Explain(MoveError error, Card card, int value)
         {
             App.Haptics.Tick();
-            TableSnapshot s = _game.State;
-            int value = house?.Value ?? card.Value;
-            Toast(Strings.Has("why" + error) ? T("why" + error, Strings.Rank(card.Value), Strings.Rank(error == MoveError.MustUseBid ? s.Bid : value)) : T("whyOther"));
+            Toast(Strings.Has("why" + error) ? T("why" + error, Strings.Rank(card.Value), Strings.Rank(error == MoveError.MustUseBid ? _game.State.Bid : value)) : T("whyOther"));
+        }
+
+        /// <summary>Says the real reason why a hand card cannot be used with a table card: the missing card for the house, not only "no".</summary>
+        private void ExplainPair(Card card, Card loose)
+        {
+            (MoveError reason, int house) = MoveRules.WhyNot(_game.State.Turn, card, loose);
+            int sum = card.Value + loose.Value;
+            if (reason == MoveError.NeedCard) Toast(T("whyPairNeedCard", Strings.Name(card), Strings.Name(loose), Strings.Rank(house), house));
+            else if (reason != MoveError.WrongTotal) Explain(reason, card, house == 0 ? card.Value : house);
+            else if (card.Value != loose.Value && !House.IsValidValue(sum)) Toast(T("whyPairNoHouse", Strings.Name(card), Strings.Name(loose), sum));
+            else Toast(T("notTogether", Strings.Name(card), Strings.Name(loose)));
+            App.Haptics.Tick();
         }
 
         protected void Toast(string text)

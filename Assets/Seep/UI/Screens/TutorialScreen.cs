@@ -34,6 +34,8 @@ namespace Seep.UI.Screens
             if (_tutorial.IsFinished && !IsBusy) ShowStep();
         }
 
+        protected override bool Prefers(Move move) => !_tutorial.IsFinished && _tutorial.Teaches(move);
+
         protected override bool Accepts(int bid, Move move)
         {
             if (_tutorial.IsFinished) return false;

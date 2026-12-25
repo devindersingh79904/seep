@@ -64,6 +64,18 @@ namespace Seep.Core.Table
             return blocked.Count > 0 ? blocked[0].Reason : MoveError.WrongTotal;
         }
 
+        /// <summary>
+        /// Why <paramref name="card"/> has no legal move with this loose card, and the house value the reason is about (0 when none).
+        /// None when it has one. WrongTotal when the two fit no move at all.
+        /// </summary>
+        public static (MoveError Reason, int HouseValue) WhyNot(TurnContext turn, Card card, Card loose)
+        {
+            if (Legal(turn, card).Any(m => m.Loose.Contains(loose))) return (MoveError.None, 0);
+            // The move with the fewest other cards is the one the player most likely means.
+            List<BlockedMove> blocked = Blocked(turn, card).Where(b => b.Move.Loose.Contains(loose)).OrderBy(b => b.Move.Loose.Count).ToList();
+            return blocked.Count > 0 ? (blocked[0].Reason, blocked[0].Move.HouseValue) : (MoveError.WrongTotal, 0);
+        }
+
         /// <summary>None when the move is legal. Changes nothing.</summary>
         public static MoveError Validate(TurnContext turn, Move move)
         {
