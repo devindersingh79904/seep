@@ -249,6 +249,7 @@ namespace Seep.UI
             ["underNineInfo"] = R("A side with fewer than 9 points in a deal loses the whole baazi.", "Jis side ke deal me 9 se kam points, woh poori baazi haari.", "जिस पक्ष के बाँट में 9 से कम अंक, वह पूरी बाज़ी हारा।", "ਜਿਸ ਧਿਰ ਦੇ ਵੰਡ ਵਿੱਚ 9 ਤੋਂ ਘੱਟ ਅੰਕ, ਉਹ ਪੂਰੀ ਬਾਜ਼ੀ ਹਾਰੀ।"),
             ["terms"] = R("Terms and conditions", "Niyam aur shartein", "नियम और शर्तें", "ਨਿਯਮ ਅਤੇ ਸ਼ਰਤਾਂ"),
             ["privacy"] = R("Privacy policy", "Privacy policy", "गोपनीयता नीति", "ਪਰਦੇਦਾਰੀ ਨੀਤੀ"),
+            ["change"] = R("Change", "Badlo", "बदलो", "ਬਦਲੋ"),
             ["ok"] = R("OK", "OK", "ठीक है", "ਠੀਕ ਹੈ"),
             ["sorry"] = R("Not possible", "Nahi ho paya", "नहीं हो पाया", "ਨਹੀਂ ਹੋ ਸਕਿਆ"),
 

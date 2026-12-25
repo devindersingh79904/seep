@@ -50,6 +50,8 @@ Tapping does the same without dragging: tap the card, tap table cards to change 
 
 **New version:** asked from Google Play at launch and on coming back. Shown on the home page only, never during a match or in a room: "Update available" with what is new (from the server, else a general line), Update now and Later. Later keeps quiet for three days. The download runs during play, then "Restart now". A critical version (priority 4 or 5) covers every page with Update now only; Back leaves the app. No answer from Google Play, no connection, or the newest version: nothing is shown.
 
+**Online lobby:** daily reward, then the table in one line ("4 players · Baazi · Multiple", "Entry 500 · Win 1,000") with Change, which opens players, match, houses and entry coins. Below: join with a code. The two buttons at the bottom are Quick play and Room with friends.
+
 **Pass and play:** "Pass the phone to ..." covers everything before another person's cards appear. Leaving the app hides them at once.
 
 **Online:** a ring runs out with the 30 seconds of a turn; the last 10 are counted down in words. After two missed turns a bot plays until the player returns. Connection lost: a red line, and the game goes on when it is back. Leaving asks first and names the coins that are lost.

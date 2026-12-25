@@ -288,6 +288,9 @@
 .day > .icon { margin: 0; color: #F5C443; }
 .day-number { font-size: 12px; margin: 0; padding: 0; color: #C9D6E4; }
 .day-coins { font-size: 13px; margin: 0; padding: 0; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.table-line { align-items: center; }
+.table-line-text > Label { margin: 0; padding: 0; }
+.table-line-coins { color: #F5C443; }
 .code { font-size: 38px; letter-spacing: 4px; color: #F5C443; margin-bottom: 8px; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
 .room-table { padding: 18px 14px; }
 .room-table > .felt { border-radius: 20px; }
