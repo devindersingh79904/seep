@@ -40,6 +40,7 @@
 .btn-quiet { background-color: rgba(0,0,0,0); }
 .btn-small { height: 48px; font-size: 15px; padding: 0 14px; }
 .btn-tiny { height: 48px; font-size: 13px; padding: 0 8px; flex-shrink: 1; flex-grow: 1; min-width: 0; }
+.btn-gap { margin-top: 10px; }
 .btn-big { height: 58px; font-size: 19px; border-radius: 20px; }
 .btn-icon { width: 48px; height: 48px; padding: 0; align-items: center; justify-content: center; }
 .btn-row { flex-direction: row; align-items: center; justify-content: center; }
@@ -81,7 +82,7 @@
 .sheet > .btn { margin-top: 10px; }
 .sheet-head { flex-direction: row; align-items: center; min-height: 48px; margin-bottom: 6px; flex-shrink: 0; }
 .page { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 10px 16px 14px 16px; background-color: var(--page); }
-.overlay.page { top: -80px; bottom: -80px; padding: 90px 16px 94px 16px; }
+.overlay.page { align-items: stretch; top: -80px; bottom: -80px; padding: 90px 16px 94px 16px; }
 .shield { background-color: var(--page); }
 .shield-body { width: 100%; max-width: 420px; }
 
@@ -106,7 +107,7 @@
 .home-top { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 8px; }
 .offer { flex-direction: row; align-items: center; padding: 8px 10px 8px 14px; margin-bottom: 8px; }
 .offer > .btn { margin-left: 4px; }
-.home-table { flex-grow: 1; flex-shrink: 1; min-height: 210px; align-items: center; justify-content: center; overflow: hidden; }
+.home-table { flex-grow: 1; flex-shrink: 1; min-height: 110px; align-items: center; justify-content: center; overflow: hidden; }
 .home-fan { flex-direction: row; margin-bottom: 12px; }
 .card.home-card { width: 82px; height: 118px; margin: 0 -14px; }
 .home-card .card-rank { font-size: 24px; height: 28px; }
@@ -115,6 +116,17 @@
 .tile { height: 108px; padding: 6px; align-items: center; justify-content: center; background-color: rgba(255,255,255,0.1); border-color: var(--line); border-radius: 20px; }
 .tile > .icon { color: #F5C443; }
 .tile-title { font-size: 16px; margin: 2px 0 0 0; padding: 0; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); -unity-text-align: middle-center; }
+.mode { flex-direction: row; align-items: center; height: 66px; padding: 0 14px 0 10px; border-radius: 22px; border-bottom-width: 4px; }
+.mode-icon { width: 46px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; background-color: rgba(0,0,0,0.22); flex-shrink: 0; }
+.mode-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 12px; align-items: flex-start; }
+.mode-text > Label { margin: 0; padding: 0; }
+.mode-title { font-size: 18px; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.mode-online { background-color: #F5C443; border-bottom-color: #B9861B; color: var(--ink); }
+.mode.mode-online .caption { color: #3B2A06; }
+.mode-solo { background-color: #0F6E73; border-bottom-color: #094A4E; }
+.mode-family { background-color: #4B3BA8; border-bottom-color: #32277A; }
+.mode-continue { background-color: rgba(245,196,67,0.14); border-width: 2px; border-color: #F5C443; }
+.mode .caption { color: #E6EEF6; }
 .btn-tile { height: 48px; padding: 0 4px; font-size: 13px; background-color: rgba(0,0,0,0.22); min-width: 0; }
 .btn-tile > .icon { width: 18px; height: 18px; }
 .btn-tile > .btn-text { margin-left: 5px; }
@@ -173,6 +185,15 @@
 .sort > .icon { width: 18px; height: 18px; }
 .sort > .btn-text { margin-left: 5px; }
 .action { height: 52px; margin: 0 12px; flex-shrink: 0; align-items: center; justify-content: center; }
+.choice-bar { width: 100%; max-width: 520px; }
+.choice { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 48px; margin: 0 8px; padding: 0 6px; font-size: 14px; white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.choice-more { background-color: rgba(245,196,67,0.16); border-color: rgba(245,196,67,0.6); }
+.card-drag { transition-duration: 0s; scale: 1.1 1.1; }
+.card-hint { border-width: 3px; border-color: #5EE0B4; }
+.house-hint { border-color: #5EE0B4; }
+.table-drop > .felt { border-color: #FFE29A; }
+.seat-side { width: 68px; }
+.seat-side .seat-name { max-width: 68px; padding: 0 5px; font-size: 12px; }
 .play { width: 100%; max-width: 440px; }
 .hand { height: 172px; flex-shrink: 0; }
 .bubble { position: absolute; top: 44px; max-width: 140px; padding: 5px 10px; border-radius: 12px; background-color: #FFFDF8; color: #1D1403; font-size: 13px; white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }

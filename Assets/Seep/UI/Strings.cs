@@ -17,6 +17,7 @@ namespace Seep.UI
             // Home
             ["tagline"] = R("Bid. Build. Sweep.", "Boli lagao, ghar banao, seep maaro", "बोली लगाओ, घर बनाओ, सीप मारो", "ਬੋਲੀ ਲਾਓ, ਘਰ ਬਣਾਓ, ਸੀਪ ਮਾਰੋ"),
             ["playOnline"] = R("Play online", "Online khelo", "ऑनलाइन खेलो", "ਆਨਲਾਈਨ ਖੇਡੋ"),
+            ["playOnlineInfo"] = R("Friends or quick play", "Doston ke saath ya quick game", "दोस्तों के साथ या झटपट खेल", "ਦੋਸਤਾਂ ਨਾਲ ਜਾਂ ਝਟਪਟ ਖੇਡ"),
             ["playSolo"] = R("Play solo", "Akele khelo", "अकेले खेलो", "ਇਕੱਲੇ ਖੇਡੋ"),
             ["playSoloInfo"] = R("Against bots, offline", "Bots ke saath, offline", "बॉट के साथ, ऑफ़लाइन", "ਬੋਟਾਂ ਨਾਲ, ਆਫ਼ਲਾਈਨ"),
             ["playFamily"] = R("Pass and play", "Ek phone par", "एक फ़ोन पर", "ਇੱਕ ਫ਼ੋਨ ਤੇ"),
@@ -109,6 +110,7 @@ namespace Seep.UI
 
             // Moves
             ["chooseMove"] = R("What should {0} do?", "{0} se kya karna hai?", "{0} से क्या करना है?", "{0} ਨਾਲ ਕੀ ਕਰਨਾ ਹੈ?"),
+            ["chooseHint"] = R("Tap the table cards to change the move", "Chaal badalne ke liye table ke cards dabao", "चाल बदलने के लिए मेज़ के पत्ते दबाओ", "ਚਾਲ ਬਦਲਣ ਲਈ ਮੇਜ਼ ਦੇ ਪੱਤੇ ਦੱਬੋ"),
             ["doIt"] = R("Play", "Chalo", "चलो", "ਚੱਲੋ"),
             ["cancel"] = R("Cancel", "Rehne do", "रहने दो", "ਰਹਿਣ ਦਿਓ"),
             ["mThrow"] = R("Throw {0}", "{0} phenko", "{0} फेंको", "{0} ਸੁੱਟੋ"),
@@ -142,6 +144,12 @@ namespace Seep.UI
             // Menu and leaving
             ["menu"] = R("Menu", "Menu", "मेन्यू", "ਮੀਨੂ"),
             ["home"] = R("Home", "Home", "होम", "ਹੋਮ"),
+            ["continueGame"] = R("Continue game", "Game jaari rakho", "खेल जारी रखो", "ਖੇਡ ਜਾਰੀ ਰੱਖੋ"),
+            ["exit"] = R("Exit", "Bahar jao", "बाहर जाओ", "ਬਾਹਰ ਜਾਓ"),
+            ["exitTitle"] = R("Exit Seep?", "Seep band karein?", "सीप बंद करें?", "ਸੀਪ ਬੰਦ ਕਰੀਏ?"),
+            ["exitBody"] = R("Your score and any unfinished game are saved.", "Tumhara score aur adhoora game save hai.", "तुम्हारा स्कोर और अधूरा खेल सेव है।", "ਤੁਹਾਡਾ ਸਕੋਰ ਅਤੇ ਅਧੂਰੀ ਖੇਡ ਸੇਵ ਹੈ।"),
+            ["homeTitle"] = R("Go to Home?", "Home par jaana hai?", "होम पर जाना है?", "ਹੋਮ ਤੇ ਜਾਣਾ ਹੈ?"),
+            ["homeBody"] = R("Your game is saved. You can continue it later.", "Tumhara game save hai. Baad me aage khel sakte ho.", "तुम्हारा खेल सेव है। बाद में आगे खेल सकते हो।", "ਤੁਹਾਡੀ ਖੇਡ ਸੇਵ ਹੈ। ਬਾਅਦ ਵਿੱਚ ਅੱਗੇ ਖੇਡ ਸਕਦੇ ਹੋ।"),
             ["restart"] = R("Restart", "Phir se shuru", "फिर से शुरू", "ਮੁੜ ਸ਼ੁਰੂ"),
             ["concede"] = R("Concede", "Haar maano", "हार मानो", "ਹਾਰ ਮੰਨੋ"),
             ["restartTitle"] = R("Start again?", "Phir se shuru karein?", "फिर से शुरू करें?", "ਮੁੜ ਸ਼ੁਰੂ ਕਰੀਏ?"),
@@ -164,6 +172,19 @@ namespace Seep.UI
             ["saySlowNetwork"] = R("Slow network, sorry", "Network slow hai, sorry", "नेटवर्क धीमा है, माफ़ करना", "ਨੈੱਟਵਰਕ ਹੌਲੀ ਹੈ, ਮਾਫ਼ ਕਰਨਾ"),
             ["sayGoodGame"] = R("Good game!", "Mazaa aaya!", "मज़ा आया!", "ਮਜ਼ਾ ਆ ਗਿਆ!"),
             ["sayPlayAgain"] = R("Play again?", "Ek aur?", "एक और?", "ਇੱਕ ਹੋਰ?"),
+
+            // New version
+            ["updateTitle"] = R("Update available", "Naya version aa gaya", "नया वर्शन आ गया", "ਨਵਾਂ ਵਰਜਨ ਆ ਗਿਆ"),
+            ["updateBody"] = R("A new version of Seep is ready, with improvements and fixes.", "Seep ka naya version taiyaar hai, pehle se behtar.", "सीप का नया वर्शन तैयार है, पहले से बेहतर।", "ਸੀਪ ਦਾ ਨਵਾਂ ਵਰਜਨ ਤਿਆਰ ਹੈ, ਪਹਿਲਾਂ ਨਾਲੋਂ ਵਧੀਆ।"),
+            ["updateNow"] = R("Update now", "Abhi update karo", "अभी अपडेट करो", "ਹੁਣੇ ਅੱਪਡੇਟ ਕਰੋ"),
+            ["later"] = R("Later", "Baad me", "बाद में", "ਬਾਅਦ ਵਿੱਚ"),
+            ["updateNeededTitle"] = R("Please update Seep", "Seep update karna zaroori hai", "सीप अपडेट करना ज़रूरी है", "ਸੀਪ ਅੱਪਡੇਟ ਕਰਨੀ ਜ਼ਰੂਰੀ ਹੈ"),
+            ["updateNeededBody"] = R("This version has a serious fault. Update to keep playing. Your score and saved game stay.", "Is version me badi kharabi hai. Khelne ke liye update karo. Score aur game save rahenge.", "इस वर्शन में बड़ी ख़राबी है। खेलने के लिए अपडेट करो। स्कोर और खेल सेव रहेंगे।", "ਇਸ ਵਰਜਨ ਵਿੱਚ ਵੱਡੀ ਖ਼ਰਾਬੀ ਹੈ। ਖੇਡਣ ਲਈ ਅੱਪਡੇਟ ਕਰੋ। ਸਕੋਰ ਅਤੇ ਖੇਡ ਸੇਵ ਰਹਿਣਗੇ।"),
+            ["updateReadyTitle"] = R("Update downloaded", "Update aa gaya", "अपडेट आ गया", "ਅੱਪਡੇਟ ਆ ਗਿਆ"),
+            ["updateReadyBody"] = R("Seep restarts to finish. Your game is saved.", "Seep dobara khulega. Tumhara game save hai.", "सीप दोबारा खुलेगा। तुम्हारा खेल सेव है।", "ਸੀਪ ਮੁੜ ਖੁੱਲ੍ਹੇਗੀ। ਤੁਹਾਡੀ ਖੇਡ ਸੇਵ ਹੈ।"),
+            ["updateRestart"] = R("Restart now", "Abhi dobara kholo", "अभी दोबारा खोलो", "ਹੁਣੇ ਮੁੜ ਖੋਲ੍ਹੋ"),
+            ["updateFailed"] = R("The update did not start. Check your internet, or update in Google Play.", "Update shuru nahi hua. Internet dekho, ya Google Play me update karo.", "अपडेट शुरू नहीं हुआ। इंटरनेट देखो, या Google Play में अपडेट करो।", "ਅੱਪਡੇਟ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। ਇੰਟਰਨੈੱਟ ਵੇਖੋ, ਜਾਂ Google Play ਵਿੱਚ ਅੱਪਡੇਟ ਕਰੋ।"),
+            ["openStore"] = R("Open Google Play", "Google Play kholo", "Google Play खोलो", "Google Play ਖੋਲ੍ਹੋ"),
 
             // Results
             ["cardPoints"] = R("Card points", "Card points", "पत्तों के अंक", "ਪੱਤਿਆਂ ਦੇ ਅੰਕ"),

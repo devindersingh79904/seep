@@ -18,6 +18,8 @@ namespace Seep.UI.Screens
 
         protected override bool ShowsNextTurn => !_tutorial.IsFinished;
 
+        protected override bool IsRealMatch => false;
+
         protected override VisualElement TopPanel()
         {
             ShowStep();

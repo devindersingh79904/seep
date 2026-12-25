@@ -69,6 +69,12 @@ namespace Seep.UI
         /// <summary>Overrides the game server (used by automated tests).</summary>
         public static string ServerOverride { get; set; }
 
+        /// <summary>Closes the app (replaced by automated tests).</summary>
+        internal static Action Quit { get; set; } = Application.Quit;
+
+        /// <summary>Overrides where new versions come from (used by automated tests).</summary>
+        internal static IUpdateSource UpdateSourceOverride { get; set; }
+
         /// <summary>Shortens pauses in automated tests.</summary>
         internal static float WaitScale { get; set; } = 1;
 
@@ -76,6 +82,7 @@ namespace Seep.UI
         public SoundPlayer Sounds { get; private set; }
         public HapticPlayer Haptics { get; private set; }
         internal PushNotifications Push { get; private set; }
+        internal AppUpdates Updates { get; private set; }
 
         /// <summary>The connection to the game server, or null while there is no server.</summary>
         internal OnlineClient Online { get; private set; }
@@ -124,6 +131,8 @@ namespace Seep.UI
             FitScreen();
             SetUpOnline();
             ShowHome();
+            Updates = new AppUpdates(this, UpdateSourceOverride ?? PlayStore());
+            Updates.Check();
             _back.Enable();
             Application.deepLinkActivated += OpenLink;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) OpenLink(Application.absoluteURL);
@@ -134,6 +143,7 @@ namespace Seep.UI
         {
             Online?.Update();
             RememberOnlineMatch();
+            Updates.Update();
             Push?.Update(Data.Settings.Notifications);
             _screen.Tick(Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime));
             float keyboard = KeyboardHeight();
@@ -153,7 +163,11 @@ namespace Seep.UI
         private void OnApplicationPause(bool paused)
         {
             PushNotifications.SetVisible(!paused);
-            if (!paused) return;
+            if (!paused)
+            {
+                Updates?.Check();
+                return;
+            }
             _screen?.OnHidden();
             if (Data != null && !SaveMatch()) Save();
         }
@@ -164,6 +178,7 @@ namespace Seep.UI
             Application.deepLinkActivated -= OpenLink;
             _screen?.Dispose();
             Online?.Dispose();
+            Updates?.Dispose();
             Ui.Pressed = null;
             if (_panel != null) Destroy(_panel);
         }
@@ -178,7 +193,9 @@ namespace Seep.UI
         public void Back()
         {
             VisualElement dialog = _root.Q("dialog");
-            if (dialog != null) dialog.RemoveFromHierarchy();
+            // Nothing behind this question can be used, so Back leaves the app.
+            if (dialog != null && Updates.IsRequired && !(_screen is GameScreen)) Quit();
+            else if (dialog != null) dialog.RemoveFromHierarchy();
             else _screen.OnBack();
         }
 
@@ -482,6 +499,15 @@ namespace Seep.UI
         {
             _panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             _panel.scale = scale;
+        }
+
+        private static IUpdateSource PlayStore()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return new PlayStoreUpdates();
+#else
+            return null;
+#endif
         }
 
         /// <summary>Unsupported system languages fall back to English.</summary>

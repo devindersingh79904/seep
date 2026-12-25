@@ -24,6 +24,7 @@
     <Content Update="economy.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../docs/privacy-policy.md" Link="privacy-policy.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../docs/terms.md" Link="terms.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/release/whatsnew/*" LinkBase="whatsnew" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Seep.Server.Tests" />
   </ItemGroup>
 

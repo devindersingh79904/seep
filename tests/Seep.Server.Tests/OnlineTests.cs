@@ -687,7 +687,7 @@ namespace Seep.Server.Tests
         public async Task ThePagesAnswer()
         {
             await using Rig rig = await Rig.Start();
-            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
+            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/whatsnew", "Continue, Restart"), ("/whatsnew?lang=Hindi", "जारी"), ("/whatsnew?lang=Punjabi", "ਜਾਰੀ"), ("/whatsnew?lang=../terms.md", "Continue, Restart"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
                 Assert.That(await rig.Browser.GetStringAsync(rig.Url + path), Does.Contain(text), path);
             Assert.That(await rig.Browser.GetStringAsync(rig.Url + "/auth/facebook/callback?state=x&code=y"), Does.Contain("did not work"));
         }

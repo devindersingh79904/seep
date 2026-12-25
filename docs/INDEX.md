@@ -15,6 +15,7 @@ Read in this order before changing code.
 | [qa/test-results.md](qa/test-results.md) | What was tested, on what, with which numbers, and what was not |
 | [privacy-policy.md](privacy-policy.md), [terms.md](terms.md) | Shown in the app and on the server (`/privacy`, `/terms`) |
 | [release/release-plan.md](release/release-plan.md) | **Owner steps**, build, checks, rollout |
+| [release/ci.md](release/ci.md) | Automatic signed build on GitHub, its secrets, upload to the internal test |
 | [release/store-listing.md](release/store-listing.md), [release/play-console-answers.md](release/play-console-answers.md) | Texts and answers for the Play Console |
 | [release/monitoring.md](release/monitoring.md) | After the launch |
 
