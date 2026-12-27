@@ -5,6 +5,7 @@
 !src
 !docs/privacy-policy.md
 !docs/terms.md
+!docs/release/whatsnew
 **/bin
 **/obj
 **/*.meta

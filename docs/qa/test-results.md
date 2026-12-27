@@ -14,6 +14,22 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 25 December 2026: table redesign, in-app update, release build (branch `seep-47-release-and-table`)
+
+Unity and one emulator (Seep_Phone_1, Android 16, 1080x2400) were back on the PC, so everything left open above was run.
+
+| Suite | Result |
+|:--|:--|
+| Rules, bots, saving | 188 passed, 0 failed |
+| Server | 79 passed, 0 failed, 4 skipped as before |
+| Screens in Unity, with a full online match on a local server | 59 passed, 0 failed |
+
+**By real touch on the emulator, with an APK of this code:** Back on Home asks; menu while bidding; turning the phone (stays upright); gesture and 3-button navigation; update over the older version keeps score and game; drag onto a card that does not fit (says which card is missing); place with the tick; cross; drag a placed card to the pile; the tutorial's two drag lessons; the in-app update check without a Play Store (ends quietly).
+
+**Found and fixed:** no Continue in the menu; the tutorial could give up a saved game; Back closed the app and left a game without asking; Back did nothing on the deal summary; the bid help kept the old language; "cannot be used together" hid the real reason; the first run of the release workflow on GitHub was cancelled after 20 minutes in the rule tests.
+
+**Still not tested:** a real phone; an in-app update from Google Play (needs two versions on the internal track); the signed build on GitHub (needs the owner's secrets).
+
 ## 10,400 bot matches
 
 `SEEP_SIM_MATCHES=1300`, with the final bots. 33,376 deals. No stuck game, all 52 cards accounted for after every move, 100 points in every deal before bonuses.

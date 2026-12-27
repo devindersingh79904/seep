@@ -33,6 +33,13 @@ namespace Seep.UI.Screens
         private const long ToastMs = 3200;
         private const float SeatsHeight = 102;
         private const float SeatHalfWidth = 46;
+        private const float SideSeatHalfWidth = 34;
+        private const float TableMargin = 8;
+        private const float DragStart = 8;
+        private const float DragLift = 46;
+        private const float PileReach = 12;
+        private static readonly Vector2 PlacedShift = new Vector2(20, 34);
+        private const float EndSeconds = 1.8f;
         private const float Edge = 10;
         private const float FlyingWidth = HandLayout.CardWidth, FlyingHeight = HandLayout.CardHeight;
         private const double HurrySeconds = 10;
@@ -55,6 +62,7 @@ namespace Seep.UI.Screens
         private VisualElement _action;
         private VisualElement _hand;
         private VisualElement _choices;
+        private Language _choicesLanguage;
         private VisualElement _shield;
         private VisualElement _summary;
         private VisualElement _pauseMenu;
@@ -73,6 +81,15 @@ namespace Seep.UI.Screens
         private int _turn;
         private int _viewer;
         private CardView _selected;
+        private CardView _pressed;
+        private CardView _dragged;
+        private List<Move> _dragMoves;
+        private Vector2 _pressAt;
+        private int _dragEndFrame = -9;
+        private bool _hinted;
+        private Vector2? _droppedAt;
+        private Vector2? _placedAt;
+        private VisualElement _pile;
         private Move _chosen;
         private float _playedSeconds;
         private bool _finished;
@@ -113,6 +130,9 @@ namespace Seep.UI.Screens
         protected virtual bool Accepts(int bid, Move move) => true;
 
         protected virtual bool ShowsNextTurn => true;
+
+        /// <summary>False for a lesson: it is not saved, and it cannot be restarted or lost.</summary>
+        protected virtual bool IsRealMatch => true;
 
         protected virtual void BeforeTurn() { }
 
@@ -169,12 +189,16 @@ namespace Seep.UI.Screens
                 int seat = i;
                 _seats[i]?.RemoveFromHierarchy();
                 _seats[i] = new SeatView(_game.Seats[i].Name, ColourOf(i), MatchSettings.SideOf(i) == OwnSide, () => ShowPlayer(seat));
+                _seats[i].EnableInClassList("seat-side", IsSide(i));
                 if (i != _viewer) _table.Add(_seats[i]);
             }
             _toast.BringToFront();
             _me.Clear();
             Button sort = Ui.IconButton(Glyph.Sort, T(Settings.SortByValue ? "sortValue" : "sortSuit"), "btn-small sort", ToggleSort);
+            _pile = Ui.Box("pile", new CardBack("pile-card"), new CardBack("pile-card pile-top"));
+            _pile.name = "pile";
             _me.Add(_seats[_viewer]);
+            _me.Add(_pile);
             _me.Add(_status);
             _me.Add(sort);
         }
@@ -183,9 +207,10 @@ namespace Seep.UI.Screens
 
         public override void OnBack()
         {
-            if (_finished || _summary != null) return;
-            if (_pauseMenu != null) ClosePauseMenu();
-            else if (_choices != null || _selected != null) Select(null);
+            if (_finished) return;
+            if (_summary != null) Leave();
+            else if (_pauseMenu != null) ClosePauseMenu();
+            else if (_selected != null || (_choices != null && _game.State.Phase != MatchPhase.Bidding)) Select(null);
             else OpenPauseMenu();
         }
 
@@ -264,10 +289,26 @@ namespace Seep.UI.Screens
                     case SessionPhase.Over:
                         _finished = true;
                         yield return Wait(0.5f);
+                        if (IsRealMatch) yield return ShowEnd();
                         OnFinished();
                         yield break;
                 }
             }
+        }
+
+        /// <summary>The table stays for a moment and says who won, so the result page does not cut the last card off.</summary>
+        private IEnumerator ShowEnd()
+        {
+            MatchResult result = _game.State.Result;
+            if (result == null) yield break;
+            bool draw = result.Winner == MatchResult.Draw, own = result.Winner == OwnSide;
+            string[] names = DealSummary.Names(_game.Seats, OwnSide, !_game.IsPassAndPlay);
+            string text = draw ? T("draw") : _game.IsPassAndPlay ? T("teamWins", names[own ? 0 : 1]) : T(own ? "youWon" : "youLost");
+            Select(null);
+            _status.text = string.Empty;
+            App.Sounds.Play(draw || own || _game.IsPassAndPlay ? Sound.Seep : Sound.Lose);
+            if (!draw && (own || _game.IsPassAndPlay) && !Settings.ReduceMotion) _table.Add(new Confetti());
+            yield return Banner(text, draw || own || _game.IsPassAndPlay ? "banner-seep" : "banner-theirs", EndSeconds);
         }
 
         private void OnChanged() => _changed = true;
@@ -285,7 +326,13 @@ namespace Seep.UI.Screens
             App.Haptics.Nudge();
             _hurried = false;
             if (_game.State.Phase == MatchPhase.Bidding) ShowBidding();
-            while (_game.Phase == SessionPhase.HumanTurn) yield return null;
+            while (_game.Phase == SessionPhase.HumanTurn)
+            {
+                // Another player left or came back while this one is thinking.
+                if (_changed) RefreshSeats();
+                _changed = false;
+                yield return null;
+            }
             HideChoices();
             Select(null);
             RefreshStatus();
@@ -493,7 +540,8 @@ namespace Seep.UI.Screens
                 Vector2[] starts = taken.Select(CentreOf).ToArray();
                 VisualElement[] all = taken.Append(played).ToArray();
                 foreach (VisualElement view in taken) view.AddToClassList("gathering");
-                yield return Fly(all, i => i < starts.Length ? starts[i] : middle, _ => SeatPoint(e.Seat), 0.35f);
+                Vector2 pile = e.Seat == _viewer ? _table.WorldToLocal(_pile.worldBound.center) : SeatPoint(e.Seat);
+                yield return Fly(all, i => i < starts.Length ? starts[i] : middle, _ => pile, 0.35f);
             }
             played.RemoveFromHierarchy();
             ShowTable(e.Table);
@@ -519,7 +567,7 @@ namespace Seep.UI.Screens
 
         private IEnumerator DealOver()
         {
-            _summary = DealSummary.Build(_game, OwnSide, () => _game.NextDeal(), _remote == null ? (Action)App.ShowHome : null);
+            _summary = DealSummary.Build(_game, OwnSide, () => _game.NextDeal(), _remote == null ? (Action)Leave : null);
             _screen.Add(_summary);
             VisualElement shown = _summary;
             App.Sounds.Play(Sound.Win);
@@ -638,16 +686,29 @@ namespace Seep.UI.Screens
 
         // ---- Table ----
 
-        private Rect Area => new Rect(Edge, SeatsHeight, Mathf.Max(1, _table.layout.width - 2 * Edge), Mathf.Max(1, _table.layout.height - SeatsHeight - Edge));
+        /// <summary>The free part of the table: below the player at the top and, with four players, between the two at the sides.</summary>
+        private Rect Area
+        {
+            get
+            {
+                float side = _seats.Length == 4 ? 2 * SideSeatHalfWidth - TableMargin + 2 : Edge;
+                return new Rect(side, SeatsHeight, Mathf.Max(1, _table.layout.width - 2 * side), Mathf.Max(1, _table.layout.height - SeatsHeight - Edge));
+            }
+        }
 
-        /// <summary>Turns go anticlockwise: the next player sits on the right.</summary>
+        private int PlaceOf(int seat) => (seat - _viewer + _seats.Length) % _seats.Length;
+
+        private bool IsSide(int seat) => _seats.Length == 4 && PlaceOf(seat) % 2 == 1;
+
+        /// <summary>Like at a real table: the partner opposite, the opponents left and right. Turns go anticlockwise, so the next player sits on the right.</summary>
         private Vector2 SeatPoint(int seat)
         {
-            int place = (seat - _viewer + _seats.Length) % _seats.Length;
+            int place = PlaceOf(seat);
             float width = _table.layout.width;
             if (place == 0) return new Vector2(width / 2, _table.layout.height + 40);
-            if (_seats.Length == 2 || place == 2) return new Vector2(width / 2, 43);
-            return new Vector2(place == 1 ? width - SeatHalfWidth - 4 : SeatHalfWidth + 4, 43);
+            if (!IsSide(seat)) return new Vector2(width / 2, 43);
+            float y = Mathf.Max(64, _table.layout.height * 0.42f);
+            return new Vector2(place == 1 ? width + TableMargin - SideSeatHalfWidth : SideSeatHalfWidth - TableMargin, y);
         }
 
         private void PlaceEverything()
@@ -657,7 +718,7 @@ namespace Seep.UI.Screens
             {
                 if (i == _viewer) continue;
                 Vector2 p = SeatPoint(i);
-                _seats[i].style.left = p.x - SeatHalfWidth;
+                _seats[i].style.left = p.x - (IsSide(i) ? SideSeatHalfWidth : SeatHalfWidth);
                 _seats[i].style.top = p.y - 30;
             }
             ShowTable(_shown);
@@ -713,7 +774,7 @@ namespace Seep.UI.Screens
             float width = _table.layout.width;
             if (float.IsNaN(width) || width <= 0) return;
             Rect area = Area;
-            float scale = Mathf.Min(1, area.height / 2 / FlyingHeight);
+            float scale = Mathf.Min(1, area.height / 2 / FlyingHeight, area.width / (4 * (FlyingWidth + 8)));
             float top = _choices != null || _game.Phase == SessionPhase.HumanTurn ? area.y : area.center.y - FlyingHeight * scale / 2;
             for (int i = 0; i < 4; i++)
             {
@@ -753,7 +814,9 @@ namespace Seep.UI.Screens
         {
             CardView inHand = seat == _viewer ? _handViews.FirstOrDefault(v => v.Card == card) : null;
             if (inHand == null) return SeatPoint(seat);
-            Vector2 from = CentreOf(inHand);
+            // A dragged card goes on from where it was let go, not from the hand again.
+            Vector2 from = _droppedAt ?? CentreOf(inHand);
+            _droppedAt = null;
             App.Haptics.Tick();
             ShowHand(_handViews.Where(v => v != inHand).Select(v => v.Card).ToList());
             return from;
@@ -829,6 +892,7 @@ namespace Seep.UI.Screens
 
         private void ShowHand(IReadOnlyList<Card> cards)
         {
+            if (_dragged != null) EndDrag();
             Select(null);
             _handViews.Clear();
             _hand.Clear();
@@ -845,8 +909,12 @@ namespace Seep.UI.Screens
                 var view = new CardView(cards[i], Settings.FourColourCards, "hand-card");
                 view.style.left = left + layout.Positions[i].X;
                 view.style.top = top + layout.Positions[i].Y;
-                view.EnableInClassList("card-off", choosing && Settings.ShowMoves && MoveRules.Legal(state.Turn, cards[i]).Count == 0);
-                view.RegisterCallback<ClickEvent>(_ => Tap(view));
+                view.EnableInClassList("card-off", choosing && MoveRules.Legal(state.Turn, cards[i]).Count == 0);
+                view.RegisterCallback<ClickEvent>(_ => { if (Time.frameCount - _dragEndFrame > 1) Tap(view); });
+                view.RegisterCallback<PointerDownEvent>(e => (_pressed, _pressAt) = (view, e.position));
+                view.RegisterCallback<PointerMoveEvent>(e => MoveCard(view, e));
+                view.RegisterCallback<PointerUpEvent>(e => ReleaseCard(view, e));
+                view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (_dragged == view) EndDrag(); });
                 _handViews.Add(view);
                 _hand.Add(view);
             }
@@ -884,6 +952,7 @@ namespace Seep.UI.Screens
                 pill.SetEnabled(legal.Contains(number));
                 numbers.Add(pill);
             }
+            _choicesLanguage = Strings.Language;
             _choices = Ui.Box("bidding", Ui.Text(T("bidHelp"), "body center"), numbers, confirm);
             _table.Add(_choices);
             ShowFaceDown();
@@ -913,14 +982,169 @@ namespace Seep.UI.Screens
                 Explain(MoveRules.Validate(turn, Move.Throw(card)), card, null);
                 return;
             }
-            if (moves.Count == 1 && !Settings.ConfirmPlay) Play(moves[0]);
-            else Select(view, moves.Count == 1 ? moves[0] : null);
+            Select(view);
         }
 
-        /// <summary>Raises a card and offers its moves: one button when there is one, otherwise a list.</summary>
+        // ---- Dragging ----
+
+        /// <summary>A move to offer before the others. The tutorial puts the one it teaches first.</summary>
+        protected virtual bool Prefers(Move move) => false;
+
+        private static bool Uses(Move move, int house) => move.HouseValue == house || move.RaisedFrom == house || (move.Kind == MoveKind.Capture && move.Card.Value == house);
+
+        private void MoveCard(CardView view, PointerMoveEvent e)
+        {
+            if (_pressed != view) return;
+            if (_dragged == null)
+            {
+                if (((Vector2)e.position - _pressAt).sqrMagnitude < DragStart * DragStart) return;
+                if (!BeginDrag(view))
+                {
+                    _pressed = null;
+                    return;
+                }
+            }
+            if (!view.HasPointerCapture(e.pointerId)) view.CapturePointer(e.pointerId);
+            DragTo(Aim(e.position));
+        }
+
+        private void ReleaseCard(CardView view, PointerUpEvent e)
+        {
+            _pressed = null;
+            if (_dragged != view) return;
+            Drop(Aim(e.position));
+            if (view.HasPointerCapture(e.pointerId)) view.ReleasePointer(e.pointerId);
+        }
+
+        /// <summary>The card is shown above the finger, and its middle is what the player aims with.</summary>
+        private static Vector2 Aim(Vector2 finger) => finger - new Vector2(0, DragLift);
+
+        /// <summary>Lifts a card out of the hand and lights up everything on the table that it can be used with.</summary>
+        internal bool BeginDrag(CardView view)
+        {
+            if (!CanChoose) return false;
+            TurnContext turn = _game.State.Turn;
+            List<Move> moves = MoveRules.Legal(turn, view.Card);
+            Select(null);
+            if (moves.Count == 0)
+            {
+                Explain(MoveRules.Validate(turn, Move.Throw(view.Card)), view.Card, null);
+                return false;
+            }
+            (_dragged, _dragMoves) = (view, moves.OrderByDescending(Prefers).ToList());
+            view.AddToClassList("card-drag");
+            view.BringToFront();
+            _table.AddToClassList("table-drop");
+            foreach (KeyValuePair<Card, CardView> loose in _loose) loose.Value.EnableInClassList("card-hint", moves.Any(m => m.Loose.Contains(loose.Key)));
+            foreach (KeyValuePair<int, HouseView> house in _houses) house.Value.EnableInClassList("house-hint", moves.Any(m => Uses(m, house.Key)));
+            _pile.EnableInClassList("pile-hint", moves.Any(m => m.Kind == MoveKind.Capture));
+            App.Haptics.Tick();
+            return true;
+        }
+
+        /// <summary>The nearest place where a whole card fits inside the area.</summary>
+        private static Vector2 Inside(Rect area, Vector2 middle)
+        {
+            Vector2 half = new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) / 2 + Vector2.one * 4;
+            return new Vector2(Mathf.Clamp(middle.x, area.xMin + half.x, area.xMax - half.x), Mathf.Clamp(middle.y, area.yMin + half.y, area.yMax - half.y));
+        }
+
+        /// <summary>Shows a hand card with its middle at this place of the screen.</summary>
+        private void PutAt(CardView view, Vector2 middle)
+        {
+            Vector2 local = _hand.WorldToLocal(middle);
+            view.style.translate = new Translate(local.x - view.layout.x - HandLayout.CardWidth / 2, local.y - view.layout.y - HandLayout.CardHeight / 2);
+        }
+
+        /// <param name="aim">Where the middle of the card is, in screen points.</param>
+        internal void DragTo(Vector2 aim)
+        {
+            PutAt(_dragged, Inside(App.Root.worldBound, aim));
+            Move move = MoveAt(aim, out _, out _, out bool pile);
+            Mark(move);
+            _pile.EnableInClassList("pile-target", pile && move != null);
+        }
+
+        /// <summary>
+        /// On the table the card stays where it was put, with its move outlined, until the tick or the cross is tapped.
+        /// On the own pile it picks up at once. Anywhere else it goes back to the hand.
+        /// </summary>
+        internal void Drop(Vector2 aim)
+        {
+            CardView view = _dragged;
+            List<Move> moves = _dragMoves;
+            Move move = MoveAt(aim, out Card? loose, out House house, out bool pile);
+            EndDrag();
+            if (move == null)
+            {
+                if (pile) Toast(T("whyNothingToPick", Strings.Name(view.Card)));
+                else if (loose.HasValue) ExplainPair(view.Card, loose.Value);
+                else if (house != null) Explain(MoveRules.WhyNot(_game.State.Turn, view.Card, house), view.Card, house);
+                return;
+            }
+            if (pile && moves.Count(m => m.Kind == MoveKind.Capture) == 1)
+            {
+                Play(move);
+                return;
+            }
+            // On a card or house the card lies a little lower, like on a real table, so what is under it stays readable.
+            VisualElement under = loose.HasValue ? _loose[loose.Value] : house != null ? _houses[house.Value] : null;
+            Vector2 spot = under == null ? aim : new Vector2(under.worldBound.center.x + PlacedShift.x, under.worldBound.yMax - HandLayout.CardHeight / 2 + PlacedShift.y);
+            _placedAt = pile ? (Vector2?)null : Inside(_table.worldBound, spot);
+            Select(view, move);
+        }
+
+        /// <summary>The move for a card held over this place. Null outside the table, and over a card or house it cannot be used with.</summary>
+        private Move MoveAt(Vector2 aim, out Card? loose, out House house, out bool pile)
+        {
+            (loose, house) = (null, null);
+            Rect own = _pile.worldBound;
+            pile = new Rect(own.x - PileReach, own.y - PileReach, own.width + 2 * PileReach, own.height + 2 * PileReach).Contains(aim);
+            if (pile) return _dragMoves.FirstOrDefault(m => m.Kind == MoveKind.Capture);
+            if (!_table.worldBound.Contains(aim)) return null;
+            foreach (KeyValuePair<Card, CardView> item in _loose)
+            {
+                if (!item.Value.worldBound.Contains(aim)) continue;
+                loose = item.Key;
+                return _dragMoves.FirstOrDefault(m => m.Loose.Contains(item.Key));
+            }
+            foreach (KeyValuePair<int, HouseView> item in _houses)
+            {
+                if (!item.Value.worldBound.Contains(aim)) continue;
+                house = _shown.HouseOf(item.Key);
+                return _dragMoves.FirstOrDefault(m => Uses(m, item.Key));
+            }
+            return _dragMoves[0];
+        }
+
+        private void EndDrag()
+        {
+            _dragged.RemoveFromClassList("card-drag");
+            _dragged.style.translate = StyleKeyword.Null;
+            _table.RemoveFromClassList("table-drop");
+            foreach (CardView loose in _loose.Values) loose.RemoveFromClassList("card-hint");
+            foreach (HouseView house in _houses.Values) house.RemoveFromClassList("house-hint");
+            _pile.RemoveFromClassList("pile-hint");
+            _pile.RemoveFromClassList("pile-target");
+            Mark(null);
+            _dragged = null;
+            _dragEndFrame = Time.frameCount;
+        }
+
+        /// <summary>Raises a card and offers its move, with a tick and a cross. Several moves can be stepped through.</summary>
         private void Select(CardView view, Move chosen = null)
         {
-            _selected?.RemoveFromClassList("card-chosen");
+            if (_hinted)
+            {
+                _hinted = false;
+                RefreshStatus();
+            }
+            if (_selected != null)
+            {
+                _selected.RemoveFromClassList("card-chosen");
+                _selected.style.translate = StyleKeyword.Null;
+            }
+            if (view != _selected || view == null) _placedAt = view != null && _selected == null ? _placedAt : null;
             if (_game.Phase != SessionPhase.HumanTurn || _game.State.Phase != MatchPhase.Bidding) HideChoices();
             _action.Clear();
             _selected = view;
@@ -928,47 +1152,32 @@ namespace Seep.UI.Screens
             Mark(null);
             if (view == null) return;
             view.AddToClassList("card-chosen");
+            if (_placedAt.HasValue) PutAt(view, _placedAt.Value);
             App.Haptics.Tick();
             TurnContext turn = _game.State.Turn;
             List<Move> moves = MoveRules.Legal(turn, view.Card);
-            if (moves.Count == 1) Offer(moves[0]);
-            else ShowMoves(view.Card, moves, moves.Contains(chosen) ? chosen : moves[0]);
+            Offer(moves, moves.Contains(chosen) ? chosen : moves.FirstOrDefault(Prefers) ?? moves[0]);
         }
 
-        private void Offer(Move move)
+        private void Offer(IReadOnlyList<Move> moves, Move move)
         {
             _chosen = move;
             Mark(move);
-            Button play = Ui.Button(Describe(move), "btn-primary play", PlayChosen);
-            play.name = "play";
-            _action.Add(play);
-        }
-
-        private void ShowMoves(Card card, IReadOnlyList<Move> moves, Move first)
-        {
-            VisualElement rows = Ui.Box("move-rows");
-            Button play = Ui.Button(string.Empty, "btn-primary grow", PlayChosen);
-            play.name = "play";
-            void Choose(Move move)
+            Button cancel = Ui.IconButton(Glyph.Close, string.Empty, "btn-secondary", () => Select(null));
+            Button play = Ui.IconButton(Glyph.Check, string.Empty, "btn-primary", PlayChosen);
+            (cancel.name, play.name, play.userData) = ("cancel", "play", move);
+            VisualElement what;
+            if (moves.Count == 1) what = Ui.Text(Describe(move), "choice");
+            else
             {
-                _chosen = move;
-                Mark(move);
-                play.text = T("doIt");
-                foreach (VisualElement row in rows.Children()) row.EnableInClassList("move-on", Equals(row.userData, move));
+                int index = moves.ToList().IndexOf(move);
+                CardView card = _selected;
+                what = Ui.Button(Describe(move) + "  ·  " + (index + 1) + "/" + moves.Count, "choice choice-more", () => Select(card, moves[(index + 1) % moves.Count]));
+                what.name = "next";
+                _status.text = T("chooseHint");
+                _hinted = true;
             }
-            foreach (Move move in moves)
-            {
-                Button row = Ui.Button(string.Empty, "move", () => Choose(move));
-                row.userData = move;
-                row.Add(Ui.Box("radio", Ui.Box("radio-dot")));
-                row.Add(Ui.Text(Describe(move), "move-text"));
-                rows.Add(row);
-            }
-            ScrollView list = Ui.Scroll(rows);
-            _choices = Ui.Box("choices", Ui.Text(T("chooseMove", Strings.Name(card)), "heading"), list, Ui.Box("row choices-buttons", Ui.Button(T("cancel"), "btn-secondary", () => Select(null)), play));
-            _choices.name = "choices";
-            _screen.Add(_choices);
-            Choose(first);
+            _action.Add(Ui.Box("row choice-bar", cancel, what, play));
         }
 
         private string Describe(Move move) => Strings.Describe(move, _shown.HouseOf(move.Card.Value) != null);
@@ -991,7 +1200,7 @@ namespace Seep.UI.Screens
             if (!CanChoose || _selected == null) return;
             List<Move> moves = MoveRules.Legal(_game.State.Turn, _selected.Card);
             Move move = Next(moves.Where(m => m.Loose.Contains(card)).ToList());
-            if (move == null) Toast(T("notTogether", Strings.Name(_selected.Card), Strings.Name(card)));
+            if (move == null) ExplainPair(_selected.Card, card);
             else if (!move.Equals(_chosen)) Select(_selected, move);
         }
 
@@ -1011,12 +1220,25 @@ namespace Seep.UI.Screens
         private Move Next(List<Move> moves) => moves.Count == 0 ? null : moves[(moves.FindIndex(m => m.Equals(_chosen)) + 1) % moves.Count];
 
         /// <summary>Says in plain words which rule forbids the move.</summary>
-        private void Explain(MoveError error, Card card, House house)
+        private void Explain(MoveError error, Card card, House house) => Explain(error, card, house?.Value ?? card.Value);
+
+        /// <param name="value">The house the reason is about.</param>
+        private void Explain(MoveError error, Card card, int value)
         {
             App.Haptics.Tick();
-            TableSnapshot s = _game.State;
-            int value = house?.Value ?? card.Value;
-            Toast(Strings.Has("why" + error) ? T("why" + error, Strings.Rank(card.Value), Strings.Rank(error == MoveError.MustUseBid ? s.Bid : value)) : T("whyOther"));
+            Toast(Strings.Has("why" + error) ? T("why" + error, Strings.Rank(card.Value), Strings.Rank(error == MoveError.MustUseBid ? _game.State.Bid : value)) : T("whyOther"));
+        }
+
+        /// <summary>Says the real reason why a hand card cannot be used with a table card: the missing card for the house, not only "no".</summary>
+        private void ExplainPair(Card card, Card loose)
+        {
+            (MoveError reason, int house) = MoveRules.WhyNot(_game.State.Turn, card, loose);
+            int sum = card.Value + loose.Value;
+            if (reason == MoveError.NeedCard) Toast(T("whyPairNeedCard", Strings.Name(card), Strings.Name(loose), Strings.Rank(house), house));
+            else if (reason != MoveError.WrongTotal) Explain(reason, card, house == 0 ? card.Value : house);
+            else if (card.Value != loose.Value && !House.IsValidValue(sum)) Toast(T("whyPairNoHouse", Strings.Name(card), Strings.Name(loose), sum));
+            else Toast(T("notTogether", Strings.Name(card), Strings.Name(loose)));
+            App.Haptics.Tick();
         }
 
         protected void Toast(string text)
@@ -1080,11 +1302,11 @@ namespace Seep.UI.Screens
 
         private void OpenPauseMenu()
         {
-            VisualElement buttons = Ui.Box("menu-buttons", Ui.IconButton(Glyph.Book, T("rules"), "btn-secondary", ShowRules));
-            if (_remote != null) buttons.Add(Ui.IconButton(Glyph.Flag, T("leaveGame"), "btn-danger", ConfirmLeaveOnline));
-            else
+            VisualElement buttons = Ui.Box("menu-buttons", Ui.Button(T("continueGame"), "btn-primary", ClosePauseMenu), Ui.IconButton(Glyph.Book, T("rules"), "btn-secondary", ShowRules));
+            if (_remote != null) buttons.Add(Ui.IconButton(Glyph.Flag, T("leaveGame"), "btn-danger", Leave));
+            else buttons.Add(Ui.Button(T("home"), "btn-secondary", Leave));
+            if (_remote == null && IsRealMatch)
             {
-                buttons.Add(Ui.Button(T("home"), "btn-secondary", GoHome));
                 buttons.Add(Ui.Button(T("restart"), "btn-secondary", () => ConfirmConcede(App.Restart, "restart")));
                 buttons.Add(Ui.IconButton(Glyph.Flag, T("concede"), "btn-danger", () => ConfirmConcede(null, "concede")));
             }
@@ -1119,13 +1341,20 @@ namespace Seep.UI.Screens
             PlaceEverything();
             if (IsBusy) return;
             ShowState();
+            if (_choicesLanguage != Strings.Language) HideChoices();
             if (_choices == null && _game.Phase == SessionPhase.HumanTurn && _game.State.Phase == MatchPhase.Bidding) ShowBidding();
         }
 
-        private void GoHome()
+        /// <summary>Asks before leaving. A match on this phone is saved; a lesson has nothing to lose.</summary>
+        private void Leave()
         {
-            App.SaveMatch();
-            App.ShowHome();
+            if (_remote != null) ConfirmLeaveOnline();
+            else if (!IsRealMatch) App.ShowHome();
+            else Ui.Dialog(App.Root, T("homeTitle"), T("homeBody"), T("continueGame"), "btn-primary", () => { if (_pauseMenu != null) ClosePauseMenu(); }, T("home"), () =>
+            {
+                App.SaveMatch();
+                App.ShowHome();
+            });
         }
 
         /// <param name="next">What to do afterwards, or null to show the result.</param>
@@ -1204,7 +1433,8 @@ namespace Seep.UI.Screens
             {
                 _bubble.text = text;
                 _bubble.style.display = DisplayStyle.Flex;
-                BringToFront();
+                // In the player's own row the order is also the place.
+                if (resolvedStyle.position == Position.Absolute) BringToFront();
                 _hide?.Pause();
                 _hide = schedule.Execute(() => _bubble.style.display = DisplayStyle.None);
                 _hide.ExecuteLater(BubbleMs);

@@ -26,7 +26,7 @@ namespace Seep.UI.Screens
             return _screen;
         }
 
-        public override void OnBack() => Application.Quit();
+        public override void OnBack() => Ui.Dialog(App.Root, T("exitTitle"), T("exitBody"), T("continueGame"), "btn-primary", () => { }, T("exit"), App.Quit);
 
         public override void OnOnlineChanged()
         {
@@ -52,27 +52,36 @@ namespace Seep.UI.Screens
                 view.style.translate = new Translate(0, Mathf.Abs(i - 1.5f) * 8);
                 fan.Add(view);
             }
+            // The cards breathe a little, so the page does not look frozen.
+            if (!App.Data.Settings.ReduceMotion)
+                fan.schedule.Execute(() =>
+                {
+                    for (int i = 0; i < fan.childCount; i++) fan[i].style.translate = new Translate(0, Mathf.Abs(i - 1.5f) * 8 + Mathf.Sin(Time.realtimeSinceStartup * 1.6f + i * 0.9f) * 3);
+                }).Every(33);
             VisualElement table = Ui.Box("home-table", new Felt(App.Data.Settings.Theme), fan, Ui.Text("Seep", "title"), Ui.Text(T("tagline"), "body center"));
 
-            Button online = Ui.IconButton(Glyph.Globe, T("playOnline"), "btn-primary btn-big", App.PlayOnline);
+            VisualElement modes = Ui.Box("stack");
+            if (App.Data.Match != null) modes.Add(Mode(Glyph.Clock, "resumeYes", "resumeTitle", "mode-continue", App.ResumeMatch));
+            modes.Add(Mode(Glyph.Globe, "playOnline", "playOnlineInfo", "mode-online", App.PlayOnline));
+            modes.Add(Mode(Glyph.Robot, "playSolo", "playSoloInfo", "mode-solo", () => App.Play(false)));
+            modes.Add(Mode(Glyph.Phone, "playFamily", "playFamilyInfo", "mode-family", () => App.Play(true)));
+            modes.Add(Ui.Box("pair pair-small",
+                Ui.IconButton(Glyph.Book, T("rules"), "btn-tile", App.ShowRules),
+                Ui.IconButton(Glyph.Chart, T("score"), "btn-tile", App.ShowScore),
+                Ui.IconButton(Glyph.Gear, T("settings"), "btn-tile", App.ShowSettings)));
             _screen.Add(top);
             if (!App.Data.Settings.TutorialOffered) _screen.Add(TutorialOffer());
             _screen.Add(table);
-            _screen.Add(Ui.Box("stack", online,
-                Ui.Box("pair", Tile(Glyph.Robot, "playSolo", "playSoloInfo", () => App.Play(false)), Tile(Glyph.Phone, "playFamily", "playFamilyInfo", () => App.Play(true))),
-                Ui.Box("pair pair-small",
-                    Ui.IconButton(Glyph.Book, T("rules"), "btn-tile", App.ShowRules),
-                    Ui.IconButton(Glyph.Chart, T("score"), "btn-tile", App.ShowScore),
-                    Ui.IconButton(Glyph.Gear, T("settings"), "btn-tile", App.ShowSettings))));
+            _screen.Add(modes);
         }
 
-        private static VisualElement Tile(Glyph glyph, string title, string info, Action onClick)
+        /// <summary>One way to play: a large coloured button with a picture, a name and one line about it.</summary>
+        private static VisualElement Mode(Glyph glyph, string title, string info, string classes, Action onClick)
         {
-            Button tile = Ui.Button(string.Empty, "tile", onClick);
-            tile.Add(new Icon(glyph, "icon icon-big"));
-            tile.Add(Ui.Text(T(title), "tile-title"));
-            tile.Add(Ui.Text(T(info), "caption center"));
-            return tile;
+            Button mode = Ui.Button(string.Empty, "mode " + classes, onClick);
+            mode.Add(Ui.Box("mode-icon", new Icon(glyph, "icon icon-big")));
+            mode.Add(Ui.Box("mode-text", Ui.Text(T(title), "mode-title"), Ui.Text(T(info), "caption")));
+            return mode;
         }
 
         /// <summary>Offered once, until the player takes it or says no.</summary>
@@ -306,7 +315,7 @@ namespace Seep.UI.Screens
         public SettingsScreen(App app) : base(app) { }
 
         public override VisualElement Build() => Ui.Box("screen", Ui.Header(T("settings"), OnBack),
-            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ScoreScreen.ProfilePanel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).Append(Ui.IconButton(Glyph.Book, T("terms"), "btn-secondary", App.ShowTerms)).ToArray()));
+            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ScoreScreen.ProfilePanel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).Append(Ui.IconButton(Glyph.Book, T("terms"), "btn-secondary btn-gap", App.ShowTerms)).ToArray()));
 
         public static string LanguageName(Language language) => language switch
         {
@@ -324,6 +333,26 @@ namespace Seep.UI.Screens
                 set(v);
                 app.SettingsChanged();
             });
+            // Looks are chosen by their colour, so no names have to be read or translated.
+            VisualElement Looks<TValue>(string name, TValue[] values, TValue selected, Func<TValue, Color> colour, Action<TValue> set)
+            {
+                VisualElement row = Ui.Box("swatches swatches-left");
+                foreach (TValue value in values)
+                {
+                    Button swatch = null;
+                    swatch = Ui.Button(string.Empty, "swatch", () =>
+                    {
+                        set(value);
+                        foreach (VisualElement other in row.Children()) other.EnableInClassList("swatch-on", other == swatch);
+                        app.SettingsChanged();
+                    });
+                    swatch.name = name + "-" + value;
+                    swatch.style.backgroundColor = colour(value);
+                    swatch.EnableInClassList("swatch-on", Equals(value, selected));
+                    row.Add(swatch);
+                }
+                return row;
+            }
             VisualElement Choice<TValue>(TValue[] values, TValue selected, Func<TValue, string> label, Action<TValue> set) => Ui.Pills(values, selected, label, v =>
             {
                 set(v);
@@ -342,14 +371,14 @@ namespace Seep.UI.Screens
                         rebuild();
                     }),
                     Ui.Text(T("theme"), "label"),
-                    Choice(new[] { TableTheme.Peacock, TableTheme.Green, TableTheme.Midnight }, s.Theme, t => T(t.ToString()), t => s.Theme = t),
+                    Looks("theme", (TableTheme[])Enum.GetValues(typeof(TableTheme)), s.Theme, t => Palette.Felt(t).inner, t => s.Theme = t),
+                    Ui.Text(T("cardBack"), "label"),
+                    Looks("back", (CardBackStyle[])Enum.GetValues(typeof(CardBackStyle)), s.CardBack, Palette.Back, b => s.CardBack = b),
                     Ui.Text(T("speed"), "label"),
                     Choice(new[] { false, true }, s.Fast, f => f ? "2x" : "1x", f => s.Fast = f)),
                 Ui.Box("panel",
                     Toggle("sound", s.Sound, v => s.Sound = v),
                     Toggle("vibration", s.Vibration, v => s.Vibration = v),
-                    Toggle("showMoves", s.ShowMoves, v => s.ShowMoves = v),
-                    Toggle("confirmPlay", s.ConfirmPlay, v => s.ConfirmPlay = v),
                     Toggle("fourColour", s.FourColourCards, v => s.FourColourCards = v),
                     Toggle("reduceMotion", s.ReduceMotion, v => s.ReduceMotion = v)),
             };

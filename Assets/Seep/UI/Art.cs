@@ -22,13 +22,24 @@ namespace Seep.UI
         {
             TableTheme.Green => (new Color32(0x1B, 0x7A, 0x4B, 255), new Color32(0x0A, 0x3F, 0x27, 255)),
             TableTheme.Midnight => (new Color32(0x3B, 0x3F, 0x8F, 255), new Color32(0x1A, 0x1C, 0x4A, 255)),
+            TableTheme.Maroon => (new Color32(0x8E, 0x2B, 0x3E, 255), new Color32(0x4A, 0x12, 0x20, 255)),
+            TableTheme.Royal => (new Color32(0x6A, 0x3A, 0x9E, 255), new Color32(0x33, 0x1A, 0x54, 255)),
             _ => (new Color32(0x12, 0x7A, 0x7C, 255), new Color32(0x09, 0x40, 0x4C, 255)),
+        };
+
+        public static Color Back(CardBackStyle style) => style switch
+        {
+            CardBackStyle.Navy => new Color32(0x1D, 0x2F, 0x6F, 255),
+            CardBackStyle.Emerald => new Color32(0x0F, 0x5B, 0x45, 255),
+            _ => new Color32(0x7A, 0x1B, 0x36, 255),
         };
 
         public static (Color top, Color bottom) Page(TableTheme theme) => theme switch
         {
             TableTheme.Green => (new Color32(0x0E, 0x33, 0x22, 255), new Color32(0x05, 0x19, 0x10, 255)),
             TableTheme.Midnight => (new Color32(0x1A, 0x1B, 0x3F, 255), new Color32(0x0A, 0x0B, 0x1D, 255)),
+            TableTheme.Maroon => (new Color32(0x3A, 0x14, 0x1E, 255), new Color32(0x17, 0x08, 0x0D, 255)),
+            TableTheme.Royal => (new Color32(0x2A, 0x17, 0x47, 255), new Color32(0x10, 0x09, 0x1F, 255)),
             _ => (new Color32(0x10, 0x2E, 0x4E, 255), new Color32(0x06, 0x13, 0x24, 255)),
         };
     }

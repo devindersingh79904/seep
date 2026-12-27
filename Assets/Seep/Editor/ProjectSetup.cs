@@ -44,6 +44,27 @@ namespace Seep.Editor
         [MenuItem("Seep/Build Android App Bundle (check only)")]
         public static void BuildCheckBundle() => Build(true, true);
 
+        /// <summary>
+        /// The signed store bundle on a build server (.github/workflows/android-release.yml). The key comes from the command line,
+        /// because the build container does not get the workflow's environment; version and server come from the .env the workflow writes.
+        /// </summary>
+        public static void BuildCi()
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            string Arg(string name)
+            {
+                int at = System.Array.IndexOf(args, "-" + name);
+                return at >= 0 && at + 1 < args.Length ? args[at + 1] : string.Empty;
+            }
+            Build(true, false, name => Arg(name switch
+            {
+                "SEEP_KEYSTORE" => "androidKeystoreName",
+                "SEEP_KEYSTORE_PASSWORD" => "androidKeystorePass",
+                "SEEP_KEY_ALIAS" => "androidKeyaliasName",
+                _ => "androidKeyaliasPass",
+            }));
+        }
+
         /// <summary>The app shows the same privacy policy and terms as the server, and knows the server from the build settings.</summary>
         private static void CopyTexts()
         {
@@ -128,7 +149,7 @@ namespace Seep.Editor
             AppConfig config = AppConfig.Load(".env");
             PlayerSettings.companyName = "Devinder Singh Panesar";
             PlayerSettings.productName = "Seep";
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = config.VersionName;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, config.PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -161,7 +182,8 @@ namespace Seep.Editor
 
         private static Texture2D Icon(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(IconFolder + name + ".png");
 
-        private static void Build(bool bundle, bool checkOnly = false)
+        /// <param name="readKey">Where the upload key's four values come from; the environment when null.</param>
+        private static void Build(bool bundle, bool checkOnly = false, System.Func<string, string> readKey = null)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new BuildFailedException("Switch the platform to Android first (or start Unity with -buildTarget Android).");
@@ -173,7 +195,7 @@ namespace Seep.Editor
             Directory.CreateDirectory("Builds");
             try
             {
-                if (bundle && !checkOnly) UseReleaseKey();
+                if (bundle && !checkOnly) UseReleaseKey(readKey ?? System.Environment.GetEnvironmentVariable);
                 BuildPlayer("Builds/seep" + (checkOnly ? "-check" : string.Empty) + (bundle ? ".aab" : ".apk"));
             }
             finally
@@ -185,11 +207,11 @@ namespace Seep.Editor
         }
 
         /// <summary>Release bundles must be signed with the upload key, whose details stay out of the project.</summary>
-        private static void UseReleaseKey()
+        private static void UseReleaseKey(System.Func<string, string> read)
         {
             string Need(string name)
             {
-                string value = System.Environment.GetEnvironmentVariable(name);
+                string value = read(name);
                 return string.IsNullOrEmpty(value) ? throw new BuildFailedException("Set " + name + " to sign the release bundle (see .env.example).") : value;
             }
             PlayerSettings.Android.useCustomKeystore = true;

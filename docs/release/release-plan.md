@@ -24,6 +24,8 @@ keytool -genkeypair -v -keystore seep-upload.jks -alias seep -keyalg RSA -keysiz
 2. Set `SEEP_KEYSTORE`, `SEEP_KEYSTORE_PASSWORD`, `SEEP_KEY_ALIAS`, `SEEP_KEY_PASSWORD` in the terminal only.
 3. Unity: **Seep > Build Android App Bundle**. It makes `Builds/seep.aab` and refuses an unencrypted server.
 
+The same build runs on GitHub without this PC: [ci.md](ci.md).
+
 ## Check before every upload
 
 - [ ] Core, server and screen tests pass
@@ -31,6 +33,7 @@ keytool -genkeypair -v -keystore seep-upload.jks -alias seep -keyalg RSA -keysiz
 - [ ] Airplane mode: solo works, online explains the missing connection
 - [ ] Update over the previous version keeps score and unfinished game
 - [ ] `https://your-domain/health`, `/privacy`, `/terms` and `/delete` open
+- [ ] In-app update, with two versions on the internal track: the older one offers the newer one, Later keeps quiet for three days, Update now loads it during play and restarts; a version uploaded with priority 5 cannot be skipped
 - [ ] Android app has only INTERNET, ACCESS_NETWORK_STATE, VIBRATE, POST_NOTIFICATIONS, WAKE_LOCK and the Firebase receive permission
 
 ## Test and rollout

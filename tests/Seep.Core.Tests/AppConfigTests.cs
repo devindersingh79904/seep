@@ -14,9 +14,10 @@ namespace Seep.Core.Tests
         [Test]
         public void ReadsEveryValue()
         {
-            AppConfig c = AppConfig.Parse("# note\r\nSEEP_PACKAGE_ID=a.b\r\nSEEP_MIN_SDK=30\nSEEP_VERSION_CODE=12\nSEEP_LOG_LEVEL=warn\nSEEP_LOG_CORRELATION_ID=false\nSEEP_RNG_MODE=seed\nSEEP_RNG_SEED=-7\nSEEP_DEFAULT_PLAYERS=\"2\"\nSEEP_SERVER_URL=https://play.example.com/x?y=1");
+            AppConfig c = AppConfig.Parse("# note\r\nSEEP_PACKAGE_ID=a.b\r\nSEEP_MIN_SDK=30\nSEEP_VERSION_CODE=12\nSEEP_VERSION_NAME=2.4.1\nSEEP_LOG_LEVEL=warn\nSEEP_LOG_CORRELATION_ID=false\nSEEP_RNG_MODE=seed\nSEEP_RNG_SEED=-7\nSEEP_DEFAULT_PLAYERS=\"2\"\nSEEP_SERVER_URL=https://play.example.com/x?y=1");
             Assert.That(Values(c), Is.EqualTo((object)("a.b", 30, 12, LogLevel.WARN, false, true, -7L, (2, "https://play.example.com"))));
             Assert.That(c.CreateRandom(), Is.InstanceOf<SeededRandomSource>());
+            Assert.That((c.VersionName, AppConfig.Parse("SEEP_VERSION_NAME=1.0; echo").VersionName, AppConfig.Parse("SEEP_VERSION_NAME=v2").VersionName), Is.EqualTo(("2.4.1", "1.0.0", "1.0.0")));
         }
 
         [TestCase("")]

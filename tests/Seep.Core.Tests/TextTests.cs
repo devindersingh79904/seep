@@ -52,7 +52,6 @@ namespace Seep.Core.Tests
             Each<BotLevel>(string.Empty);
             Each<MatchMode>(string.Empty);
             Each<HouseRule>(string.Empty);
-            Each<TableTheme>(string.Empty);
             foreach (string type in new[] { "signup_bonus", "daily_reward", "refill", "purchase", "entry_fee", "prize", "refund" }) asked.Add("coin_" + type);
             for (int i = 1; i <= TutorialMatch.StepCount; i++) { asked.Add($"t{i}t"); asked.Add($"t{i}b"); }
             for (int i = 1; i <= 9; i++) { asked.Add($"r{i}t"); asked.Add($"r{i}b"); }

@@ -18,6 +18,8 @@ namespace Seep.UI.Screens
 
         protected override bool ShowsNextTurn => !_tutorial.IsFinished;
 
+        protected override bool IsRealMatch => false;
+
         protected override VisualElement TopPanel()
         {
             ShowStep();
@@ -31,6 +33,8 @@ namespace Seep.UI.Screens
             base.Tick(seconds);
             if (_tutorial.IsFinished && !IsBusy) ShowStep();
         }
+
+        protected override bool Prefers(Move move) => !_tutorial.IsFinished && _tutorial.Teaches(move);
 
         protected override bool Accepts(int bid, Move move)
         {

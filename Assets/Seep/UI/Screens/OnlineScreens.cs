@@ -17,6 +17,7 @@ namespace Seep.UI.Screens
         private VisualElement _screen;
         private string _code = string.Empty;
         private int _entry = -1;
+        private bool _choosing;
         private bool _busy;
         private bool _playing;
 
@@ -102,7 +103,22 @@ namespace Seep.UI.Screens
             code.RegisterValueChangedCallback(e => _code = e.newValue);
             VisualElement join = Ui.Box("panel", Ui.Text(T("haveCode"), "label"), Ui.Box("seat-row", code, Ui.Button(T("join"), "btn-secondary seat-kind", () => Join(_code))));
 
-            _screen.Add(Ui.Scroll(Reward(me), SetupScreen.Options(Settings, () => { App.Save(); Fill(); }), stakes, join, Ui.Text(T("coinsInfo"), "caption center gap")));
+            // The table is one line; its choices open only when the player wants another table.
+            Button change = Ui.Button(T(_choosing ? "ok" : "change"), "btn-small btn-secondary", () => { _choosing = !_choosing; Fill(); });
+            change.name = "change";
+            string game = string.Join(" · ", T(Settings.Players == 2 ? "players2" : "players4"), T(Settings.Mode.ToString()), T(Settings.Houses.ToString()));
+            string coinLine = table.Entry == 0 ? T("free") : T("entryPrize", Strings.Amount(table.Entry), Strings.Amount(table.Prize));
+            VisualElement summary = Ui.Box("panel row table-line", Ui.Box("grow table-line-text", Ui.Text(game, "label clip"), Ui.Text(coinLine, "caption table-line-coins")), change);
+            var content = new List<VisualElement> { Reward(me), summary };
+            if (_choosing)
+            {
+                content.Add(SetupScreen.Options(Settings, () => { App.Save(); Fill(); }));
+                content.Add(stakes);
+            }
+            else if (me.Coins < table.MinCoins) summary.Q(className: "table-line-text").Add(Ui.Text(T("minCoins", Strings.Amount(table.MinCoins)), "caption warn"));
+            content.Add(join);
+            content.Add(Ui.Text(T("coinsInfo"), "caption center gap"));
+            _screen.Add(Ui.Scroll(content.ToArray()));
             Button quick = Ui.IconButton(Glyph.Globe, T("quickPlay"), "btn-primary btn-big", () => Do(done => Online.QuickPlay(Match, _entry, done)));
             quick.name = "quick";
             Button create = Ui.IconButton(Glyph.People, T("createRoom"), "btn-secondary", () => Do(done => Online.CreateRoom(Match, _entry, false, done)));

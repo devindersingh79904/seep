@@ -16,6 +16,8 @@ public static class Pages
         app.MapGet("/privacy", () => Page("Privacy policy", DocumentHtml("privacy-policy.md")));
         app.MapGet("/terms", () => Page("Terms and conditions", DocumentHtml("terms.md")));
 
+        app.MapGet("/whatsnew", (string? lang) => Results.Text(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "whatsnew", WhatsNewFile(lang)))));
+
         app.MapGet("/r/{code}", (string code) =>
         {
             string clean = new(code.Where(char.IsAsciiLetterOrDigit).Take(6).ToArray());
@@ -60,6 +62,14 @@ public static class Pages
         });
         app.MapGet("/deleted/{receipt}", () => Page("Deletion finished", "<p>The Seep account of this Facebook login was deleted when the request arrived.</p>"));
     }
+
+    /// <summary>The same texts as on Google Play. The app sends the name of its language.</summary>
+    private static string WhatsNewFile(string? language) => language switch
+    {
+        "Hindi" => "whatsnew-hi-IN",
+        "Punjabi" => "whatsnew-pa",
+        _ => "whatsnew-en-IN",
+    };
 
     private static string DocumentHtml(string file)
     {

@@ -250,6 +250,8 @@ namespace Seep.Server.Tests
             await PlayOut(pair);
             Assert.That(pair.Sum(p => p.Coins), Is.EqualTo(20000));
             Assert.That(pair.Select(p => p.Client.Account.Stats.Games), Is.All.EqualTo(1));
+            // The room, with the other player's new record, arrives a moment after the own account.
+            await Phone.Until(pair, () => pair[0].Client.Room.Seats[1].Stats.Games == 1);
             Assert.That(pair[0].Client.Room.Seats[1].Stats.Games, Is.EqualTo(1), "players see each other's record");
             Assert.That(pair.All(p => p.Client.Room.IsOver), "a quick table is for one match");
             pair[0].Client.LeaveRoom();
@@ -609,10 +611,16 @@ namespace Seep.Server.Tests
             using var client = new OnlineClient(new Uri(rig.Url.Replace("http", "ws") + "/play"), null, (_, text, correlation, user, file, _) => lines.Add((text, correlation, user)));
             client.Connect("Asha");
             JsonObject answer = null;
+            bool asked = false;
             for (int i = 0; i < 4000 && answer == null; i++)
             {
                 client.Update();
-                if (client.Account != null && lines.Count == 1) client.JoinRoom("ZZZZZZ", a => answer = a);
+                // Asked once: on a slow machine the answer, and with it the log line, takes several rounds.
+                if (client.Account != null && !asked)
+                {
+                    asked = true;
+                    client.JoinRoom("ZZZZZZ", a => answer = a);
+                }
                 await Task.Delay(1);
             }
             (string text, string correlation, string user) = lines.Single(l => l.Text.StartsWith("join"));
@@ -687,7 +695,7 @@ namespace Seep.Server.Tests
         public async Task ThePagesAnswer()
         {
             await using Rig rig = await Rig.Start();
-            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
+            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/whatsnew", "Continue, Restart"), ("/whatsnew?lang=Hindi", "जारी"), ("/whatsnew?lang=Punjabi", "ਜਾਰੀ"), ("/whatsnew?lang=../terms.md", "Continue, Restart"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
                 Assert.That(await rig.Browser.GetStringAsync(rig.Url + path), Does.Contain(text), path);
             Assert.That(await rig.Browser.GetStringAsync(rig.Url + "/auth/facebook/callback?state=x&code=y"), Does.Contain("did not work"));
         }

@@ -18,6 +18,7 @@ namespace Seep.Editor
 
         private const string PushService = "com.seep.push.SeepPush";
         private const string PushLibrary = "com.google.firebase:firebase-messaging:25.1.3";
+        private const string UpdateLibrary = "com.google.android.play:app-update:2.1.0";
 
         /// <summary>The white symbol in the status bar.</summary>
         private const string Spade = "<vector xmlns:android=\"" + Android + "\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\">" +
@@ -66,7 +67,7 @@ namespace Seep.Editor
                 Add(xml.DocumentElement, "uses-permission", "name", "android.permission.POST_NOTIFICATIONS");
             }
             xml.Save(file);
-            File.AppendAllText(Path.Combine(path, "build.gradle"), $"\ndependencies {{ implementation '{PushLibrary}' }}\n");
+            File.AppendAllText(Path.Combine(path, "build.gradle"), $"\ndependencies {{ implementation '{PushLibrary}'; implementation '{UpdateLibrary}' }}\n");
             string icons = Path.Combine(path, "src/main/res/drawable");
             Directory.CreateDirectory(icons);
             File.WriteAllText(Path.Combine(icons, "ic_turn.xml"), Spade);

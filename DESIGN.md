@@ -18,7 +18,7 @@ Our own design. It replaces the Stitch screens, which the owner did not like. Va
 | Danger | `#8E2433` | Conceding, leaving, deleting |
 | Ink | `#1D1403` | Text on gold and white |
 
-Themes: Peacock (above), Green and Midnight change the page, felt and dialogs only.
+Themes: Peacock (above), Green, Midnight, Maroon and Royal change the page, felt and dialogs only. Card backs: maroon (above), navy `#1D2F6F` and emerald `#0F5B45`. Both are chosen in Settings by tapping their colour.
 
 Cards: white `#FFFEFA`; ♠ ♣ `#111827`, ♥ ♦ `#B91C1C`. Four-colour cards: ♦ `#1D4ED8`, ♣ `#166534`. J, Q and K have a gold bar. Back: maroon `#7A1B36` with gold diamonds.
 
@@ -40,10 +40,14 @@ Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto 
 - **Score strip:** both teams' points and seeps, always visible. The middle shows the baazi lead.
 - **House:** value, lock when pakka, owner chips, the cards.
 - **Sheet:** slides over the bottom. Back or a tap beside it closes it.
+- **Mode button (home):** 66dp high, a picture in a circle, a name and one line. Gold for online, teal for solo, violet for pass and play. One page, one main thing: nothing else on the home page is coloured.
+- **Tick and cross:** a card that has several moves waits with a cross on the left, the move in words, and a gold tick on the right.
+- **Drag:** the card is drawn above the finger. Green edge: can be used. Gold edge: will be used.
+- **Pile:** two card backs beside the own picture. Cards that are picked up fly there, and a card dropped on it picks up.
 - **Toast:** one white line on the table that says in plain words why a move is not allowed.
 
 ## Layout
-At least 360x640dp, smaller screens are scaled down and tablets up, inside the safe area, portrait. Players sit in one row at the top of the table. Below them is one free area for houses and cards; everything in it shrinks together until it fits, so cards never cover a player or each other. A test checks this at every turn on five screen sizes.
+At least 360x640dp, smaller screens are scaled down and tablets up, inside the safe area, portrait. Players sit around the table: the partner (or the only opponent) at the top, the opponents on the left and right rim. Between them is one free area for houses and cards; everything in it shrinks together until it fits, so cards never cover a player or each other. A test checks this at every turn on five screen sizes.
 
 ## Motion
 Cards slide for 0.26 s. "Less motion" shows the end position at once and leaves out the confetti.

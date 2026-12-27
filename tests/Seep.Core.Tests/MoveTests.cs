@@ -269,6 +269,16 @@ namespace Seep.Core.Tests
         // ---- Explaining ----
 
         [Test]
+        public void TheReasonForALooseCardIsGiven()
+        {
+            // 7 + 6 = 13, but there is no K in the hand to keep for the house.
+            Assert.That(MoveRules.WhyNot(Turn("7H 2C", Lay("6S")), C("7H"), C("6S")), Is.EqualTo((MoveError.NeedCard, 13)));
+            Assert.That(MoveRules.WhyNot(Turn("7H KC", Lay("6S")), C("7H"), C("6S")), Is.EqualTo((MoveError.None, 0)));
+            Assert.That(MoveRules.WhyNot(Turn("7H KC", Lay("AS")), C("7H"), C("AS")), Is.EqualTo((MoveError.WrongTotal, 0)));
+            Assert.That(MoveRules.WhyNot(Turn("4H 9C", Lay("5S", House(10, "6H 4C", 1), House(11, "JH|JD", 1)), 0, -1, 2), C("4H"), C("5S")), Is.EqualTo((MoveError.HouseLimit, 9)));
+        }
+
+        [Test]
         public void TheReasonForAHouseIsGiven()
         {
             House own = House(9, "5H 4C", 0), pakka = House(12, "QH|QD", 1);

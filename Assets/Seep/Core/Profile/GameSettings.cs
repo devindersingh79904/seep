@@ -4,13 +4,15 @@ using Seep.Core.Engine;
 namespace Seep.Core.Profile
 {
     public enum Language { English, Hinglish, Hindi, Punjabi }
-    public enum TableTheme { Peacock, Green, Midnight }
+    public enum TableTheme { Peacock, Green, Midnight, Maroon, Royal }
+    public enum CardBackStyle { Maroon, Navy, Emerald }
 
     /// <summary>Persistent preferences, and the last choices on the setup page.</summary>
     public sealed class GameSettings
     {
         public Language Language { get; set; } = Language.English;
         public TableTheme Theme { get; set; } = TableTheme.Peacock;
+        public CardBackStyle CardBack { get; set; } = CardBackStyle.Maroon;
         public bool Sound { get; set; } = true;
         public bool Vibration { get; set; } = true;
 
@@ -18,8 +20,6 @@ namespace Seep.Core.Profile
         public bool Notifications { get; set; } = true;
         public bool ReduceMotion { get; set; }
         public bool FourColourCards { get; set; }
-        public bool ShowMoves { get; set; } = true;
-        public bool ConfirmPlay { get; set; } = true;
         public bool Fast { get; set; }
         public bool TutorialOffered { get; set; }
 

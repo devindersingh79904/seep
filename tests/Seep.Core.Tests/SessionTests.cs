@@ -206,8 +206,8 @@ namespace Seep.Core.Tests
             data.Profile.Name = "Asha";
             data.Profile.Record(Result(0), 0);
             GameSettings s = data.Settings;
-            (s.Language, s.Theme, s.Sound, s.Vibration, s.ReduceMotion, s.FourColourCards) = (Language.Punjabi, TableTheme.Midnight, false, false, true, true);
-            (s.ShowMoves, s.ConfirmPlay, s.Fast, s.TutorialOffered, s.UnderNineLoses, s.Notifications) = (false, false, true, true, false, false);
+            (s.Language, s.Theme, s.Sound, s.Vibration, s.ReduceMotion, s.FourColourCards) = (Language.Punjabi, TableTheme.Royal, false, false, true, true);
+            (s.CardBack, s.Fast, s.TutorialOffered, s.UnderNineLoses, s.Notifications) = (CardBackStyle.Emerald, true, true, false, false);
             (s.Players, s.Mode, s.Houses, s.Level) = (2, MatchMode.Normal, HouseRule.FixTwo, BotLevel.Hard);
             (s.SortByValue, s.OnlineAccepted) = (!s.SortByValue, true);
             Assert.That(new FileSaveStore(SavePath).Save(data), Is.True);

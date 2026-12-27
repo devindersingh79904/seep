@@ -2,6 +2,10 @@
 .root { --page: #0A1B30; --panel: rgba(255,255,255,0.07); --dialog: #163457; --line: rgba(255,253,248,0.14); --ink: #1D1403; }
 .theme-green { --page: #0A2618; --dialog: #154A32; }
 .theme-midnight { --page: #12132E; --dialog: #282A5E; }
+.theme-maroon { --page: #2A0F16; --dialog: #5A2130; }
+.theme-royal { --page: #1D1033; --dialog: #432A6B; }
+.backs-navy .card-back { background-color: #1D2F6F; }
+.backs-emerald .card-back { background-color: #0F5B45; }
 .root { flex-grow: 1; background-color: var(--page); color: #FFFDF8; font-size: 15px; align-items: center; }
 .safe { flex-grow: 1; width: 100%; max-width: 600px; }
 .screen { flex-grow: 1; padding: 10px 16px 14px 16px; }
@@ -40,6 +44,7 @@
 .btn-quiet { background-color: rgba(0,0,0,0); }
 .btn-small { height: 48px; font-size: 15px; padding: 0 14px; }
 .btn-tiny { height: 48px; font-size: 13px; padding: 0 8px; flex-shrink: 1; flex-grow: 1; min-width: 0; }
+.btn-gap { margin-top: 10px; }
 .btn-big { height: 58px; font-size: 19px; border-radius: 20px; }
 .btn-icon { width: 48px; height: 48px; padding: 0; align-items: center; justify-content: center; }
 .btn-row { flex-direction: row; align-items: center; justify-content: center; }
@@ -81,7 +86,7 @@
 .sheet > .btn { margin-top: 10px; }
 .sheet-head { flex-direction: row; align-items: center; min-height: 48px; margin-bottom: 6px; flex-shrink: 0; }
 .page { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 10px 16px 14px 16px; background-color: var(--page); }
-.overlay.page { top: -80px; bottom: -80px; padding: 90px 16px 94px 16px; }
+.overlay.page { align-items: stretch; top: -80px; bottom: -80px; padding: 90px 16px 94px 16px; }
 .shield { background-color: var(--page); }
 .shield-body { width: 100%; max-width: 420px; }
 
@@ -106,7 +111,7 @@
 .home-top { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 8px; }
 .offer { flex-direction: row; align-items: center; padding: 8px 10px 8px 14px; margin-bottom: 8px; }
 .offer > .btn { margin-left: 4px; }
-.home-table { flex-grow: 1; flex-shrink: 1; min-height: 210px; align-items: center; justify-content: center; overflow: hidden; }
+.home-table { flex-grow: 1; flex-shrink: 1; min-height: 110px; align-items: center; justify-content: center; overflow: hidden; }
 .home-fan { flex-direction: row; margin-bottom: 12px; }
 .card.home-card { width: 82px; height: 118px; margin: 0 -14px; }
 .home-card .card-rank { font-size: 24px; height: 28px; }
@@ -115,6 +120,17 @@
 .tile { height: 108px; padding: 6px; align-items: center; justify-content: center; background-color: rgba(255,255,255,0.1); border-color: var(--line); border-radius: 20px; }
 .tile > .icon { color: #F5C443; }
 .tile-title { font-size: 16px; margin: 2px 0 0 0; padding: 0; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); -unity-text-align: middle-center; }
+.mode { flex-direction: row; align-items: center; height: 66px; padding: 0 14px 0 10px; border-radius: 22px; border-bottom-width: 4px; }
+.mode-icon { width: 46px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; background-color: rgba(0,0,0,0.22); flex-shrink: 0; }
+.mode-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 12px; align-items: flex-start; }
+.mode-text > Label { margin: 0; padding: 0; }
+.mode-title { font-size: 18px; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.mode-online { background-color: #F5C443; border-bottom-color: #B9861B; color: var(--ink); }
+.mode.mode-online .caption { color: #3B2A06; }
+.mode-solo { background-color: #0F6E73; border-bottom-color: #094A4E; }
+.mode-family { background-color: #4B3BA8; border-bottom-color: #32277A; }
+.mode-continue { background-color: rgba(245,196,67,0.14); border-width: 2px; border-color: #F5C443; }
+.mode .caption { color: #E6EEF6; }
 .btn-tile { height: 48px; padding: 0 4px; font-size: 13px; background-color: rgba(0,0,0,0.22); min-width: 0; }
 .btn-tile > .icon { width: 18px; height: 18px; }
 .btn-tile > .btn-text { margin-left: 5px; }
@@ -173,6 +189,20 @@
 .sort > .icon { width: 18px; height: 18px; }
 .sort > .btn-text { margin-left: 5px; }
 .action { height: 52px; margin: 0 12px; flex-shrink: 0; align-items: center; justify-content: center; }
+.choice-bar { width: 100%; max-width: 520px; }
+.choice { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 48px; margin: 0 8px; padding: 0 6px; font-size: 14px; white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.choice-more { background-color: rgba(245,196,67,0.16); border-color: rgba(245,196,67,0.6); }
+.pile { width: 44px; height: 52px; margin-left: 6px; flex-shrink: 0; border-radius: 10px; border-width: 2px; border-color: rgba(0,0,0,0); }
+.pile-card { position: absolute; left: 4px; top: 2px; width: 30px; height: 42px; border-radius: 5px; }
+.pile-top { left: 8px; top: 5px; }
+.pile-hint { border-color: #5EE0B4; background-color: rgba(94,224,180,0.18); }
+.pile-target { border-color: #F5C443; background-color: rgba(245,196,67,0.3); scale: 1.12 1.12; }
+.card-drag { transition-duration: 0s; scale: 1.1 1.1; }
+.card-hint { border-width: 3px; border-color: #5EE0B4; }
+.house-hint { border-color: #5EE0B4; }
+.table-drop > .felt { border-color: #FFE29A; }
+.seat-side { width: 68px; }
+.seat-side .seat-name { max-width: 68px; padding: 0 5px; font-size: 12px; }
 .play { width: 100%; max-width: 440px; }
 .hand { height: 172px; flex-shrink: 0; }
 .bubble { position: absolute; top: 44px; max-width: 140px; padding: 5px 10px; border-radius: 12px; background-color: #FFFDF8; color: #1D1403; font-size: 13px; white-space: normal; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
@@ -250,6 +280,8 @@
 .swatches { flex-direction: row; justify-content: space-between; }
 .swatch { width: 48px; height: 48px; padding: 0; border-radius: 24px; border-width: 3px; flex-shrink: 1; min-width: 30px; }
 .swatch-on { border-color: #FFFDF8; }
+.swatches-left { justify-content: flex-start; }
+.swatches-left > .swatch { margin-right: 10px; }
 .policy-head { margin-top: 14px; }
 .policy-line { margin-top: 5px; }
 
@@ -262,6 +294,9 @@
 .day > .icon { margin: 0; color: #F5C443; }
 .day-number { font-size: 12px; margin: 0; padding: 0; color: #C9D6E4; }
 .day-coins { font-size: 13px; margin: 0; padding: 0; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.table-line { align-items: center; }
+.table-line-text > Label { margin: 0; padding: 0; }
+.table-line-coins { color: #F5C443; }
 .code { font-size: 38px; letter-spacing: 4px; color: #F5C443; margin-bottom: 8px; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
 .room-table { padding: 18px 14px; }
 .room-table > .felt { border-radius: 20px; }
