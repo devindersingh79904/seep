@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Seep.Core.Bots;
@@ -24,13 +25,25 @@ namespace Seep.UI.Screens
         private const float DragLift = 22;
         private const float DragSize = 1.08f;
         private const float PileReach = 12;
-        private const float LeastOverlap = 0.16f;
+        private const float LeastOverlap = 0.2f;
+        private const float Magnet = 0.35f;
+        private const float UndoSeconds = 2.2f;
+        private const double UndoNeedsSeconds = 5;
         private const float BiddingHeight = 60;
         private const float LowScreen = 740;
         private const float TightScreen = 620;
         private const long ReasonMs = 5200;
+        private const long TipMs = 7000;
 
         private MoveDraft _draft;
+
+        /// <summary>A pickup that is shown but can still be taken back. The game, and everybody online, hears of it only afterwards.</summary>
+        private Move _pending;
+
+        /// <summary>A pickup that was already shown while it could be taken back, so its event needs no animation.</summary>
+        private Move _settled;
+        private bool _undone;
+        private bool _kept;
         private IReadOnlyList<Move> _choices;
         private Hint _hint;
         private string _reason;
@@ -51,7 +64,7 @@ namespace Seep.UI.Screens
         private int _talkShown = -1;
         private int _ownTurns;
 
-        private bool CanChoose => _game.Phase == SessionPhase.HumanTurn && !Paused && !_lost && _game.State.IsPlaying;
+        private bool CanChoose => IsMyMove && _game.Phase == SessionPhase.HumanTurn && _pending == null && !Paused && !_lost && _game.State.IsPlaying;
 
         // ---- Bidding ----
 
@@ -78,7 +91,7 @@ namespace Seep.UI.Screens
         {
             if (_bidding == null) return;
             Rect area = Area;
-            (_bidding.style.left, _bidding.style.top, _bidding.style.width, _bidding.style.height) = (area.x, area.yMax - BiddingHeight, area.width, BiddingHeight);
+            (_bidding.style.left, _bidding.style.top, _bidding.style.width, _bidding.style.height) = (Edge, area.yMax - BiddingHeight, _table.layout.width - 2 * Edge, BiddingHeight);
         }
 
         private void HideBidding()
@@ -146,7 +159,12 @@ namespace Seep.UI.Screens
             _draft = draft;
             if (decided != null && !Settings.AskFirst)
             {
-                Play(decided);
+                if (decided.Kind == MoveKind.Capture && CanTakeBack)
+                {
+                    _pending = decided;
+                    RefreshCover();
+                }
+                else Play(decided);
                 return;
             }
             _choices = options.OrderBy(m => m.Kind == MoveKind.Throw).ThenByDescending(m => m.Loose.Count).ToArray();
@@ -163,6 +181,51 @@ namespace Seep.UI.Screens
             if (error == MoveError.None) return;
             Cancel();
             Explain(error, move.Card, move.Card.Value);
+        }
+
+        /// <summary>Not in a lesson, and not when the time for the turn is nearly over.</summary>
+        private bool CanTakeBack => IsRealMatch && CanChoose && (_remote == null || _remote.Deadline - RemoteGame.Clock() > UndoNeedsSeconds);
+
+        private float HoldSeconds => (Settings.Fast ? UndoSeconds * .7f : UndoSeconds) * App.WaitScale;
+
+        /// <summary>
+        /// Shows a pickup at once and plays it a moment later, so that a card put on the wrong place can be taken back. Most of that
+        /// moment is the animation itself.
+        /// </summary>
+        private IEnumerator HoldPickup()
+        {
+            Move move = _pending;
+            TurnContext turn = _game.State.Turn;
+            float end = Time.realtimeSinceStartup + HoldSeconds;
+            yield return AnimateCapture(_viewer, move, turn.Table.Apply(move, turn.Seat, turn.Partner));
+            while (Time.realtimeSinceStartup < end && !_undone && !_kept && !_lost && _game.Phase == SessionPhase.HumanTurn) yield return null;
+            bool back = _undone || _lost || _game.Phase != SessionPhase.HumanTurn;
+            (_pending, _undone, _kept) = (null, false, false);
+            Forget();
+            if (back)
+            {
+                ShowTable(turn.Table);
+                if (_game.Phase == SessionPhase.HumanTurn) ShowState();
+            }
+            else
+            {
+                _settled = move;
+                MoveError error = _game.Play(move);
+                if (error != MoveError.None)
+                {
+                    _settled = null;
+                    ShowState();
+                    Explain(error, move.Card, move.Card.Value);
+                }
+            }
+            RefreshCover();
+        }
+
+        private void TakeBack()
+        {
+            if (_pending == null) return;
+            App.Haptics.Tick();
+            _undone = true;
         }
 
         /// <summary>The card goes back to the hand and nothing has happened.</summary>
@@ -252,8 +315,8 @@ namespace Seep.UI.Screens
         internal void DragTo(Vector2 centre)
         {
             centre = Inside(App.Root.worldBound, centre);
-            PutAt(_dragged, centre, DragSize);
             Target target = TargetAt(centre);
+            PutAt(_dragged, Pulled(centre, target), DragSize);
             MoveDraft with = target.Draft;
             _marked = with?.Decided ?? (target.Kind == TargetKind.Felt ? _draft.OnFelt : target.Kind == TargetKind.Pile && _draft.Captures.Count == 1 ? _draft.Captures[0] : null);
             _pile.EnableInClassList("pile-target", target.Kind == TargetKind.Pile && _draft.Captures.Count > 0);
@@ -261,16 +324,25 @@ namespace Seep.UI.Screens
             (string, string) text;
             if (target.Kind == TargetKind.None) text = (T("backToHand"), string.Empty);
             else if (_marked != null) text = (Strings.Describe(_marked, _shown), T("letGo"));
+            else if (target.Kind == TargetKind.Felt) text = (T("dropOnLit"), string.Empty);
             else if (ways == 0) text = (T("notPossible"), string.Empty);
             else text = (T("ways", ways), T("letGoChoose"));
             ShowTargets(with);
             _ghostText.style.display = target.Kind == TargetKind.None ? DisplayStyle.None : DisplayStyle.Flex;
-            _ghostText.EnableInClassList("ghost-no", target.Kind != TargetKind.None && _marked == null && ways == 0);
+            _ghostText.EnableInClassList("ghost-no", target.Kind != TargetKind.None && _marked == null && (ways == 0 || target.Kind == TargetKind.Felt));
             PlaceGhostText(centre);
             if (text == _dragText) return;
             _dragText = text;
             _ghostText.text = text.Item1;
             RefreshCover();
+        }
+
+        /// <summary>A card or house that can be used draws the dragged card towards it, so the player feels where it will land.</summary>
+        private Vector2 Pulled(Vector2 centre, Target target)
+        {
+            if (target.Draft == null || Settings.ReduceMotion) return centre;
+            if (target.Kind == TargetKind.Loose) return Vector2.Lerp(centre, _loose[target.Loose].worldBound.center + new Vector2(8, 12), Magnet);
+            return target.Kind == TargetKind.House ? Vector2.Lerp(centre, _houses[target.House.Value].worldBound.center, Magnet) : centre;
         }
 
         /// <summary>The words float above the card and stay on the screen.</summary>
@@ -308,6 +380,10 @@ namespace Seep.UI.Screens
                 case TargetKind.House when target.Draft == null:
                     if (target.Kind == TargetKind.Loose) RefuseLoose(target.Loose);
                     else RefuseHouse(target.House);
+                    return;
+                case TargetKind.Felt when draft.OnFelt == null:
+                    Cancel();
+                    Refuse(T("dropOnLit") + ". " + (draft.Captures.Count > 0 && Strings.Has("whyMustPickUp") ? T("whyMustPickUp", Strings.Rank(view.Card.Value)) + "." : string.Empty));
                     return;
             }
             Move move = target.Kind == TargetKind.Pile ? (draft.Captures.Count == 1 ? draft.Captures[0] : null) : target.Kind == TargetKind.Felt ? draft.OnFelt : target.Draft.Decided;
@@ -399,12 +475,14 @@ namespace Seep.UI.Screens
         {
             Move marked = _marked ?? _hint?.Move;
             MoveDraft picked = over ?? _draft;
+            bool choosing = _draft != null && _pending == null && CanChoose;
             foreach (KeyValuePair<Card, CardView> item in _loose)
             {
                 bool gold = marked != null ? marked.Loose.Contains(item.Key) : picked?.Loose.Contains(item.Key) == true, usable = _draft?.With(item.Key) != null;
                 item.Value.EnableInClassList("card-target", gold);
                 item.Value.EnableInClassList("card-hint", usable && !gold);
                 item.Value.EnableInClassList("card-dim", _draft != null && !usable && !gold);
+                Tag(item.Value, choosing && usable ? _draft.With(item.Key) : null);
             }
             foreach (KeyValuePair<int, HouseView> item in _houses)
             {
@@ -412,7 +490,23 @@ namespace Seep.UI.Screens
                 item.Value.EnableInClassList("house-target", gold);
                 item.Value.EnableInClassList("house-hint", usable && !gold);
                 item.Value.EnableInClassList("card-dim", _draft != null && !usable && !gold);
+                Tag(item.Value, choosing && usable ? _draft.With(_shown.HouseOf(item.Key)) : null);
             }
+        }
+
+        /// <summary>Every card and house that lights up also says what happens there, before the card is let go.</summary>
+        private static void Tag(VisualElement view, MoveDraft there)
+        {
+            Label tag = view.Q<Label>(className: "target-tag");
+            if (there == null)
+            {
+                tag?.RemoveFromHierarchy();
+                return;
+            }
+            if (tag == null) view.Add(tag = Ui.Text(string.Empty, "target-tag"));
+            tag.pickingMode = PickingMode.Ignore;
+            string text = Strings.Short(there.Options);
+            if (tag.text != text) tag.text = text;
         }
 
         // ---- The turn bar ----
@@ -438,6 +532,18 @@ namespace Seep.UI.Screens
                 return cross;
             }
             if (_lost) Text(T("connectingAgain"), T("seatSafe"), "cover-lost");
+            else if (_pending != null)
+            {
+                Text(Strings.Describe(_pending, _game.State.Table), string.Empty, "cover-undo");
+                Button undo = Ui.IconButton(Glyph.Refresh, T("undo"), "btn-small btn-secondary undo", TakeBack);
+                undo.name = "undo";
+                _cover.Add(undo);
+                // A line that runs out with the time to take it back.
+                VisualElement time = Ui.Box("undo-time");
+                time.style.transitionDuration = new List<TimeValue> { new TimeValue(HoldSeconds) };
+                time.schedule.Execute(() => time.AddToClassList("undo-out"));
+                _cover.Add(time);
+            }
             else if (_dragged != null) Text(_dragText.title ?? string.Empty, _dragText.text ?? string.Empty, "cover-drag");
             else if (_reason != null) Text(string.Empty, _reason, "cover-reason");
             else if (_choices != null)
@@ -486,7 +592,7 @@ namespace Seep.UI.Screens
         /// <summary>A good move and the reason for it, worked out only from the own cards and the table.</summary>
         private void ShowHint()
         {
-            if (_game.Phase != SessionPhase.HumanTurn || Paused || _lost) return;
+            if (_game.Phase != SessionPhase.HumanTurn || _pending != null || Paused || _lost) return;
             Cancel();
             _hint = Hint.For(_game.State);
             App.Haptics.Tick();
@@ -515,6 +621,13 @@ namespace Seep.UI.Screens
             if (text == null) return;
             _tip = text;
             RefreshCover();
+            // It leaves by itself: a tip never waits for a tap.
+            _cover.schedule.Execute(() =>
+            {
+                if (_tip != text) return;
+                _tip = null;
+                RefreshCover();
+            }).ExecuteLater(TipMs);
         }
 
         // ---- Refusing ----

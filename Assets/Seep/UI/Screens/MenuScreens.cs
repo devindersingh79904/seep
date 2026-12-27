@@ -331,10 +331,32 @@ namespace Seep.UI.Screens
                     Ui.Text(T("botsFair"), "caption help")));
             }
             _screen.Add(Ui.Header(T(_kind == Kind.Family ? "playFamily" : _kind == Kind.Solo ? "playSolo" : "playOnline"), OnBack));
-            _screen.Add(Ui.Scroll(content.ToArray()));
+            ScrollView body = Ui.Scroll(content.ToArray());
+            _screen.Add(body);
+            if (_kind == Kind.Solo)
+            {
+                body.RemoveFromClassList("grow");
+                body.AddToClassList("setup-body");
+                _screen.Add(Places());
+            }
             Button start = Ui.Button(T(_kind == Kind.Online ? "ok" : "start"), "btn-primary btn-big", Start);
             start.name = "start";
             _screen.Add(start);
+        }
+
+        /// <summary>The table as it will be: the partner opposite, the others left and right. Only where the page has room for it.</summary>
+        private VisualElement Places()
+        {
+            VisualElement table = Ui.Box("setup-table", new Felt(Settings.Theme, Settings.Look == Look.Light));
+            for (int place = 0; place < 4; place++)
+            {
+                if (Settings.Players == 2 && place % 2 == 1) continue;
+                bool own = place == 0 || (place == 2 && Settings.Players == 4);
+                string name = place == 0 ? App.PlayerName : T("bot");
+                table.Add(Ui.Box("setup-seat setup-seat-" + place, new Portrait(name, place == 0 ? App.Data.Profile.Avatar : place + 1, own), Ui.Text(place == 0 ? T("you") : own ? T("partner") : T("bot"), string.Empty)));
+            }
+            table.RegisterCallback<GeometryChangedEvent>(e => table.style.visibility = e.newRect.height < 132 ? Visibility.Hidden : Visibility.Visible);
+            return table;
         }
 
         /// <summary>The coins that every player puts in.</summary>
@@ -343,9 +365,20 @@ namespace Seep.UI.Screens
             OnlineAccount me = App.Online?.Account;
             if (me == null) return Ui.Box("hidden");
             CoinTable table = me.Tables.FirstOrDefault(t => t.Entry == Settings.Entry) ?? me.Tables[0];
-            VisualElement panel = Ui.Box("panel", Ui.Text(T("entry"), "label"),
-                Ui.Pills(me.Tables.Select(t => t.Entry).ToArray(), table.Entry, e => e == 0 ? T("free") : Strings.Amount(e), e => { Settings.Entry = e; App.Save(); Fill(); }),
-                Ui.Text(table.Entry == 0 ? T("freeInfo") : T(Settings.Players == 2 ? "prize2" : "prize4", Strings.Amount(table.Prize)), "caption help"));
+            VisualElement cards = Ui.Box("stakes");
+            foreach (CoinTable each in me.Tables)
+            {
+                int entry = each.Entry;
+                Button card = Ui.Button(string.Empty, "stake" + (each == table ? " stake-on" : string.Empty), () => { Settings.Entry = entry; App.Save(); Fill(); });
+                card.name = "stake-" + entry;
+                card.Add(entry == 0 ? Ui.Text(T("free"), "stake-prize") : (VisualElement)Ui.Box("stake-row", new Icon(Glyph.Coin, "coin"), Ui.Text(Strings.Amount(each.Prize), "stake-prize")));
+                bool few = me.Coins < each.MinCoins;
+                card.Add(Ui.Text(entry == 0 ? T("freeInfo") : T("entry") + ": " + Strings.Amount(entry), "stake-entry" + (few ? " stake-few" : string.Empty)));
+                card.Query().ForEach(e => { if (e != card) e.pickingMode = PickingMode.Ignore; });
+                cards.Add(card);
+            }
+            VisualElement panel = Ui.Box("panel", Ui.Box("row", Ui.Text(T("prize"), "label grow"), Ui.Coins(Strings.Amount(me.Coins))), cards);
+            if (table.Entry > 0) panel.Add(Ui.Text(T(Settings.Players == 2 ? "prize2" : "prize4", Strings.Amount(table.Prize)), "caption help"));
             if (!table.AllowsBots) panel.Add(Ui.Text(T("noBotsHere"), "caption help"));
             if (me.Coins < table.MinCoins) panel.Add(Ui.Text(T("minCoins", Strings.Amount(table.MinCoins)), "caption warn"));
             return panel;

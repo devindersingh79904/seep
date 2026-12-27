@@ -154,12 +154,16 @@
 .card-pip { position: absolute; right: 6px; bottom: 6px; width: 29px; height: 29px; }
 .card-court { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; border-radius: 2px; background-color: #E0AE38; }
 .card-back { background-color: #7A1B36; border-width: 3px; border-color: #FFFEFA; }
+.card-lifted, .card-drag { background-color: #FFFFFF; }
+.card-coming { opacity: 0; }
 .table-item, .flying { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .gathering { opacity: 0.9; }
-.hand-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition-property: translate; transition-duration: 140ms; }
+.hand-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition-property: translate, scale; transition-duration: 170ms; transition-timing-function: ease-out-cubic; }
 .card-off { background-color: #C4CAD1; }
 .card-dim { background-color: #8D9EA2; }
-.house.card-dim { opacity: 0.55; }
+.house.card-dim { background-color: rgba(3,28,34,0.6); }
+.house.card-dim > .house-card { background-color: #8D9EA2; }
+.house.card-dim > .house-badge { opacity: 0.6; }
 .card-hint, .card-target, .card-chosen, .card-drag { border-width: 4px; }
 .card-hint > .corner, .card-target > .corner, .card-chosen > .corner, .card-drag > .corner { left: 0; top: -2px; }
 .card-hint > .card-pip, .card-target > .card-pip, .card-chosen > .card-pip, .card-drag > .card-pip { right: 3px; bottom: 3px; }
@@ -177,7 +181,7 @@
 .game { padding: 4px 0 0 0; }
 .game-middle { flex-grow: 1; flex-shrink: 1; }
 .wide > .game-middle { flex-direction: row; }
-.game-side { width: 270px; flex-shrink: 0; }
+.game-side { width: 266px; flex-shrink: 0; }
 .wide .game-side { padding-left: 4px; }
 .game-bar { flex-direction: row; align-items: center; height: 52px; padding: 0 4px; flex-shrink: 0; }
 .score-place { flex-grow: 1; flex-shrink: 1; align-items: center; }
@@ -192,54 +196,76 @@
 .score-bid { flex-shrink: 0; font-size: 12px; -unity-text-align: middle-center; color: var(--soft); -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
 
 .table { flex-grow: 1; flex-shrink: 1; min-height: 100px; margin: 2px 8px 0 8px; }
-.felt { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 22px; border-width: 1px; border-color: var(--rim); overflow: hidden; }
-.look-light .felt { border-width: 3px; }
+.felt { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 26px; border-width: 8px; border-color: #43281C; overflow: hidden; }
+.look-light .felt { border-color: #8A5A34; }
 .table-drop > .felt { border-color: #5EE0B4; }
 
-.seat { position: absolute; height: 50px; padding: 0 6px 0 4px; flex-direction: row; align-items: center; border-radius: 16px; border-width: 1px; border-color: var(--line); background-color: var(--panel); }
-.seat > .portrait { width: 36px; height: 36px; }
+.seat { position: absolute; padding: 0 6px 0 4px; flex-direction: row; align-items: center; border-radius: 18px; border-width: 1px; border-color: var(--line); background-color: var(--panel); }
+.seat > .portrait { width: 38px; height: 38px; }
 .seat .portrait-face { left: 4px; right: 4px; top: 4px; bottom: 4px; }
-.seat .portrait-text { font-size: 14px; }
+.seat .portrait-text { font-size: 15px; }
 .seat .mark { width: 12px; height: 12px; }
-.seat-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 6px 0 0 5px; overflow: hidden; }
+.seat-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 0 0 5px; overflow: hidden; }
 .seat-text > Label { margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-name { font-size: 14px; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
 .seat-info { font-size: 11px; color: var(--soft); }
-.seat-tags { position: absolute; left: 0; right: 0; top: -9px; height: 17px; flex-direction: row; justify-content: center; }
-.seat-tag { height: 17px; margin: 0 2px; padding: 0 6px; font-size: 11px; border-radius: 8px; background-color: #FFFDF8; color: #06262D; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+/* Left and right: picture, name and cards below each other, on the rail of the table. */
+.seat-side { flex-direction: column; padding: 4px 1px 0 1px; justify-content: flex-start; }
+.seat-side > .portrait { width: 44px; height: 44px; }
+.seat-side .portrait-text { font-size: 17px; }
+.seat-side > .seat-text { flex-grow: 0; flex-shrink: 0; flex-basis: auto; align-self: stretch; margin: 0; }
+.seat-side > .seat-text > Label { -unity-text-align: middle-center; }
+.seat-side .seat-name { font-size: 12px; height: 17px; }
+.seat-side .seat-info { font-size: 10.5px; height: 15px; }
+.table-low .seat > .portrait { width: 34px; height: 34px; }
+.table-low .seat-side > .portrait { width: 36px; height: 36px; }
+/* Beside the player above and below, and above the players at the sides, so a tag never lies on a name. */
+.seat-tags { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 5px; justify-content: center; align-items: flex-start; }
+.seat-side > .seat-tags { left: -2px; right: -2px; top: auto; bottom: 100%; margin-left: 0; align-items: stretch; justify-content: flex-end; }
+.seat-side .seat-tag { margin: 0 0 1px 0; padding: 0 1px; font-size: 10.5px; }
+.seat-tag { height: 17px; margin: 1px 0; padding: 0 6px; font-size: 11px; border-radius: 8px; background-color: #FFFDF8; color: #06262D; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
 .seat-tag { flex-shrink: 0; }
 .seat-speaks > .seat-tags { display: none; }
-.seat-turn { border-width: 3px; border-color: #F5C443; padding: 0 4px 0 2px; background-color: var(--press); }
+.seat-turn { border-color: #F5C443; background-color: var(--press); }
+.seat-turn .seat-name { color: var(--gold-text); }
 .seat-away > .portrait { opacity: 0.45; }
 .seat-mute { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; color: var(--bad); }
-.bubble { position: absolute; left: 39px; right: -4px; top: -9px; bottom: -11px; padding: 1px 1px 1px 4px; justify-content: center; border-radius: 12px; border-width: 2px; background-color: #FFFDF8; color: #111827; }
+.bubble { position: absolute; left: 41px; right: -6px; top: -5px; bottom: -3px; padding: 1px 1px 1px 4px; justify-content: center; border-radius: 12px; border-width: 2px; background-color: #FFFDF8; color: #111827; }
 .bubble > Label { margin: 0; padding: 0; color: #111827; }
 .bubble-own { border-color: #F5C443; }
 .bubble-theirs { border-color: #CDBBFF; }
+.seat-side > .bubble { left: -1px; right: -1px; top: -8px; bottom: -8px; padding: 0 1px; }
+.seat-side > .bubble > Label { -unity-text-align: middle-center; }
 .bubble-name { font-size: 10px; height: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bubble-text { font-size: 11px; white-space: normal; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
-.face { position: absolute; left: 3px; top: 6px; width: 36px; height: 36px; }
+.face { position: absolute; left: 4px; top: 4px; width: 38px; height: 38px; }
+.seat-side > .face { left: 7px; top: 4px; width: 42px; height: 42px; }
+.table-low .seat > .face { left: 4px; top: 3px; width: 33px; height: 33px; }
+.table-low .seat-side > .face { left: 11px; top: 4px; width: 34px; height: 34px; }
 .face { scale: 0.4 0.4; transition-property: scale; transition-duration: 260ms; transition-timing-function: ease-out-back; }
 .face-up { scale: 1.06 1.06; }
 .face-still { scale: 1 1; }
 .talk-face > .face-still { position: relative; left: 0; top: 0; width: 34px; height: 34px; }
 
 /* Whose turn it is, always in the same place and of the same height. */
-.turn-bar { height: 72px; margin: 6px 8px 0 8px; padding: 0 8px; flex-direction: row; align-items: center; flex-shrink: 0; border-radius: 20px; border-width: 1px; border-color: var(--line); background-color: var(--panel); }
+.turn-bar { height: 70px; margin: 6px 8px 0 8px; padding: 0 6px; flex-direction: row; align-items: center; flex-shrink: 0; border-radius: 20px; border-width: 1px; border-color: var(--line); background-color: var(--panel); }
 .wide .turn-bar { margin: 0 0 4px 4px; }
-.wide .turn-bar { height: 134px; flex-wrap: wrap; align-content: center; justify-content: flex-end; }
-
-.wide .cover-drag { right: -1px; bottom: 60px; }
-.talking.wide .turn-bar { height: 72px; }
+.wide .turn-bar { height: 128px; flex-wrap: wrap; align-content: center; justify-content: space-between; }
+.wide .pile { margin-top: 62px; }
+.wide .turn-buttons { position: absolute; right: 6px; bottom: 6px; }
+.wide .cover-drag { left: -1px; bottom: 60px; }
+/* Sideways the messages lie where the hand is, so the table keeps its size. */
+.talking.wide > .hand { display: none; }
 .talking-low .turn-bar { height: 48px; }
 .talking-low .turn-next { display: none; }
-.talking-low .turn-bar > .seat-me { top: -2px; }
 .talking-low .turn-buttons, .talking-low .pile { display: none; }
-.talking.wide .turn-buttons, .talking.wide .pile { display: none; }
 .turn-mine { background-color: var(--gold); color: var(--ink); border-color: var(--gold); }
-.turn-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 52px; }
-.wide .turn-text { width: 196px; flex-grow: 0; flex-shrink: 0; flex-basis: auto; height: 56px; margin-left: 62px; justify-content: center; }
+.turn-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 8px; }
+.wide .turn-text { position: absolute; left: 6px; right: 6px; top: 4px; height: 56px; margin-left: 6px; justify-content: center; }
 .wide .score-name { display: none; }
+.wide .score-points { width: 34px; }
+.wide .score-bid { margin: 0 6px; }
+.wide .score { padding: 0 8px; }
 .turn-text > Label { margin: 0; padding: 0; }
 .turn-title { font-size: 17px; -unity-font-definition: resource("Fonts/Poppins-Bold"); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .turn-mine .turn-title { font-size: 19px; }
@@ -247,22 +273,17 @@
 .turn-mine .turn-next { color: var(--ink); }
 .turn-buttons { flex-direction: row; flex-shrink: 0; }
 .turn-buttons > .btn { margin-left: 4px; }
-.turn-buttons > .hint { display: none; }
-.turn-mine .hint { display: flex; }
-.turn-mine .btn-round { color: var(--text); border-color: var(--ink); }
-.pile { width: 44px; height: 54px; margin-left: 6px; flex-shrink: 0; border-radius: 10px; border-width: 2px; border-color: rgba(0,0,0,0); }
-.pile-card { position: absolute; left: 4px; top: 3px; width: 30px; height: 42px; border-radius: 5px; border-width: 2px; }
-.pile-top { left: 8px; top: 6px; }
+.turn-buttons > .hint { visibility: hidden; }
+.turn-mine .turn-buttons > .hint { visibility: visible; }
+.turn-buttons > .hidden { display: none; }
+.btn-tool { width: 60px; height: 54px; padding: 0; align-items: center; justify-content: center; border-radius: 16px; background-color: var(--inset); border-color: var(--line); color: var(--text); }
+.tool-text { margin: 0; padding: 0; font-size: 11px; white-space: nowrap; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.pile { width: 48px; height: 58px; margin-left: 0; flex-shrink: 0; border-radius: 10px; border-width: 2px; border-color: rgba(0,0,0,0); }
+.pile-text { position: absolute; left: -4px; right: -4px; bottom: 0; height: 15px; margin: 0; padding: 0; font-size: 11px; white-space: nowrap; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.pile-card { position: absolute; left: 8px; top: 1px; width: 26px; height: 36px; border-radius: 5px; border-width: 2px; }
+.pile-top { left: 12px; top: 3px; }
 .pile-hint { border-color: #5EE0B4; background-color: rgba(94,224,180,0.18); }
 .pile-target { border-color: #5EE0B4; background-color: rgba(94,224,180,0.55); scale: 1.12 1.12; }
-.seat-me { left: 6px; top: 10px; width: 50px; height: 50px; padding: 0; border-width: 0; background-color: rgba(0,0,0,0); }
-.seat-me > .portrait { width: 50px; height: 50px; }
-.seat-me .portrait-face { left: 5px; right: 5px; top: 5px; bottom: 5px; }
-.seat-me .portrait-text { font-size: 17px; }
-.seat-me > .seat-text, .seat-me > .seat-tags { display: none; }
-.seat-me > .bubble { left: 54px; right: auto; width: 142px; top: -4px; bottom: -4px; }
-.seat-me > .bubble > .bubble-text { font-size: 14px; }
-.seat-me > .face { left: 5px; top: 5px; width: 40px; height: 40px; }
 
 /* Lies over the turn bar: a reason, a choice, a hint, a tip, or what the dragged card would do. */
 .cover { position: absolute; left: -1px; right: -1px; top: -1px; bottom: -1px; padding: 0 8px 0 14px; flex-direction: row; align-items: center; border-radius: 20px; border-width: 2px; border-color: var(--line); background-color: var(--panel); color: var(--text); }
@@ -272,14 +293,17 @@
 .cover-body { font-size: 13px; }
 .cover > .btn { margin-left: 4px; }
 .cover-lost { background-color: #A3222F; border-color: #A3222F; color: #FFFFFF; }
-.cover-drag { right: 58px; border-color: #5EE0B4; }
+.cover-drag { left: 60px; border-color: #5EE0B4; }
+.cover-undo { border-color: #5EE0B4; }
+.undo-time { position: absolute; left: 16px; bottom: 4px; height: 3px; width: 92%; border-radius: 2px; background-color: #5EE0B4; transition-property: width; transition-timing-function: linear; }
+.undo-time.undo-out { width: 0; }
 .cover-reason { border-color: var(--bad); }
 .cover-reason .cover-body { font-size: 14px; }
 .cover-hint, .cover-tip, .cover-choice { border-color: var(--gold); }
 .cover-choice { padding: 0 8px 0 6px; }
 .choice-side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 6px; }
-.choice-help { font-size: 11px; height: 15px; margin: 0 0 1px 2px; padding: 0; }
-.choices { flex-direction: row; height: 50px; flex-shrink: 0; }
+.choice-help { font-size: 11px; height: 14px; margin: 0 0 0 2px; padding: 0; }
+.choices { flex-direction: row; height: 48px; flex-shrink: 0; }
 .choices .unity-scroll-view__content-container { flex-direction: row; }
 .choice { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 48px; min-width: 0; margin: 0 2px; padding: 0 6px; font-size: 13px; white-space: normal; border-radius: 14px; background-color: var(--gold); color: var(--ink); }
 .choice-fixed { flex-grow: 0; flex-shrink: 0; flex-basis: auto; width: 126px; }
@@ -300,19 +324,31 @@
 .redeal-card { margin: 0 3px; }
 .redeal-next { font-size: 14px; }
 
-/* Houses. The edge is drawn, because the style sheet has no dashes. */
-.house { border-radius: 14px; background-color: rgba(3,28,34,0.86); }
-.house-target { background-color: #7D6A26; }
-.house-hint { background-color: #23705D; }
-.house-head { position: absolute; left: 8px; right: 6px; top: 4px; height: 26px; flex-direction: row; align-items: center; }
-.house-value { font-size: 20px; margin: 0; padding: 0; color: #F5C443; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
-.house-lock { width: 16px; height: 16px; margin-left: 3px; color: #F5C443; flex-shrink: 0; }
-.owners { flex-grow: 1; flex-shrink: 1; flex-basis: 0; flex-direction: row; justify-content: flex-end; margin-left: 4px; overflow: hidden; }
-.owner { height: 18px; margin: 0 0 0 3px; padding: 0 6px; border-radius: 9px; font-size: 11px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #06262D; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
-.owner-own { background-color: #F5C443; }
-.owner-theirs { background-color: #CDBBFF; border-radius: 5px; }
-.card.house-card { position: absolute; top: 32px; width: 52px; height: 70px; }
-.house-sum { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 19px; margin: 0; padding: 0; font-size: 12px; color: #FFFDF8; white-space: nowrap; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+/* Houses: badge with the value, cards, and below them whose it is. */
+.house { border-radius: 16px; border-width: 2px; border-color: rgba(255,253,248,0.28); background-color: rgba(3,28,34,0.86); }
+.house-pakka { border-color: #F5C443; }
+.house-target { background-color: #7D6A26; border-color: #F5C443; }
+.house-hint { background-color: #23705D; border-color: #5EE0B4; }
+.house-badge { position: absolute; left: 4px; top: 7px; width: 32px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.house-own { background-color: #F5C443; }
+.house-theirs { background-color: #CDBBFF; }
+.house-value { font-size: 19px; margin: 0; padding: 0; letter-spacing: -1px; color: #06262D; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.house-lock { position: absolute; left: 9px; top: 46px; width: 22px; height: 22px; color: #F5C443; }
+.owners { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 20px; flex-direction: row; justify-content: center; }
+.owner { flex-shrink: 1; flex-direction: row; align-items: center; margin: 0 3px; overflow: hidden; }
+.owner > .mark { width: 10px; height: 10px; }
+.owner-name { flex-shrink: 1; margin: 0 0 0 4px; padding: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #FFFDF8; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.card.house-card { position: absolute; top: 6px; width: 52px; height: 70px; }
+.target-tag { position: absolute; left: 1px; right: 1px; bottom: 1px; height: 18px; margin: 0; padding: 0; border-radius: 6px; font-size: 11.5px; white-space: nowrap; background-color: #5EE0B4; color: #06262D; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.card-target > .target-tag, .house-target > .target-tag { background-color: #F5C443; }
+.house > .target-tag { height: 21px; border-radius: 10px; font-size: 13px; left: 3px; right: 3px; bottom: 2px; }
+/* Coins on the table before the first card and after the last. */
+.pot { position: absolute; left: 0; right: 0; height: 112px; align-items: center; justify-content: center; }
+.pot > Label { margin: 0; padding: 0; color: #FFFDF8; -unity-text-align: middle-center; }
+.pot-coin { width: 44px; height: 44px; margin-bottom: 4px; }
+.pot > .pot-prize { font-size: 24px; color: #F5C443; -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.pot-entry { font-size: 13px; }
+.flying-coin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; }
 .house-sets { margin: 10px 0; }
 .house-set { margin-bottom: 6px; flex-wrap: wrap; }
 
@@ -351,14 +387,23 @@
 .lesson-skip { height: 48px; margin-left: 6px; }
 
 /* Between deals and after the game */
-.summary { width: 100%; max-width: 440px; }
-.summary > .btn { margin-top: 10px; }
+.summary { width: 100%; max-width: 440px; max-height: 100%; flex-shrink: 1; margin-bottom: 0; }
+.summary-buttons { flex-shrink: 0; }
+.summary-buttons > .btn { margin-top: 10px; }
+.wide .summary { max-width: 680px; }
+.wide .summary-parts { flex-direction: row; align-items: center; }
+.wide .summary-parts > .sums { flex-grow: 1.5; flex-basis: 0; margin-right: 20px; }
+.wide .summary-side { flex-grow: 1; flex-basis: 0; }
+.wide .summary .sum-row { min-height: 30px; }
+.wide .summary .title-small { margin-top: 0; margin-bottom: 0; }
+.wide .summary-buttons { flex-direction: row; }
+.wide .summary-buttons > .btn { flex-grow: 1; flex-basis: 0; margin-left: 5px; margin-right: 5px; }
 .sums { margin: 8px 0; }
 .sum-row { flex-direction: row; align-items: center; min-height: 36px; border-bottom-width: 1px; border-bottom-color: var(--line); }
-.sum-label { flex-grow: 1; flex-basis: 0; font-size: 15px; white-space: normal; }
-.sum-value { width: 96px; font-size: 17px; -unity-text-align: middle-right; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
-.sum-head { width: 96px; flex-direction: row; align-items: center; justify-content: flex-end; }
-.sum-head > .caption { flex-shrink: 1; margin: 0 0 0 4px; padding: 0; }
+.sum-label { flex-grow: 1; flex-basis: 0; padding: 0; margin-left: 0; margin-right: 0; font-size: 14px; white-space: normal; }
+.sum-value { width: 95px; font-size: 17px; -unity-text-align: middle-right; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.sum-head { width: 95px; flex-direction: row; align-items: center; justify-content: flex-end; }
+.sum-head > .caption { flex-shrink: 1; margin: 0 0 0 2px; padding: 0; }
 .sum-total { border-bottom-width: 0; }
 .sum-total > .sum-value { font-size: 22px; color: var(--gold-text); }
 .sum-total > .sum-theirs { color: var(--theirs-text); }
@@ -441,3 +486,24 @@
 .player-info { margin-bottom: 10px; }
 
 .hidden { display: none; }
+
+/* The coins for a game, one large card for each table. */
+.stakes { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.stake { width: 48.6%; height: auto; min-height: 84px; padding: 8px 6px; margin-bottom: 8px; border-radius: 18px; border-width: 2px; border-color: var(--line); background-color: var(--inset); align-items: center; justify-content: center; }
+.stake > Label { margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.stake-on { border-color: var(--gold); background-color: var(--press); }
+.stake-entry { font-size: 12px; color: var(--soft); }
+.stake-row { flex-direction: row; align-items: center; }
+.stake-prize { margin: 0; padding: 0; font-size: 21px; color: var(--gold-text); -unity-font-definition: resource("Fonts/Poppins-Bold"); }
+.stake > .stake-few { color: var(--bad); }
+
+/* Who sits where, before the game starts. */
+.setup-body { flex-grow: 0; flex-shrink: 1; }
+.setup-table { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; margin-bottom: 12px; }
+.setup-seat { position: absolute; width: 84px; height: 60px; align-items: center; }
+.setup-seat > .portrait { width: 40px; height: 40px; }
+.setup-seat > Label { margin: 0; padding: 0; font-size: 13px; color: #FFFDF8; white-space: nowrap; -unity-text-align: middle-center; -unity-font-definition: resource("Fonts/Poppins-SemiBold"); }
+.setup-seat-0 { left: 50%; margin-left: -42px; bottom: 5px; }
+.setup-seat-1 { left: 14px; top: 50%; margin-top: -30px; }
+.setup-seat-2 { left: 50%; margin-left: -42px; top: 5px; }
+.setup-seat-3 { right: 14px; top: 50%; margin-top: -30px; }

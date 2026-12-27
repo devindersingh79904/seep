@@ -71,3 +71,22 @@ Every feature that works today and has to work afterwards.
 3. Pages: home with tabs, setup, room, results, settings, score, tutorial, help.
 4. Server: bots at start, friends ready, messages, spam limit, report reasons.
 5. Tests, both looks, four languages, the flows of the three videos on the emulator, two phones online, APK.
+
+## Second round, 28 December ("Revamp4")
+The owner rated the first result 2 of 10. What changed, and why:
+
+| Before | Now |
+|:--|:--|
+| Three players in the top row, a long arrow | Partner opposite, opponents left and right, "Next" tag and small chevrons |
+| A pickup could not be taken back | Preview while dragging, then 2.2 seconds of Undo |
+| Dropping on empty felt could pick up | The felt only throws |
+| Small cards, houses with sums | Two rows of large cards; houses with a value badge and the owner's name |
+| Entry coins only as a number | Prize cards, coins fly to the table and to the winners |
+
+Taps: solo game 1, online game 1, bid 1, any clear move 1 tap or 1 drag, a move with several meanings 1 more, undo 1.
+
+| Screen in Stitch | ID |
+|:--|:--|
+| Revamp4 - Play Table Partners Opposite | 38c4b6ea1e9e4cd19467cafede0553b6 |
+| Revamp4 - Drag Preview And Undo Pickup | 716e6815a49441538b367756bd0cc810 |
+| Revamp4 - Prize Coins To The Table And Winner | 9019e6a78498466f891170f28a17bbee |

@@ -14,17 +14,24 @@ using UnityEngine.UIElements;
 namespace Seep.UI.Screens
 {
     /// <summary>
-    /// Drawing the table. Everything has its own place that nothing else may use: the score line, the players along the top edge,
-    /// the cards in the middle, one bar that says whose turn it is and answers the player, and the hand.
+    /// Drawing the table. Everything has its own place that nothing else may use: the score line, the players around the table (the
+    /// partner opposite, the opponents left and right, the viewer below), the cards in the middle, one bar that says whose turn it
+    /// is and answers the player, and the hand.
     /// </summary>
     internal partial class GameScreen
     {
         private const float TagRoom = 10;
-        private const float SideDrop = 7;
-        private const float ArrowRoom = 14;
-        private const float Edge = 8;
+        private const float Edge = 12;
+
+        /// <summary>The players left and right, and the room that is left free at the sides when only two play.</summary>
+        private const float SideWidth = 58;
+        private const float SideHeight = 84;
+        private const float SideHeightLow = 74;
+        private const float PlateHeight = 46;
+        private const float PlateHeightLow = 40;
+        private const float LowTable = 360;
         private const float HandMargin = 8;
-        private const float ChosenLift = 4;
+        private const float ChosenLift = 8;
         private const float SeatScale = 0.4f;
         private const float WideRatio = 1.15f;
         private const float GlideMs = 170;
@@ -47,10 +54,13 @@ namespace Seep.UI.Screens
         private VisualElement _cover;
         private VisualElement _hand;
         private VisualElement _pile;
-        private TurnArrow _arrow;
+        private TurnMark _mark;
         private Label _title;
         private Label _next;
         private HandLayout _handLayout = HandLayout.For(0, 344);
+
+        /// <summary>The cards that lie in the back row until the hand is sorted or dealt again.</summary>
+        private readonly HashSet<Card> _backRow = new HashSet<Card>();
         private string _action;
         private bool _wide;
         private bool _lost;
@@ -67,12 +77,12 @@ namespace Seep.UI.Screens
             _items = Ui.Box("fill");
             _air = Ui.Box("fill");
             _items.pickingMode = _air.pickingMode = PickingMode.Ignore;
-            _arrow = new TurnArrow(!Settings.ReduceMotion);
-            _table = Ui.Box("table", NewFelt(), _arrow, _items, _air);
+            _mark = new TurnMark(!Settings.ReduceMotion);
+            _table = Ui.Box("table", NewFelt(), _mark, _items, _air);
             _table.RegisterCallback<GeometryChangedEvent>(_ => PlaceEverything());
             _turnBar = Ui.Box("turn-bar");
             _hand = Ui.Box("hand");
-            _hand.RegisterCallback<GeometryChangedEvent>(e => { if (!Mathf.Approximately(e.oldRect.width, e.newRect.width)) PlaceHand(); });
+            _hand.RegisterCallback<GeometryChangedEvent>(e => { if (!Mathf.Approximately(e.oldRect.width, e.newRect.width)) RefreshHand(true); });
             _bar = Ui.Box("game-bar");
             _top = TopPanel() ?? Ui.Box("hidden");
             _side = Ui.Box("game-side");
@@ -127,23 +137,33 @@ namespace Seep.UI.Screens
                 int seat = i;
                 _seats[i]?.RemoveFromHierarchy();
                 _seats[i] = new SeatView(_game.Seats[i].Name, ColourOf(i), MatchSettings.SideOf(i) == OwnSide, () => ShowPlayer(seat));
-                if (i != _viewer) _table.Add(_seats[i]);
+                _seats[i].StandAtSide(PlaceOf(i) % 2 == 1 && _seats.Length == 4);
+                _table.Add(_seats[i]);
             }
             _seats[_viewer].AddToClassList("seat-me");
-            _pile = Ui.Box("pile", new CardBack("pile-card"), new CardBack("pile-card pile-top"));
+            _pile = Ui.Box("pile", new CardBack("pile-card"), new CardBack("pile-card pile-top"), Ui.Text(T("won"), "pile-text"));
             _pile.name = "pile";
-            Button hint = Ui.IconButton(Glyph.Bulb, string.Empty, "btn-round hint", ShowHint), sort = Ui.IconButton(Glyph.Sort, string.Empty, "btn-round sort", ToggleSort);
+            Button hint = Tool(Glyph.Bulb, T("hintLabel"), "hint", ShowHint), sort = Tool(Glyph.Sort, T(Settings.SortByValue ? "sortValue" : "sortSuit"), "sort", ToggleSort);
             hint.name = "hint";
             hint.EnableInClassList("hidden", !Settings.Hints || !IsRealMatch);
             _buttons = Ui.Box("turn-buttons", hint, sort);
             _cover = Ui.Box("cover");
             _turnBar.Clear();
+            _turnBar.Add(_pile);
             _turnBar.Add(Ui.Box("turn-text", _title, _next));
             _turnBar.Add(_buttons);
-            _turnBar.Add(_pile);
-            _turnBar.Add(_seats[_viewer]);
             _turnBar.Add(_cover);
             RefreshCover();
+        }
+
+        /// <summary>An icon with a word below it: nobody has to guess what it does.</summary>
+        private static Button Tool(Glyph glyph, string text, string classes, Action onClick)
+        {
+            Button button = Ui.Button(string.Empty, "btn-tool " + classes, onClick);
+            button.Add(new Icon(glyph));
+            button.Add(Ui.Text(text, "tool-text"));
+            button.Query().ForEach(e => { if (e != button) e.pickingMode = PickingMode.Ignore; });
+            return button;
         }
 
         /// <summary>After the menu, where the language and every look may have changed.</summary>
@@ -254,34 +274,12 @@ namespace Seep.UI.Screens
                 var tags = new List<string>();
                 if (playing && i == next) tags.Add(T("nextTag"));
                 if (i == s.Dealer) tags.Add(T("dealer"));
-                if (tags.Count < 2 && _seats.Length == 4 && PlaceOf(i) == 2) tags.Add(T("partner"));
-                _seats[i].Show(away ? T("botPlays") : bot ? T("bot") + " · " + _counts[i] : T("cards", _counts[i]), i == _viewer ? new List<string>() : tags, playing && i == _turn, away);
+                bool partner = _seats.Length == 4 && PlaceOf(i) == 2;
+                _seats[i].Show(away ? T("botPlays") : partner ? T("partner") + " · " + _counts[i] : i == _viewer && !_game.IsPassAndPlay ? T("you") + " · " + _counts[i] : bot ? T("bot") + " · " + _counts[i] : T("cards", _counts[i]), tags, playing && i == _turn, away);
                 _seats[i].ShowMuted(_muted.Contains(i));
             }
-            PointArrow(playing);
-        }
-
-        private void PointArrow(bool playing)
-        {
-            float width = _table.layout.width, height = _table.layout.height;
-            if (!playing || float.IsNaN(width) || width <= 0)
-            {
-                _arrow.Hide();
-                return;
-            }
-            int place = PlaceOf(_turn);
-            float line = SeatsBottom + 2, low = height - 5;
-            Vector2 left = new Vector2(PlateLeft(1) + PlateWidth / 2, line), top = new Vector2(PlateLeft(_seats.Length / 2) + PlateWidth / 2, line - (_seats.Length == 4 ? SideDrop : 0)), right = new Vector2(PlateLeft(3) + PlateWidth / 2, line);
-            Vector2 inside = new Vector2(PlateWidth * .3f, 0);
-            if (_seats.Length == 2)
-            {
-                if (place == 0) _arrow.Show(new Vector2(width * .3f, low), new Vector2(10, height * .5f), top - inside);
-                else _arrow.Show(top + inside, new Vector2(width - 10, height * .5f), new Vector2(width * .7f, low));
-            }
-            else if (place == 0) _arrow.Show(new Vector2(width * .3f, low), new Vector2(12, height * .72f), left);
-            else if (place == 1) _arrow.Show(left + inside, new Vector2((left.x + top.x) / 2, line + 14), top - inside);
-            else if (place == 2) _arrow.Show(top + inside, new Vector2((right.x + top.x) / 2, line + 14), right - inside);
-            else _arrow.Show(right, new Vector2(width - 12, height * .72f), new Vector2(width * .7f, low));
+            // The corner of the table between the two players, so nothing has to run across the cards.
+            _mark.Show(!playing ? -1 : _seats.Length == 4 ? PlaceOf(_turn) : PlaceOf(_turn) * 2);
         }
 
         private void RefreshStatus()
@@ -309,7 +307,8 @@ namespace Seep.UI.Screens
             if (string.IsNullOrEmpty(_title.text) || !(room > 0) || !(size > 0)) return;
             float width = _title.MeasureTextSize(_title.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
             float best = Mathf.Clamp(Mathf.Floor(2 * size * (room - 1) / width) / 2, 11, _turnBar.ClassListContains("turn-mine") ? 19 : 17);
-            if (!Mathf.Approximately(best, size)) _title.style.fontSize = best;
+            // Letter widths are not exactly in proportion, so a tiny gain could go back and forth for ever.
+            if (best < size || best - size >= 1) _title.style.fontSize = best;
         }
 
         /// <summary>Online: the ring around the player whose time is running, and a warning near the end of one's own.</summary>
@@ -333,51 +332,52 @@ namespace Seep.UI.Screens
         /// <summary>0 is the viewer. Turns go clockwise, so 1 sits on the left, 2 opposite and 3 on the right.</summary>
         private int PlaceOf(int seat) => (seat - _viewer + _seats.Length) % _seats.Length;
 
-        private float PlateWidth
-        {
-            get
-            {
-                float room = _table.layout.width - 2 * Edge;
-                return Mathf.Min(160, _seats.Length == 4 ? (room - 2 * 6) / 3 : room);
-            }
-        }
+        private bool IsLow => _table.layout.height < LowTable;
 
-        private float PlateLeft(int place)
-        {
-            float width = _table.layout.width;
-            if (_seats.Length == 2 || place == 2) return (width - PlateWidth) / 2;
-            return place == 1 ? Edge : width - Edge - PlateWidth;
-        }
+        private float PlateTall => IsLow ? PlateHeightLow : PlateHeight;
 
-        private float SeatsBottom => TagRoom + SeatView.Height + (_seats.Length == 4 ? SideDrop : 0);
+        private float PlateWidth => Mathf.Min(168, _table.layout.width - 2 * SideWidth - 2 * Edge);
 
-        /// <summary>The free part of the table, below the players.</summary>
+        private float SideTall => IsLow ? SideHeightLow : SideHeight;
+
+        /// <summary>The free part in the middle of the table, between the four players.</summary>
         private Rect Area
         {
             get
             {
-                float top = SeatsBottom + ArrowRoom;
-                return new Rect(Edge, top, Mathf.Max(1, _table.layout.width - 2 * Edge), Mathf.Max(1, _table.layout.height - top - Edge));
+                float side = _seats.Length == 4 ? SideWidth + 4 : 44, top = TagRoom + PlateTall + 6, bottom = PlateTall + TagRoom + 6;
+                return new Rect(side, top, Mathf.Max(1, _table.layout.width - 2 * side), Mathf.Max(1, _table.layout.height - top - bottom));
             }
         }
 
-        /// <summary>Where cards of a player come from and go to: behind the lower edge of the plate, or below the table for the viewer.</summary>
+        /// <summary>Where each player sits: the viewer below, then clockwise.</summary>
+        private Rect SeatRect(int place)
+        {
+            float width = _table.layout.width, height = _table.layout.height;
+            if (place == 0) return new Rect((width - PlateWidth) / 2, height - PlateTall - 4, PlateWidth, PlateTall);
+            if (place == 2 || _seats.Length == 2) return new Rect((width - PlateWidth) / 2, TagRoom, PlateWidth, PlateTall);
+            Rect area = Area;
+            // On a low table a little higher, so that the values of a bid have the whole width below.
+            float middle = Mathf.Min(area.center.y, area.yMax - BiddingHeight - SideTall / 2 - 4);
+            return new Rect(place == 1 ? 2 : width - SideWidth - 2, middle - SideTall / 2, SideWidth, SideTall);
+        }
+
+        /// <summary>Where cards of a player come from and go to: behind their picture, or below the table for the viewer.</summary>
         private Vector2 SeatPoint(int seat)
         {
             int place = PlaceOf(seat);
-            return place == 0 ? new Vector2(_table.layout.width / 2, _table.layout.height + 40) : new Vector2(PlateLeft(place) + PlateWidth / 2, SeatsBottom - 16);
+            return place == 0 ? new Vector2(_table.layout.width / 2, _table.layout.height + 40) : SeatRect(place).center;
         }
 
         private void PlaceEverything()
         {
             if (float.IsNaN(_table.layout.width) || _table.layout.width <= 0) return;
+            _table.EnableInClassList("table-low", IsLow);
             for (int i = 0; i < _seats.Length; i++)
             {
-                if (i == _viewer) continue;
-                int place = PlaceOf(i);
-                _seats[i].style.left = PlateLeft(place);
-                _seats[i].style.width = PlateWidth;
-                _seats[i].style.top = TagRoom + (place % 2 == 1 && _seats.Length == 4 ? SideDrop : 0);
+                Rect at = SeatRect(PlaceOf(i));
+                IStyle style = _seats[i].style;
+                (style.left, style.top, style.width, style.height) = (at.x, at.y, at.width, at.height);
             }
             bool back = _items.Q("back") != null;
             ShowTable(_shown);
@@ -433,6 +433,7 @@ namespace Seep.UI.Screens
         {
             if (Settings.ReduceMotion) return;
             view.style.transitionProperty = new List<StylePropertyName> { "translate", "scale" };
+            view.style.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOutCubic) };
             view.style.transitionDuration = new List<TimeValue> { new TimeValue(GlideMs * App.WaitScale, TimeUnit.Millisecond) };
         }
 
@@ -513,9 +514,9 @@ namespace Seep.UI.Screens
         /// Cards leave the pack one after another and get as small as they are at their target. They slip behind the players' plates.
         /// The last ones, meant for the table, stay until all have landed.
         /// </summary>
-        private IEnumerator DealOut(Vector2 pack, IReadOnlyList<(Vector2 at, float scale)> targets, int staying, Action<int> landed)
+        private IEnumerator DealOut(Vector2 pack, IReadOnlyList<(Vector2 at, float scale)> targets, int staying, Action<int> landed, float each = DealGapSeconds)
         {
-            float speed = (Settings.Fast ? 0.6f : 1) * App.WaitScale, gap = DealGapSeconds * speed, flight = MoveSeconds * speed;
+            float speed = (Settings.Fast ? 0.6f : 1) * App.WaitScale, gap = Mathf.Min(each, DealGapSeconds) * speed, flight = MoveSeconds * speed;
             var backs = new VisualElement[targets.Count];
             int done = 0;
             for (float t = 0; done < targets.Count; t += Time.unscaledDeltaTime)
@@ -527,7 +528,7 @@ namespace Seep.UI.Screens
                     if (backs[i] == null)
                     {
                         _air.Add(backs[i] = new CardBack("flying"));
-                        App.Sounds.Play(Sound.Deal);
+                        if (each >= DealGapSeconds || i % 2 == 0) App.Sounds.Play(Sound.Deal);
                     }
                     if (backs[i].userData != null) continue;
                     float eased = 1 - Mathf.Pow(1 - Mathf.Clamp01(part), 3);
@@ -543,7 +544,7 @@ namespace Seep.UI.Screens
             foreach (VisualElement back in backs) back.RemoveFromHierarchy();
         }
 
-        /// <summary>Two rounds of packets, clockwise from the bidder. The numbers of cards grow as the packets arrive.</summary>
+        /// <summary>One card after another, clockwise from the bidder, until everybody has theirs. The own cards open one by one.</summary>
         private IEnumerator DealTheRest(GameEvent e)
         {
             if (Settings.ReduceMotion)
@@ -552,13 +553,27 @@ namespace Seep.UI.Screens
                 yield break;
             }
             int players = _seats.Length;
-            int[] before = _counts.ToArray();
-            yield return DealOut(new Vector2(_table.layout.width / 2, _table.layout.height - HandLayout.CardHeight / 2), Enumerable.Range(0, players * 2).Select(i => (SeatPoint((e.Seat + i) % players), SeatScale)).ToList(), 0, i =>
+            int[] given = _counts.ToArray();
+            var order = new List<int>();
+            for (int i = 0; order.Count < 52 && Enumerable.Range(0, players).Any(s => given[s] < e.HandCounts[s]); i++)
             {
                 int seat = (e.Seat + i) % players;
-                _counts[seat] = i < players ? (before[seat] + e.HandCounts[seat] + 1) / 2 : e.HandCounts[seat];
+                if (given[seat] >= e.HandCounts[seat]) continue;
+                given[seat]++;
+                order.Add(seat);
+            }
+            if (order.Count == 0) yield break;
+            var known = new HashSet<Card>(_handViews.Select(v => v.Card));
+            if (_game.VisibleSeat == _viewer) RefreshHand();
+            var coming = new Queue<CardView>(_handViews.Where(v => !known.Contains(v.Card)));
+            foreach (CardView view in coming) view.AddToClassList("card-coming");
+            yield return DealOut(new Vector2(_table.layout.width / 2, _table.layout.height / 2), order.Select(seat => (SeatPoint(seat), SeatScale)).ToList(), 0, i =>
+            {
+                _counts[order[i]]++;
                 RefreshSeats();
-            });
+                if (order[i] == _viewer && coming.Count > 0) coming.Dequeue().RemoveFromClassList("card-coming");
+            }, DealSeconds / order.Count);
+            foreach (CardView view in coming) view.RemoveFromClassList("card-coming");
         }
 
         /// <summary>Why the cards are dealt again, in the free part of the table and never over a player.</summary>
@@ -576,7 +591,7 @@ namespace Seep.UI.Screens
             App.Haptics.Tick();
             _action = T("noBid");
             RefreshStatus();
-            _arrow.Hide();
+            _mark.Show(-1);
             yield return Wait(RedealSeconds);
             _action = null;
             panel.RemoveFromHierarchy();
@@ -602,13 +617,19 @@ namespace Seep.UI.Screens
 
         private IEnumerator AnimateCapture(GameEvent e)
         {
-            (Vector2 from, float size) = TakeFromHand(e.Seat, e.Move.Card);
-            Mark(e.Move);
             Say(e);
-            List<VisualElement> taken = e.Move.Loose.Where(_loose.ContainsKey).Select(c => (VisualElement)_loose[c]).ToList();
-            if (_houses.TryGetValue(e.Move.Card.Value, out HouseView house)) taken.Add(house);
+            yield return AnimateCapture(e.Seat, e.Move, e.Table);
+        }
+
+        /// <summary>The card flies to what it picks up, all of it is seen together for a moment, and then goes to the player's pile.</summary>
+        private IEnumerator AnimateCapture(int seat, Move move, TableState after)
+        {
+            (Vector2 from, float size) = TakeFromHand(seat, move.Card);
+            Mark(move);
+            List<VisualElement> taken = move.Loose.Where(_loose.ContainsKey).Select(c => (VisualElement)_loose[c]).ToList();
+            if (_houses.TryGetValue(move.Card.Value, out HouseView house)) taken.Add(house);
             Vector2 middle = taken.Count == 0 ? Area.center : taken.Select(CentreOf).Aggregate((a, b) => a + b) / taken.Count;
-            var played = new CardView(e.Move.Card, Settings.FourColourCards, "flying card-target");
+            var played = new CardView(move.Card, Settings.FourColourCards, "flying card-target card-lifted");
             _air.Add(played);
             Put(played, from, size);
             App.Sounds.Play(Sound.Slide);
@@ -624,11 +645,11 @@ namespace Seep.UI.Screens
                     StopGliding(view);
                     view.AddToClassList("gathering");
                 }
-                Vector2 pile = e.Seat == _viewer ? _table.WorldToLocal(_pile.worldBound.center) : SeatPoint(e.Seat);
+                Vector2 pile = seat == _viewer ? _table.WorldToLocal(_pile.worldBound.center) : SeatPoint(seat);
                 yield return Fly(all, i => i < starts.Length ? starts[i] : middle, _ => pile, 0.3f);
             }
             played.RemoveFromHierarchy();
-            ShowTable(e.Table);
+            ShowTable(after);
         }
 
         /// <summary>Tells in words what somebody else just did, in the turn bar.</summary>
@@ -665,7 +686,7 @@ namespace Seep.UI.Screens
 
         private IEnumerator FlyCard(Card card, Vector2 from, float size, Vector2 to, float endScale)
         {
-            var view = new CardView(card, Settings.FourColourCards, "flying");
+            var view = new CardView(card, Settings.FourColourCards, "flying card-lifted");
             _air.Add(view);
             Put(view, from, size);
             App.Sounds.Play(Sound.Slide);
@@ -679,7 +700,7 @@ namespace Seep.UI.Screens
             float duration = Settings.ReduceMotion ? 0 : (Settings.Fast ? MoveSeconds / 2 : MoveSeconds) * App.WaitScale;
             Vector2[] a = views.Select((_, i) => from(i)).ToArray(), b = views.Select((_, i) => to(i)).ToArray();
             float[] scales = views.Select(v => v.style.scale.keyword == StyleKeyword.Undefined && v.style.scale.value.value.x > 0 ? v.style.scale.value.value.x : 1).ToArray();
-            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < duration && !_undone; t += Time.unscaledDeltaTime)
             {
                 float eased = 1 - Mathf.Pow(1 - t / duration, 3);
                 for (int i = 0; i < views.Count; i++) Put(views[i], Vector2.Lerp(a[i], b[i], eased), Mathf.Lerp(scales[i], endScale, eased));
@@ -707,10 +728,10 @@ namespace Seep.UI.Screens
 
         private IEnumerator Wait(float seconds) => WaitExactly(Settings.Fast ? seconds * 0.6f : seconds);
 
-        private static IEnumerator WaitExactly(float seconds)
+        private IEnumerator WaitExactly(float seconds)
         {
             float end = Time.realtimeSinceStartup + seconds * App.WaitScale;
-            while (Time.realtimeSinceStartup < end) yield return null;
+            while (Time.realtimeSinceStartup < end && !_undone) yield return null;
         }
 
         // ---- Hand ----
@@ -719,22 +740,27 @@ namespace Seep.UI.Screens
         {
             Settings.SortByValue = !Settings.SortByValue;
             App.Save();
-            RefreshHand();
+            _turnBar.Q(className: "sort").Q<Label>(className: "tool-text").text = T(Settings.SortByValue ? "sortValue" : "sortSuit");
+            _backRow.Clear();
+            RefreshHand(true);
         }
 
-        private void RefreshHand()
+        /// <param name="again">Fills both rows again, after sorting or dealing.</param>
+        private void RefreshHand(bool again = false)
         {
-            IReadOnlyList<Card> hand = _game.VisibleSeat < 0 ? Array.Empty<Card>() : _game.State.Hand;
-            ShowHand(Settings.SortByValue ? HandLayout.SortByValue(hand) : HandLayout.Sort(hand));
+            Move leaving = _pending ?? _settled;
+            IReadOnlyList<Card> hand = _game.VisibleSeat < 0 ? Array.Empty<Card>() : _game.State.Hand.Where(c => leaving == null || c != leaving.Card).ToArray();
+            ShowHand(Settings.SortByValue ? HandLayout.SortByValue(hand) : HandLayout.Sort(hand), again);
         }
 
-        /// <summary>Cards that stay keep their view and slide together.</summary>
-        private void ShowHand(IReadOnlyList<Card> cards)
+        /// <summary>Cards that stay keep their view and their row, and only close the gap in it.</summary>
+        private void ShowHand(IReadOnlyList<Card> cards, bool again = false)
         {
             if (_dragged != null && !cards.Contains(_dragged.Card)) EndDrag();
             if (_draft != null && !cards.Contains(_draft.Card)) Forget();
             Dictionary<Card, CardView> old = _handViews.ToDictionary(v => v.Card);
             foreach (CardView gone in _handViews.Where(v => !cards.Contains(v.Card))) gone.RemoveFromHierarchy();
+            again |= cards.Any(c => !old.ContainsKey(c));
             _handViews.Clear();
             TableSnapshot state = _game.State;
             bool choosing = _game.Phase == SessionPhase.HumanTurn && state.IsPlaying;
@@ -748,7 +774,31 @@ namespace Seep.UI.Screens
                 view.EnableInClassList("card-off", choosing && MoveRules.Legal(state.Turn, card).Count == 0);
                 _handViews.Add(view);
             }
+            if (again)
+            {
+                _backRow.Clear();
+                _backRow.UnionWith(cards.Take(HandLayout.BackRow(cards.Count, _hand.layout.width - 2 * HandMargin, _wide)));
+            }
+            else
+            {
+                _backRow.IntersectWith(cards);
+                // The front row is empty: the last cards come forward together.
+                if (_backRow.Count == cards.Count) _backRow.Clear();
+            }
             PlaceHand();
+        }
+
+        /// <summary>The front row lies over the back row and every card over the one left of it. A dragged card is above all.</summary>
+        private void KeepInOrder()
+        {
+            List<CardView> order = _handViews.Where(v => v != _dragged).ToList();
+            if (_dragged != null) order.Add(_dragged);
+            for (int i = 0; i < order.Count; i++)
+            {
+                if (_hand.IndexOf(order[i]) == i) continue;
+                foreach (CardView view in order) view.BringToFront();
+                return;
+            }
         }
 
         private CardView NewHandCard(Card card)
@@ -767,7 +817,8 @@ namespace Seep.UI.Screens
         {
             float width = _hand.layout.width;
             if (float.IsNaN(width) || width <= 0) return;
-            _handLayout = HandLayout.For(_handViews.Count, width - 2 * HandMargin, _wide);
+            _handLayout = HandLayout.For(_backRow.Count, _handViews.Count, width - 2 * HandMargin, _wide);
+            KeepInOrder();
             _hand.style.height = _handLayout.Height + 2 * HandLift;
             for (int i = 0; i < _handViews.Count; i++)
             {

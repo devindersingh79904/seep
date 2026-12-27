@@ -48,8 +48,8 @@ namespace Seep.Core.Session
         /// <summary>The only thing the player can mean, or null when the game has to ask.</summary>
         public Move Decided => Options.Count == 1 ? Options[0] : null;
 
-        /// <summary>What letting go over the bare table means: a throw, or the only move there is.</summary>
-        public Move OnFelt => Options.FirstOrDefault(m => m.Kind == MoveKind.Throw) ?? Decided;
+        /// <summary>Letting go over the bare table only ever throws. A pickup needs a card, a house or the own pile, so it never surprises.</summary>
+        public Move OnFelt => Options.FirstOrDefault(m => m.Kind == MoveKind.Throw);
 
         /// <summary>The ways to pick up, for a card that is put on the own pile.</summary>
         public IReadOnlyList<Move> Captures => Options.Where(m => m.Kind == MoveKind.Capture).ToArray();

@@ -104,7 +104,7 @@ namespace Seep.PlayTests
                 for (VisualElement e = text; e != null; e = e.parent) hidden |= e.resolvedStyle.display == DisplayStyle.None;
                 if (hidden || string.IsNullOrEmpty(text.text) || text.resolvedStyle.display == DisplayStyle.None || !(text.contentRect.width > 0)) continue;
                 float longest = text.text.Split(' ', '\n').Max(word => text.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
-                if (text.resolvedStyle.whiteSpace == WhiteSpace.Normal) Assert.That(longest, Is.LessThanOrEqualTo(text.contentRect.width + 1.5f), $"a word of '{text.text}' is broken on {screen} {string.Join(" ", text.GetClasses())}");
+                if (text.resolvedStyle.whiteSpace == WhiteSpace.Normal) Assert.That(longest, Is.LessThanOrEqualTo(text.contentRect.width + 0.5f), $"a word of '{text.text}' is broken on {screen} {string.Join(" ", text.GetClasses())}");
                 if (text.resolvedStyle.whiteSpace == WhiteSpace.Normal || text.resolvedStyle.textOverflow == TextOverflow.Ellipsis) continue;
                 float needed = text.MeasureTextSize(text.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
                 Assert.That(needed, Is.LessThanOrEqualTo(text.contentRect.width + 1.5f), $"'{text.text}' is cut off on {screen} {string.Join(" ", text.GetClasses())} {text.worldBound} in {string.Join(" ", text.parent.GetClasses())} {text.parent.worldBound}");
@@ -142,7 +142,7 @@ namespace Seep.PlayTests
 
         private GameSession Session => (GameSession)((GameScreen)_app.CurrentScreen).Game;
 
-        private bool MyTurn => _app.CurrentScreen is GameScreen && Session.Phase == SessionPhase.HumanTurn && Session.State.CurrentSeat == Session.VisibleSeat;
+        private bool MyTurn => _app.CurrentScreen is GameScreen { IsMyMove: true } && Session.Phase == SessionPhase.HumanTurn && Session.State.CurrentSeat == Session.VisibleSeat;
 
         /// <summary>Plays one turn as a sensible player would, without touching the screen.</summary>
         private void PlayTurn()
@@ -246,7 +246,7 @@ namespace Seep.PlayTests
                 for (int j = i + 1; j < items.Count; j++) Assert.That(r.Overlaps(Shrunk(items[j])), Is.False, $"{items.Count} items overlap");
             }
             // Every part of the page has its own place.
-            List<VisualElement> parts = new[] { "game-bar", "table", "turn-bar", "hand", "talk", "lesson" }.Select(c => _app.Root.Q(className: c)).Where(e => e != null).ToList();
+            List<VisualElement> parts = new[] { "game-bar", "table", "turn-bar", "hand", "talk", "lesson" }.Select(c => _app.Root.Q(className: c)).Where(e => e != null && e.resolvedStyle.display != DisplayStyle.None).ToList();
             foreach (VisualElement part in parts)
             {
                 Rect r = Shrunk(part), page = _app.Root.worldBound;
@@ -255,6 +255,7 @@ namespace Seep.PlayTests
             }
             for (int i = 0; i < seats.Count; i++) for (int j = i + 1; j < seats.Count; j++) Assert.That(Shrunk(seats[i]).Overlaps(Shrunk(seats[j])), Is.False, "players overlap");
             VisualElement hand = _app.Root.Q(className: "hand");
+            if (hand.resolvedStyle.display == DisplayStyle.None) return;
             foreach (VisualElement card in _app.Root.Query(className: "hand-card").ToList())
                 Assert.That(card.worldBound.xMin >= hand.worldBound.xMin - 1 && card.worldBound.xMax <= hand.worldBound.xMax + 1 && card.worldBound.yMax <= hand.worldBound.yMax + 1, Is.True, "the whole hand is on the screen");
         }
@@ -280,6 +281,38 @@ namespace Seep.PlayTests
             }
             Assert.That(seen, Is.True, "the test needs a baazi of more than one deal");
             yield return Capture("result-baazi");
+        }
+
+        /// <summary>The result and both buttons of the deal summary are on the screen in every direction, also with large text.</summary>
+        [UnityTest]
+        public IEnumerator TheDealSummaryFits([Values] Language language, [Values("360x640", "640x360", "915x412")] string size)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            (_app.Data.Settings.Language, _app.Data.Settings.LargeText) = (language, wh[0] != 915);
+            _app.ApplySettings();
+            Fit();
+            StartGame("HBBB", 21, MatchMode.Baazi);
+            float end = Time.realtimeSinceStartup + 60;
+            while (_app.Root.Q<Button>("next") == null)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), "the deal did not finish");
+                if (MyTurn) PlayTurn();
+                yield return null;
+            }
+            yield return Frames(SettleFrames);
+            yield return Capture($"summary-{size}-{language}");
+            Rect screen = _app.Root.worldBound;
+            List<VisualElement> parts = _app.Root.Q(className: "summary").Query<Button>().ToList().Cast<VisualElement>().ToList();
+            Assert.That(parts, Has.Count.EqualTo(2));
+            parts.Add(_app.Root.Q(className: "summary"));
+            parts.Add(_app.Root.Q(className: "summary").Q(className: "title-small"));
+            foreach (Rect part in parts.Select(p => p.worldBound))
+            {
+                Assert.That(part.yMin, Is.GreaterThanOrEqualTo(screen.yMin), "cut off above");
+                Assert.That(part.yMax, Is.LessThanOrEqualTo(screen.yMax), "cut off below");
+            }
+            Assert.That(_app.Root.Q(className: "summary").Q<ScrollView>().worldBound.height, Is.GreaterThan(80), "the points can be read");
         }
 
         /// <summary>The whole point of the redesign: one tap bids, one tap plays, and only a real choice is asked.</summary>
@@ -320,7 +353,8 @@ namespace Seep.PlayTests
                 CardView card = Hand().Where(v => MoveRules.Legal(Session.State.Turn, v.Card).Count > 0).OrderByDescending(v => (MoveDraft.Start(Session.State.Turn, v.Card).Decided == null) != asked).First();
                 Move decided = MoveDraft.Start(Session.State.Turn, card.Card).Decided;
                 Tap(card);
-                Assert.That(Session.State.PlayCount, Is.EqualTo(decided != null ? plays + 1 : plays), "one tap plays a move with one meaning");
+                if (decided?.Kind == MoveKind.Capture) yield return Until(() => Session.State.PlayCount > plays);
+                else Assert.That(Session.State.PlayCount, Is.EqualTo(decided != null ? plays + 1 : plays), "one tap plays a move with one meaning");
                 if (decided != null)
                 {
                     once = true;
@@ -827,9 +861,18 @@ namespace Seep.PlayTests
                 // New cards get their size in the next frame.
                 yield return Until(() => _app.Root.Query(className: "table-item").ToList().All(i => !float.IsNaN(i.worldBound.width)));
                 Rect table = _app.Root.Q(className: "table").worldBound;
-                List<VisualElement> seats = _app.Root.Q(className: "table").Query(className: "seat").ToList().OrderBy(x => x.worldBound.center.x).ToList();
+                List<VisualElement> seats = _app.Root.Q(className: "table").Query(className: "seat").ToList().Where(x => !x.ClassListContains("seat-me")).OrderBy(x => x.worldBound.center.x).ToList();
                 Assert.That(seats.Select(x => x.Q<Label>(className: "seat-name").text), Is.EqualTo(new[] { 1, 2, 3 }.Select(i => Session.Seats[(viewer + i) % 4].Name)), "left, opposite, right");
                 Assert.That(Mathf.Abs(seats[1].worldBound.center.x - table.center.x), Is.LessThan(2), "the partner sits opposite");
+                Rect me = _app.Root.Q(className: "seat-me").worldBound;
+                Assert.That(Mathf.Abs(me.center.x - table.center.x), Is.LessThan(2), "the player sits below");
+                foreach (int side in new[] { 0, 2 })
+                {
+                    Assert.That(seats[side].worldBound.yMin, Is.GreaterThan(seats[1].worldBound.yMax), "never three players in one row");
+                    Assert.That(seats[side].worldBound.yMax, Is.LessThan(me.yMin));
+                }
+                Assert.That(seats[0].worldBound.xMin - table.xMin, Is.LessThan(4));
+                Assert.That(table.xMax - seats[2].worldBound.xMax, Is.LessThan(4));
                 Assert.That(_app.Root.Q(className: "seat-me").ClassListContains("seat-turn"), Is.True);
                 Assert.That(_app.Root.Q<Label>(className: "turn-title").text, Is.EqualTo(Strings.Get(Session.State.Phase == MatchPhase.Bidding ? "yourBid" : "yourTurn")));
                 AssertNothingOverlaps();
@@ -955,8 +998,8 @@ namespace Seep.PlayTests
             StartGame("HB", 4);
             yield return Until(() => MyTurn);
             PlayTurn();
-            bool onCard = false, onPile = false, back = false, refused = false, wrong = false, thrown = false;
-            for (int turn = 0; turn < 60 && !(onCard && onPile && back && refused && wrong && thrown); turn++)
+            bool onCard = false, onPile = false, back = false, refused = false, wrong = false, thrown = false, undone = false;
+            for (int turn = 0; turn < 60 && !(onCard && onPile && back && refused && wrong && thrown && undone); turn++)
             {
                 yield return Until(() => !(_app.CurrentScreen is GameScreen) || (MyTurn && Session.State.IsPlaying && Hand().Count == Session.State.Hand.Count));
                 if (!(_app.CurrentScreen is GameScreen))
@@ -1008,7 +1051,8 @@ namespace Seep.PlayTests
                     yield return Capture("drag-refused-" + size);
                     wrong = true;
                 }
-                // On a card, on the pile and on the empty felt: letting go is the move.
+                // On a card, on the pile and on the empty felt: letting go is the move. Real time, until the test has seen "Undo".
+                App.WaitScale = undone ? 0.02f : 1;
                 foreach (CardView own in Hand())
                 {
                     if (Session.State.PlayCount != plays) break;
@@ -1043,11 +1087,25 @@ namespace Seep.PlayTests
                         thrown = true;
                     }
                     else continue;
-                    Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "no tick and no second tap");
+                    if (_app.Root.Q<Button>("undo") != null && !undone)
+                    {
+                        // A pickup is shown at once and can be taken back for a moment.
+                        Assert.That(Session.State.PlayCount, Is.EqualTo(plays));
+                        yield return Capture("undo-" + size);
+                        Press(_app.Root.Q<Button>("undo"));
+                        yield return Until(() => _app.Root.Q<Button>("undo") == null);
+                        yield return Frames(3);
+                        Assert.That((Session.State.PlayCount, Hand().Count, _app.Root.Query<CardView>(className: "table-item").ToList().Count), Is.EqualTo((plays, Session.State.Hand.Count, Session.State.Table.Loose.Count)), "nothing has happened");
+                        undone = true;
+                        onPile = false;
+                        break;
+                    }
+                    yield return Until(() => _app.Root.Q<Button>("undo") == null);
+                    Assert.That(Session.State.PlayCount, Is.GreaterThanOrEqualTo(plays + 1), "no tick and no second tap");
                 }
                 if (Session.State.PlayCount == plays && MyTurn) PlayTurn();
             }
-            Assert.That((onCard, onPile, back, refused, wrong, thrown), Is.EqualTo((true, true, true, true, true, true)));
+            Assert.That((onCard, onPile, back, refused, wrong, thrown, undone), Is.EqualTo((true, true, true, true, true, true, true)));
         }
 
         // ---- New versions ----
@@ -1294,7 +1352,7 @@ namespace Seep.PlayTests
                     if (++turns == 6)
                     {
                         friend.Say(TableTalk.NiceHouse);
-                        VisualElement Bubble(string c) => _app.Root.Q(className: "table").Query(className: "seat").ToList().Concat(_app.Root.Query(className: "seat-me").ToList()).First(x => x.ClassListContains("seat-me") == (c == "me")).Q(className: "bubble");
+                        VisualElement Bubble(string c) => _app.Root.Q(className: "table").Query(className: "seat").ToList().First(x => x.ClassListContains("seat-me") == (c == "me")).Q(className: "bubble");
                         yield return Both(() => Bubble("friend").resolvedStyle.display == DisplayStyle.Flex);
                         yield return Capture("online-game");
                         Press(_app.Root.Q<Button>("talk"));

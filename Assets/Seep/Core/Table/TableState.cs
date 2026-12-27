@@ -59,7 +59,7 @@ namespace Seep.Core.Table
         }
 
         /// <summary>The table after a move whose cards add up. <paramref name="partner"/> is -1 without a partner.</summary>
-        internal TableState Apply(Move move, int seat, int partner)
+        public TableState Apply(Move move, int seat, int partner)
         {
             IEnumerable<Card> left = Loose.Where(c => !move.Loose.Contains(c));
             if (move.Kind == MoveKind.Throw) return new TableState(Loose.Append(move.Card), Houses);

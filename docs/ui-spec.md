@@ -1,7 +1,7 @@
 # UI Spec
 
 Look: [DESIGN.md](../DESIGN.md). Rules: [game-rules.md](game-rules.md). Texts in all languages: `Assets/Seep/UI/Strings.cs`. Pictures of the real screens: run the play tests, then see `Builds/screens`.
-Design pictures: the `Revamp3` screens in the Stitch project, copied to `artifacts/SEEP-54/stitch/`. The pictures in `artifacts/design/new/` are older and no longer followed.
+Design pictures: the `Revamp3` and `Revamp4` screens in the Stitch project, copied to `artifacts/SEEP-54/stitch/`. The pictures in `artifacts/design/new/` are older and no longer followed.
 
 | Screen | Content |
 |:--|:--|
@@ -17,12 +17,13 @@ Design pictures: the `Revamp3` screens in the Stitch project, copied to `artifac
 ## Table
 Every part has its own fixed place, so nothing jumps or overlaps: menu, score and messages; the table; the turn bar with your picture, whose turn it is, who is next, hint, sort and your pile; your hand. Sideways, the score and the turn bar stand left of the table and the hand lies below both.
 
-**Seats and turns are clockwise.** You sit at the bottom, the next player left, your partner opposite, the last one right. A ring marks the active player, a curved arrow points to the next one, and the turn bar names both. All three change together.
+**Seats and turns are clockwise.** You sit at the bottom, the next player left, your partner opposite, the last one right. A ring marks the active player, a "Next" tag the one after, small chevrons in a corner show the direction, and the turn bar names both. All three change together.
 
 **Playing a card: one tap or one drag.** There is no tick and no second tap.
 
 - **Tap** a card: with one meaning it is played. With several, the turn bar offers each result in words ("House 10 = (6+4) + 10", "Pick up 5"), and one tap on it plays it. Tapping table cards narrows the choice.
-- **Drag** a card onto a card, a house, the felt or your pile and let go: that is the move. What the card is over lights up, and the words name the result before you let go.
+- **Drag** a card onto a card, a house, the felt or your pile and let go: that is the move. Every place where it fits glows with a short label, and the words name the result before you let go. The empty felt only throws a card, it never picks up.
+- **Undo:** a pickup that was not chosen from a list waits 2.2 seconds with an Undo button. Nobody else sees it before, and online the server hears of it only then. Not in a lesson, nor in the last 5 seconds of an online turn.
 - **Over the hand, or where it fits nothing:** the card goes back and nothing changes.
 
 **Why not:** a refused move always names the real reason. 7 on 6 without a K in the hand: "7♥ + 6♠ would make house K (13), but you have no other K in your hand to pick it up later".
@@ -41,9 +42,10 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 | Bubble | On the plate of the player who speaks, for 2.5 seconds. The screen reader says "[Name] says: [message]" |
 | Not allowed | A line that says why, for example "Keep this K: you own the K house" |
 | Menu | Continue game, Rules, Home, Restart, Concede, then the settings. A game on this phone stands still; an online game goes on. A lesson has no Restart or Concede |
+| Coins | Online with an entry: coins fly from every player to the middle with the prize, at the end to the winners, and the total counts up |
 | Tap a house | Its sets, owners and points |
 | Seep | Banner with the bonus, confetti for your own team |
-| Deal over (baazi) | Card points, seeps, total, lead bar to 100 |
+| Deal over (baazi) | Card points, seeps, total, lead bar to 100. Sideways the lead bar stands beside the points; title and buttons never leave the screen |
 | Result | Winner, reason, coins won or lost, new balance, every deal, whether the shuffle check passed |
 
 **Leaving:** Back closes a dialog, page or chosen card first, then opens the menu. Home, and Back on the deal summary, ask "Continue game / Home" and save the match. Back on the home page asks "Continue game / Exit". Restart and Concede ask too, because they count as a loss.

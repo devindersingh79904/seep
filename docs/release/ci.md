@@ -2,7 +2,7 @@
 
 `.github/workflows/android-release.yml` runs after every push to `main` that changes the app. It tests, builds and signs the Android App Bundle and sends it to Google Play with a new version. Nothing secret is in the repository: the upload key, its passwords and the Play account live in GitHub Secrets and are used on the build machine only.
 
-**State on 27 Dec 2026:** the tests have passed on GitHub. Build and upload have **never run there**: every secret is set except `UNITY_PASSWORD`, which holds the placeholder `CHANGE_ME`; the check counts that as missing.
+**State on 28 Dec 2026:** works from push to Google Play. The first full run sent 1.1.5 (105) to the internal track on 27 December. `PLAY_TRACK` is not set, so nothing goes to all players.
 
 ## Set up once (owner)
 

@@ -16,7 +16,6 @@ namespace Seep.UI.Screens
     /// </summary>
     internal sealed class SeatView : VisualElement
     {
-        public const float Height = 50;
         private const long BubbleMs = 2800;
 
         private readonly Label _info = Ui.Text(string.Empty, "seat-info");
@@ -49,6 +48,9 @@ namespace Seep.UI.Screens
 
         public Portrait Portrait { get; }
 
+        /// <summary>Players on the left and right edge are drawn upright, so that the middle of the table stays free for the cards.</summary>
+        public void StandAtSide(bool side) => EnableInClassList("seat-side", side);
+
         public void Show(string info, IEnumerable<string> tags, bool turn, bool away)
         {
             _info.text = info;
@@ -62,46 +64,49 @@ namespace Seep.UI.Screens
         /// <summary>A small sign that the messages of this player are hidden.</summary>
         public void ShowMuted(bool muted) => _mute.EnableInClassList("hidden", !muted);
 
-        public void ShowFace(TableTalk face) => _face.Show(face);
+        /// <summary>A face and a message never lie over each other: the newer one replaces the older.</summary>
+        public void ShowFace(TableTalk face)
+        {
+            HideMessage();
+            _face.Show(face);
+        }
+
+        private void HideMessage()
+        {
+            _hide?.Pause();
+            _bubble.style.display = DisplayStyle.None;
+            RemoveFromClassList("seat-speaks");
+        }
 
         public void Speak(string text)
         {
+            _face.style.display = DisplayStyle.None;
             _said.text = text;
             _bubble.style.display = DisplayStyle.Flex;
             AddToClassList("seat-speaks");
-            if (!ClassListContains("seat-me")) BringToFront();
+            BringToFront();
             _hide?.Pause();
-            _hide = schedule.Execute(() =>
-            {
-                _bubble.style.display = DisplayStyle.None;
-                RemoveFromClassList("seat-speaks");
-            });
+            _hide = schedule.Execute(HideMessage);
             _hide.ExecuteLater(BubbleMs);
         }
     }
 
     /// <summary>
-    /// A house: its value, whether it is pakka, who owns it, and its cards in groups that each make the value. The groups are also
-    /// written out, such as (6+4) + 10. A normal house has a dashed edge and a pakka one a double golden edge with a lock.
+    /// A house: a round badge with its value, a lock when it is pakka, its cards in groups that each make the value, and below them
+    /// whose house it is. The colour of the badge is the colour of the team that owns it.
     /// </summary>
     internal sealed class HouseView : VisualElement
     {
-        private readonly bool _pakka;
-
         public HouseView(House house, float available, bool fourColour, int ownSide, Func<int, string> nameOf)
         {
             usageHints = UsageHints.DynamicTransform;
-            _pakka = house.IsPakka;
-            this.With("house table-item " + (_pakka ? "house-pakka" : "house-normal"));
+            this.With("house table-item " + (house.IsPakka ? "house-pakka" : "house-normal"));
             (float[] places, float width) = TableLayout.House(house, available);
             style.width = Width = width;
             style.height = TableLayout.HouseHeight;
-            VisualElement head = Ui.Box("house-head", Ui.Text(Card.RankText(house.Value), "house-value"));
-            head.Add(_pakka ? (VisualElement)new Icon(Glyph.Lock, "house-lock") : Ui.Box("house-gap"));
-            VisualElement owners = Ui.Box("owners");
-            foreach (int owner in house.Owners) owners.Add(Ui.Text(nameOf(owner), "owner " + (MatchSettings.SideOf(owner) == ownSide ? "owner-own" : "owner-theirs")));
-            head.Add(owners);
-            Add(head);
+            bool own = house.Owners.Any(o => MatchSettings.SideOf(o) == ownSide);
+            Add(Ui.Box("house-badge " + (own ? "house-own" : "house-theirs"), Ui.Text(Card.RankText(house.Value), "house-value")));
+            if (house.IsPakka) Add(new Icon(Glyph.Lock, "house-lock"));
             int i = 0;
             foreach (Card card in house.Sets.SelectMany(s => s.OrderByDescending(c => c.Value).ThenBy(c => c.Suit)))
             {
@@ -109,131 +114,70 @@ namespace Seep.UI.Screens
                 view.style.left = places[i++];
                 Add(view);
             }
-            Add(Ui.Text(SumText.Of(house.Sets), "house-sum"));
+            VisualElement owners = Ui.Box("owners");
+            foreach (int owner in house.Owners)
+            {
+                bool ours = MatchSettings.SideOf(owner) == ownSide;
+                owners.Add(Ui.Box("owner", new TeamMark(ours), Ui.Text(nameOf(owner), "owner-name")));
+            }
+            Add(owners);
             this.Query().ForEach(e => { if (e != this) e.pickingMode = PickingMode.Ignore; });
-            generateVisualContent += DrawEdge;
         }
 
         public float Width { get; }
-
-        private void DrawEdge(MeshGenerationContext context)
-        {
-            Painter2D p = context.painter2D;
-            Rect r = contentRect;
-            if (_pakka)
-            {
-                Dashes.Round(p, Shrink(r, 1.5f), 14, Palette.Gold, 2, 0);
-                Dashes.Round(p, Shrink(r, 5), 11, Palette.Gold, 1, 0);
-            }
-            else Dashes.Round(p, Shrink(r, 1), 14, new Color(1, 1, 1, .55f), 1.5f, 5);
-        }
-
-        private static Rect Shrink(Rect r, float by) => new Rect(r.x + by, r.y + by, r.width - 2 * by, r.height - 2 * by);
     }
 
-    /// <summary>Lines made of dashes, which the style sheet cannot draw.</summary>
-    internal static class Dashes
+    /// <summary>Three small chevrons in the corner of the table between the player on turn and the next one, always clockwise.</summary>
+    internal sealed class TurnMark : VisualElement
     {
-        /// <param name="dash">Length of a dash, or 0 for a full line.</param>
-        public static void Round(Painter2D p, Rect r, float radius, Color color, float width, float dash)
-        {
-            var points = new List<Vector2>();
-            void Corner(float x, float y, float from)
-            {
-                for (int i = 0; i <= 6; i++)
-                {
-                    float a = (from + i * 15) * Mathf.Deg2Rad;
-                    points.Add(new Vector2(x + radius * Mathf.Cos(a), y + radius * Mathf.Sin(a)));
-                }
-            }
-            Corner(r.xMin + radius, r.yMin + radius, 180);
-            Corner(r.xMax - radius, r.yMin + radius, 270);
-            Corner(r.xMax - radius, r.yMax - radius, 0);
-            Corner(r.xMin + radius, r.yMax - radius, 90);
-            points.Add(points[0]);
-            Along(p, points, color, width, dash, 0);
-        }
-
-        public static void Along(Painter2D p, IReadOnlyList<Vector2> points, Color color, float width, float dash, float offset)
-        {
-            p.strokeColor = color;
-            p.lineWidth = width;
-            p.lineCap = LineCap.Round;
-            p.BeginPath();
-            if (dash <= 0)
-            {
-                p.MoveTo(points[0]);
-                for (int i = 1; i < points.Count; i++) p.LineTo(points[i]);
-                p.Stroke();
-                return;
-            }
-            float period = dash * 2, at = -(offset % period);
-            for (int i = 1; i < points.Count; i++)
-            {
-                Vector2 a = points[i - 1], b = points[i];
-                float length = Vector2.Distance(a, b);
-                if (length <= 0) continue;
-                for (float start = at; start < length; start += period)
-                {
-                    float from = Mathf.Max(0, start), to = Mathf.Min(length, start + dash);
-                    if (to <= from) continue;
-                    p.MoveTo(Vector2.Lerp(a, b, from / length));
-                    p.LineTo(Vector2.Lerp(a, b, to / length));
-                }
-                at = Mathf.Repeat(at - length, period) - period;
-            }
-            p.Stroke();
-        }
-    }
-
-    /// <summary>A curved arrow from the player on turn to the next one, always clockwise. It runs along slowly.</summary>
-    internal sealed class TurnArrow : VisualElement
-    {
-        private const float Speed = 16;
-        private const int Steps = 26;
+        private const float Inset = 44;
+        private const float Radius = 24;
+        private const float Spread = 24;
+        private const float Speed = 2.4f;
 
         private readonly bool _moves;
-        private Vector2 _from;
-        private Vector2 _bend;
-        private Vector2 _to;
-        private bool _shown;
+        private int _corner = -1;
 
-        public TurnArrow(bool moves)
+        public TurnMark(bool moves)
         {
             _moves = moves;
             pickingMode = PickingMode.Ignore;
             AddToClassList("fill");
             generateVisualContent += Draw;
-            if (moves) schedule.Execute(() => { if (_shown) MarkDirtyRepaint(); }).Every(50);
+            if (moves) schedule.Execute(() => { if (_corner >= 0) MarkDirtyRepaint(); }).Every(100);
         }
 
-        public void Show(Vector2 from, Vector2 bend, Vector2 to)
+        /// <param name="corner">0 at the bottom left, then clockwise; -1 for none.</param>
+        public void Show(int corner)
         {
-            (_from, _bend, _to, _shown) = (from, bend, to, true);
+            if (_corner == corner) return;
+            _corner = corner;
             MarkDirtyRepaint();
         }
-
-        public void Hide()
-        {
-            _shown = false;
-            MarkDirtyRepaint();
-        }
-
-        private Vector2 At(float t) => (1 - t) * (1 - t) * _from + 2 * (1 - t) * t * _bend + t * t * _to;
 
         private void Draw(MeshGenerationContext context)
         {
-            if (!_shown) return;
+            if (_corner < 0) return;
+            Rect r = contentRect;
+            var centre = new Vector2(_corner < 2 ? Inset : r.width - Inset, _corner % 3 == 0 ? r.height - Inset : Inset);
             Painter2D p = context.painter2D;
-            Color color = Palette.Gold;
-            color.a = .8f;
-            Dashes.Along(p, Enumerable.Range(0, Steps + 1).Select(i => At(i / (float)Steps)).ToList(), color, 2.5f, 7, _moves ? -Time.realtimeSinceStartup * Speed % 14 + 14 : 0);
-            Vector2 along = (_to - At(.9f)).normalized, across = new Vector2(-along.y, along.x);
-            p.BeginPath();
-            p.MoveTo(_to - along * 9 + across * 6);
-            p.LineTo(_to);
-            p.LineTo(_to - along * 9 - across * 6);
-            p.Stroke();
+            p.lineWidth = 3;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            for (int i = 0; i < 3; i++)
+            {
+                // Clockwise on the screen is a growing angle, because y points down.
+                float angle = (135 + 90 * _corner + (i - 1) * Spread) * Mathf.Deg2Rad;
+                Vector2 outward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), along = new Vector2(-outward.y, outward.x), at = centre + outward * Radius;
+                Color color = Palette.Gold;
+                color.a = _moves ? .35f + .65f * Mathf.Pow(Mathf.Max(0, Mathf.Cos(Time.realtimeSinceStartup * Speed - i * .7f)), 2) : .9f;
+                p.strokeColor = color;
+                p.BeginPath();
+                p.MoveTo(at - along * 3 + outward * 5);
+                p.LineTo(at + along * 2.5f);
+                p.LineTo(at - along * 3 - outward * 5);
+                p.Stroke();
+            }
         }
     }
 }

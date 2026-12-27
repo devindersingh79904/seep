@@ -12,12 +12,18 @@ namespace Seep.UI.Screens
     /// </summary>
     internal sealed class TableLayout
     {
-        public const float HouseHeight = 126;
+        public const float HouseHeight = 108;
         public const float HouseCardWidth = 52;
-        private const float HouseMinWidth = 124;
-        private const float HousePadding = 9;
+        private const float HouseMinWidth = 118;
+
+        /// <summary>The value and the lock stand left of the cards.</summary>
+        private const float Badge = 40;
+        private const float HousePadding = 7;
         private const float Gap = 8;
         private const float Smallest = 0.3f;
+
+        /// <summary>On a tall phone the cards on the table are larger than in the drawing.</summary>
+        private const float Largest = 1.24f;
 
         /// <summary>From one card to the next inside a group, and from a group to the next.</summary>
         private const float InGroup = 24;
@@ -47,16 +53,16 @@ namespace Seep.UI.Screens
                 for (int i = 0; i < set.Count; i++) at.Add(x + i * InGroup);
                 x += (set.Count - 1) * InGroup + NextGroup;
             }
-            float last = at[at.Count - 1], room = available - 2 * HousePadding - HouseCardWidth;
+            float last = at[at.Count - 1], room = available - Badge - HousePadding - HouseCardWidth;
             float squeeze = last > room ? Mathf.Max(0.1f, room / last) : 1;
-            float width = Mathf.Max(Mathf.Min(HouseMinWidth, available), 2 * HousePadding + HouseCardWidth + last * squeeze);
-            float left = (width - HouseCardWidth - last * squeeze) / 2;
+            float width = Mathf.Max(Mathf.Min(HouseMinWidth, available), Badge + HousePadding + HouseCardWidth + last * squeeze);
+            float left = Badge + (width - Badge - HousePadding - HouseCardWidth - last * squeeze) / 2;
             return (at.Select(a => left + a * squeeze).ToArray(), width);
         }
 
         public static TableLayout For(TableState table, Rect area)
         {
-            for (float scale = 1; ; scale -= 0.04f)
+            for (float scale = Largest; ; scale -= 0.04f)
             {
                 float width = area.width / scale;
                 var houses = Rows(table.Houses.Select(h => new Vector2(House(h, width).width, HouseHeight)), width);

@@ -428,6 +428,19 @@ namespace Seep.UI
         {
             Rect r = contentRect;
             Painter2D p = context.painter2D;
+            // A thin golden inlay where the wooden rail meets the cloth.
+            const float inset = 3, corner = 16;
+            float right = r.xMax - inset, bottom = r.yMax - inset, left = r.xMin + inset, top = r.yMin + inset;
+            p.strokeColor = new Color32(0xF5, 0xC4, 0x43, 120);
+            p.lineWidth = 1.2f;
+            p.BeginPath();
+            p.MoveTo(new Vector2(left + corner, top));
+            p.ArcTo(new Vector2(right, top), new Vector2(right, bottom), corner);
+            p.ArcTo(new Vector2(right, bottom), new Vector2(left, bottom), corner);
+            p.ArcTo(new Vector2(left, bottom), new Vector2(left, top), corner);
+            p.ArcTo(new Vector2(left, top), new Vector2(right, top), corner);
+            p.ClosePath();
+            p.Stroke();
             p.strokeColor = new Color(1, 1, 1, .035f);
             p.lineWidth = 1;
             p.BeginPath();

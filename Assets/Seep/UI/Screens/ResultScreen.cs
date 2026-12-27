@@ -22,10 +22,14 @@ namespace Seep.UI.Screens
             string title = own == theirs ? Strings.Get("dealLevel") : Strings.Get("dealWon", names[own > theirs ? 0 : 1], Math.Abs(own - theirs));
             Button go = Ui.Button(Strings.Get("nextDeal"), "btn-primary", next);
             go.name = "next";
-            VisualElement panel = Ui.Box("panel summary", Ui.Text(Strings.Get("dealNumber", deal.Number), "caption center"), Ui.Text(title, "title-small"),
-                Table(deal, ownSide, names), LeadBar(lead, names), Shuffle((game as RemoteGame)?.Shuffle ?? ShuffleCheck.Unknown), go);
-            if (home != null) panel.Add(Ui.Button(Strings.Get("home"), "btn-secondary", home));
-            return Ui.Box("overlay", panel);
+            VisualElement buttons = Ui.Box("summary-buttons", go);
+            if (home != null) buttons.Add(Ui.Button(Strings.Get("home"), "btn-secondary", home));
+            // On a low screen only the middle scrolls: the result and the buttons always stay in view.
+            ScrollView body = Ui.Scroll(Ui.Box("summary-parts", Table(deal, ownSide, names),
+                Ui.Box("summary-side", LeadBar(lead, names), Shuffle((game as RemoteGame)?.Shuffle ?? ShuffleCheck.Unknown))));
+            body.RemoveFromClassList("grow");
+            body.AddToClassList("sheet-body");
+            return Ui.Box("overlay", Ui.Box("panel summary", Ui.Text(Strings.Get("dealNumber", deal.Number), "caption center"), Ui.Text(title, "title-small"), body, buttons));
         }
 
         public static string[] Names(IReadOnlyList<SeatConfig> seats, int ownSide, bool viewed)
@@ -152,7 +156,16 @@ namespace Seep.UI.Screens
                 Row(T("coin_entry_fee"), "-" + Strings.Amount(_online.Entry));
                 Row(T(_result.Winner == MatchResult.Draw ? "coin_refund" : "prize"), back > 0 ? "+" + Strings.Amount(back) : "0");
             }
-            Row(T("haveNow"), Strings.Amount(App.Online.Account.Coins), "sum-total");
+            long now = App.Online.Account.Coins;
+            Row(T("haveNow"), Strings.Amount(now), "sum-total");
+            if (change != 0 && !App.Data.Settings.ReduceMotion)
+            {
+                // Counts from what the player had to what they have now.
+                Label amount = panel.Q(className: "sum-total").Q<Label>(className: "sum-value");
+                float start = Time.realtimeSinceStartup;
+                const float seconds = 1.2f;
+                amount.schedule.Execute(() => amount.text = Strings.Amount(now - (long)(change * Mathf.Pow(1 - Mathf.Clamp01((Time.realtimeSinceStartup - start) / seconds), 3)))).Every(33).Until(() => Time.realtimeSinceStartup - start > seconds + .1f);
+            }
             return panel;
         }
 

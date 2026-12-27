@@ -1,6 +1,6 @@
 # Seep Design System
 
-Values live in `App.uss` and `Art.cs`; everything is drawn in code, so there are no pictures to licence or scale. The screens were designed as `Revamp3` in the Stitch project (SEEP-54), copies in `artifacts/SEEP-54/stitch/`.
+Values live in `App.uss` and `Art.cs`; everything is drawn in code, so there are no pictures to licence or scale. The screens were designed as `Revamp3`, the table, undo and coins again as `Revamp4`, in the Stitch project (SEEP-54), copies in `artifacts/SEEP-54/stitch/`.
 
 **Idea:** a real card table: pick up a card, put it down, done. A quiet teal room, one lit table, white cards, and gold only for what is yours or can be pressed now. One main action per page.
 
@@ -25,7 +25,7 @@ Cards: white `#FFFEFA`; ♠ ♣ `#111827`, ♥ ♦ `#B91C1C`. Four-colour cards:
 | | Yours | Theirs |
 |:--|:--|:--|
 | Mark | filled circle | filled diamond |
-| Owner chip on a house | round | square |
+| Value badge on a house | gold | lavender |
 
 A pakka house has a gold border **and** a lock. A card that cannot be played is grey, and a tap on it says why.
 
@@ -37,14 +37,16 @@ Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto 
 - **Choice pills:** one dark track, the selected part gold.
 - **Portrait:** initial on a colour, ring in the team colour. On a player's turn the ring turns white, and online it runs out with the time and turns red at the end.
 - **Score strip:** both teams' points and seeps, always visible. The middle shows the baazi lead.
-- **House:** value, lock when pakka, owner chips, the cards.
+- **House:** a round badge with the value in the team colour, a lock when pakka, the cards, the owners' names. No sum.
 - **Sheet:** slides over the bottom. Back or a tap beside it closes it.
 - **Turn bar:** the one place for words during a game. Your picture, whose turn it is, who is next, hint, sort, pile. The reason of a refused move, a hint, a tip and the choices all appear in this same place, so nothing on the table is ever covered.
-- **Drag:** the card is drawn above the finger with the result in words. Gold edge: belongs to the move. Mint edge: the card is over it now.
+- **Drag:** the card is drawn above the finger with the result in words. Every place it fits glows and says what happens there ("Pick up"); the rest is dimmed.
+- **Undo:** after a pickup the turn bar shows what was picked up and Undo, with a line that runs out.
+- **Turn mark:** three small chevrons in a corner of the table point clockwise; the next player has a "Next" tag.
 - **Pile:** two card backs beside the own picture. Cards that are picked up fly there, and a card dropped on it picks up.
 
 ## Layout
-At least 360x640dp upright or 640x360dp sideways, smaller screens are scaled down and tablets up, inside the safe area. "Large text" and the phone's own text size enlarge everything. The parts of the game page are stacked and never overlap. The players stand along the upper edge of the table in the order of play, clockwise; everything on the felt shrinks together until it fits. A test checks this in both looks, both directions and four languages.
+At least 360x640dp upright or 640x360dp sideways, smaller screens are scaled down and tablets up, inside the safe area. "Large text" and the phone's own text size enlarge everything. The parts of the game page are stacked and never overlap. Your plate is at the bottom of the table, your partner's at the top, the opponents' at the left and right edge, never three in one row; everything on the felt shrinks together until it fits. A test checks this in both looks, both directions and four languages.
 
 ## Motion
 Cards slide for 0.26 s. "Less motion" shows the end position at once and leaves out the confetti, the moving cards on the home page and the face animations.

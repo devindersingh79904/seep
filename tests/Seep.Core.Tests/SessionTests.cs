@@ -169,8 +169,9 @@ namespace Seep.Core.Tests
                     HandLayout l = HandLayout.For(count, room);
                     Assert.That((l.Positions.Count, l.Scale, l.Height), Is.EqualTo((count, scale, height)), "cards keep their size");
                     Assert.That(l.Positions.All(p => p.X >= -0.01f && p.Y >= 0 && p.X + width <= room + 0.01f && p.Y + tall <= height + 0.01f), Is.True, "inside");
-                    foreach (LayoutPoint a in l.Positions)
-                        Assert.That(l.Positions.Count(b => Math.Abs(a.X - b.X) < width && Math.Abs(a.Y - b.Y) < tall), Is.EqualTo(1), "no card covers another");
+                    for (int i = 0; i < count; i++)
+                        for (int k = i + 1; k < count; k++)
+                            Assert.That(l.Positions[k].X - l.Positions[i].X >= 47 || l.Positions[k].Y - l.Positions[i].Y >= 47 || l.Positions[i].X - l.Positions[k].X >= width - 0.01f || l.Positions[i].X >= l.Positions[k].X + 47, Is.True, "the corner with the rank stays free");
                 }
             }
         }

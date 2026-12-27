@@ -14,6 +14,20 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 28 December 2026: partners opposite, undo, prize coins (SEEP-54)
+
+| Suite | Result |
+|:--|:--|
+| Rules, bots, saving, with the 100,000 random positions | 201 passed, 0 failed |
+| Server | 82 passed, 0 failed, 4 skipped as before |
+| Screens in Unity, with a full online match on a local server | 125 passed, 0 failed |
+
+**By touch on one emulator (Android 16, 1080x2400), test build against a local server:** offline deal; a drop with two meanings asks, the cross takes it back; a refused drop names the reason; online: prize choice, 15 seconds of searching, bots, coins to the table, deal; a pickup taken back with Undo and then played (the server got one move, after the undo time); the bots finished the deal for the absent player; sideways. The recording of the deal: 60 pictures a second, the longest gap 37 ms. Pictures and videos: `artifacts/SEEP-54/proof/revamp4-*`.
+
+**Found on the phone and fixed:** the deal summary was cut off above and below sideways; a house that does not fit let the table shine through; a broken word in the summary with large text.
+
+**Still not tested:** a real phone; iOS (needs a Mac); the live server with this version; the Hindi and Punjabi texts by a native speaker.
+
 ## 27 December 2026: the whole game redesigned (SEEP-54)
 
 | Suite | Result |

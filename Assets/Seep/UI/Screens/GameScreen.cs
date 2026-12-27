@@ -26,6 +26,10 @@ namespace Seep.UI.Screens
         private const float MoveSeconds = 0.26f;
         private const float ShuffleSeconds = 0.8f;
         private const float DealGapSeconds = 0.09f;
+
+        /// <summary>For all cards of a round together, however many there are.</summary>
+        private const float DealSeconds = 2.4f;
+        private const float CoinSeconds = 1.5f;
         private const int ShuffleCards = 10;
         private const float LookSeconds = 0.42f;
         private const float SaySeconds = 1.1f;
@@ -80,6 +84,9 @@ namespace Seep.UI.Screens
 
         internal IGame Game => _game;
         internal bool IsReady { get; private set; }
+
+        /// <summary>The own turn, and everything before it has been shown. The rules are ahead of the animation, so the phase alone is not enough.</summary>
+        internal bool IsMyMove { get; private set; }
         internal bool IsBusy => _game.Phase == SessionPhase.Replaying || !IsReady;
         internal TimeSpan PlayedTime => TimeSpan.FromSeconds(_playedSeconds);
 
@@ -188,7 +195,8 @@ namespace Seep.UI.Screens
                         }
                         break;
                     case SessionPhase.Waiting:
-                        ShowState();
+                        if (_settled == null) ShowState();
+                        else RefreshStatus();
                         while (_game.Phase == SessionPhase.Waiting && !_changed) yield return null;
                         _changed = false;
                         break;
@@ -222,7 +230,67 @@ namespace Seep.UI.Screens
             string text = draw ? T("draw") : _game.IsPassAndPlay ? T("teamWins", names[own ? 0 : 1]) : T(own ? "youWon" : "youLost");
             App.Sounds.Play(draw || own || _game.IsPassAndPlay ? Sound.Seep : Sound.Lose);
             if (!draw && (own || _game.IsPassAndPlay) && !Settings.ReduceMotion) _table.Add(new Confetti());
+            if (!draw) yield return CoinsToTheWinners(result.Winner);
             yield return Banner(text, draw || own || _game.IsPassAndPlay ? "banner-seep" : "banner-theirs", EndSeconds);
+        }
+
+        // ---- Coins ----
+
+        private bool _paidShown;
+
+        /// <summary>Online, before the first deal: everybody's entry goes to the middle, and the table says what can be won.</summary>
+        private IEnumerator CoinsToTheTable()
+        {
+            RoomState room = _remote == null || _paidShown ? null : App.Online.Room;
+            _paidShown = true;
+            if (room == null || room.Entry <= 0 || _game.State.DealNumber > 1) yield break;
+            VisualElement pot = Ui.Box("pot", new Icon(Glyph.Coin, "pot-coin", Palette.Gold), Ui.Text(T("prize") + " " + Strings.Amount(room.Prize), "pot-prize"), Ui.Text(T("coin_entry_fee") + " " + Strings.Amount(room.Entry), "pot-entry"));
+            pot.style.top = Area.center.y - 56;
+            _air.Add(pot);
+            ScreenReader.Say(T("prize") + " " + Strings.Amount(room.Prize));
+            App.Sounds.Play(Sound.Coins);
+            yield return FlyCoins(Enumerable.Range(0, _seats.Length).Select(s => SeatRect(PlaceOf(s)).center).ToArray(), true);
+            yield return Wait(CoinSeconds);
+            pot.RemoveFromHierarchy();
+        }
+
+        private IEnumerator CoinsToTheWinners(int side)
+        {
+            RoomState room = _remote == null ? null : App.Online.Room;
+            if (room == null || room.Entry <= 0) yield break;
+            App.Sounds.Play(Sound.Coins);
+            yield return FlyCoins(Enumerable.Range(0, _seats.Length).Where(s => MatchSettings.SideOf(s) == side).Select(s => SeatRect(PlaceOf(s)).center).ToArray(), false);
+        }
+
+        private IEnumerator FlyCoins(IReadOnlyList<Vector2> players, bool toTheMiddle)
+        {
+            if (Settings.ReduceMotion) yield break;
+            const int each = 5;
+            const float size = 24, gap = .06f, flight = .5f;
+            Vector2 middle = Area.center - new Vector2(0, 34);
+            var coins = new List<(VisualElement view, Vector2 from, Vector2 to, float start)>();
+            foreach (Vector2 player in players)
+                for (int i = 0; i < each; i++)
+                {
+                    var coin = new Icon(Glyph.Coin, "flying-coin", Palette.Gold);
+                    coin.style.display = DisplayStyle.None;
+                    _table.Add(coin);
+                    coins.Add((coin, toTheMiddle ? player : middle, toTheMiddle ? middle : player, i * gap));
+                }
+            float speed = Mathf.Max(.01f, App.WaitScale), total = (flight + each * gap) * speed;
+            for (float t = 0; t < total; t += Time.unscaledDeltaTime)
+            {
+                foreach ((VisualElement view, Vector2 from, Vector2 to, float start) in coins)
+                {
+                    float part = (t / speed - start) / flight;
+                    view.style.display = part >= 0 && part < 1 ? DisplayStyle.Flex : DisplayStyle.None;
+                    float eased = Mathf.SmoothStep(0, 1, Mathf.Clamp01(part));
+                    Vector2 at = Vector2.Lerp(from, to, eased) - new Vector2(size / 2, size / 2 + Mathf.Sin(eased * Mathf.PI) * 26);
+                    view.style.translate = new Translate(at.x, at.y);
+                }
+                yield return null;
+            }
+            foreach (var coin in coins) coin.view.RemoveFromHierarchy();
         }
 
         private void OnChanged() => _changed = true;
@@ -236,21 +304,27 @@ namespace Seep.UI.Screens
                 PlaceEverything();
             }
             _action = null;
+            _settled = null;
+            _marked = null;
             ShowState();
             BeforeTurn();
             App.Sounds.Play(Sound.Turn);
             App.Haptics.Nudge();
             ScreenReader.Say(_title.text);
             _hurried = false;
+            IsMyMove = true;
+            ShowTargets();
             if (_game.State.Phase == MatchPhase.Bidding) ShowBidding();
             else ShowTip();
             while (_game.Phase == SessionPhase.HumanTurn)
             {
+                if (_pending != null) yield return HoldPickup();
                 // Another player left or came back while this one is thinking.
                 if (_changed) RefreshSeats();
                 _changed = false;
                 yield return null;
             }
+            IsMyMove = false;
             HideBidding();
             Forget();
             // The time may have run out while a tip or a hint was shown.
@@ -279,6 +353,7 @@ namespace Seep.UI.Screens
                     RefreshSeats();
                     RefreshStatus();
                     RefreshScore();
+                    yield return CoinsToTheTable();
                     yield return AnimateDeal(e.Seat);
                     break;
                 case GameEventKind.Redeal:
@@ -295,7 +370,9 @@ namespace Seep.UI.Screens
                     // The next event says what the card did and animates it.
                     break;
                 case GameEventKind.Captured:
-                    yield return AnimateCapture(e);
+                    if (_settled != null && e.Seat == _viewer && _settled.Equals(e.Move)) ShowTable(e.Table);
+                    else yield return AnimateCapture(e);
+                    _settled = null;
                     break;
                 case GameEventKind.Thrown:
                 case GameEventKind.HouseBuilt:
@@ -335,14 +412,18 @@ namespace Seep.UI.Screens
 
         private void Take(GameEvent e) => (_counts, _points) = (e.HandCounts.ToArray(), e.Points);
 
+        /// <summary>At most one bot answers what happened, so the table stays calm and it is clear who is meant.</summary>
         private void LetBotsReact(GameEvent e, TableState before)
         {
-            for (int seat = 0; seat < _seats.Length; seat++)
+            for (int i = 0; i < _seats.Length; i++)
             {
+                int seat = (e.Seat + 1 + i) % _seats.Length;
                 if (_game.Seats[seat].IsHuman || _muted.Contains(seat)) continue;
                 TableTalk? talk = BotTalk.For(e, before, seat);
                 if (talk.HasValue && _botLimits[seat].Allow(talk.Value, Time.realtimeSinceStartupAsDouble)) Hear(seat, talk.Value);
                 else if (Face.Of(BotReactions.For(e, before, seat)) is TableTalk face) Hear(seat, face);
+                else continue;
+                return;
             }
         }
 
@@ -405,6 +486,7 @@ namespace Seep.UI.Screens
 
         private void OpenPauseMenu()
         {
+            _kept = _pending != null;
             Cancel();
             CloseTalk();
             var small = new List<VisualElement>

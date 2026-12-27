@@ -423,10 +423,15 @@ namespace Seep.UI
             ["us"] = R("Us", "Hum", "हम", "ਅਸੀਂ"),
             ["them"] = R("Them", "Woh", "वे", "ਉਹ"),
             ["next"] = R("Next: {0}", "Agla: {0}", "अगला: {0}", "ਅਗਲਾ: {0}"),
+            ["undo"] = R("Undo", "Wapas lo", "वापस लो", "ਵਾਪਸ ਲਓ"),
+            ["won"] = R("Won", "Jeete", "जीते", "ਜਿੱਤੇ"),
+            ["hintLabel"] = R("Hint", "Hint", "संकेत", "ਸੰਕੇਤ"),
+            ["pickUpShort"] = R("Pick up", "Uthao", "उठाओ", "ਚੁੱਕੋ"),
+            ["dropOnLit"] = R("Put it on a green card", "Hare card par rakho", "हरे पत्ते पर रखो", "ਹਰੇ ਪੱਤੇ ਤੇ ਰੱਖੋ"),
             ["nextTag"] = R("Next", "Agla", "अगला", "ਅਗਲਾ"),
             ["useBidShort"] = R("Use your bid of {0}", "Apni {0} ki boli lagao", "अपनी {0} की बोली खेलो", "ਆਪਣੀ {0} ਦੀ ਬੋਲੀ ਖੇਡੋ"),
             ["bidTap"] = R("Tap the value you bid", "Boli ka number dabao", "बोली का अंक दबाओ", "ਬੋਲੀ ਦਾ ਅੰਕ ਦਬਾਓ"),
-            ["letGo"] = R("Let go to play", "Chhodo, chaal ho jayegi", "छोड़ो, चाल हो जाएगी", "ਛੱਡੋ, ਚਾਲ ਹੋ ਜਾਵੇਗੀ"),
+            ["letGo"] = R("Let go to play, or back to the hand", "Chhodo to chaal, ya wapas haath me", "छोड़ो तो चाल, या वापस हाथ में", "ਛੱਡੋ ਤਾਂ ਚਾਲ, ਜਾਂ ਵਾਪਸ ਹੱਥ ਵਿੱਚ"),
             ["letGoChoose"] = R("Let go, then choose", "Chhodo, phir chuno", "छोड़ो, फिर चुनो", "ਛੱਡੋ, ਫਿਰ ਚੁਣੋ"),
             ["ways"] = R("{0} ways", "{0} tareeke", "{0} तरीक़े", "{0} ਤਰੀਕੇ"),
             ["backToHand"] = R("Back to your hand", "Wapas haath me", "वापस हाथ में", "ਵਾਪਸ ਹੱਥ ਵਿੱਚ"),
@@ -544,11 +549,20 @@ namespace Seep.UI
                 MoveKind.Throw => Get("mThrow", Name(move.Card)),
                 MoveKind.Capture when house && move.Loose.Count > 0 => Get("mCaptureBoth", Rank(move.Card.Value), sum),
                 MoveKind.Capture when house => Get("mCaptureHouse", Rank(move.Card.Value)),
+                MoveKind.Capture when move.Loose.Count == 1 => Get("mCapture", (suits ? Name(move.Card) : Rank(move.Card.Value)) + " + " + sum),
                 MoveKind.Capture => Get("mCapture", sum),
                 MoveKind.Raise => Get("mRaise", Rank(move.RaisedFrom), Rank(move.HouseValue)),
                 MoveKind.Build => Get("mBuild", Rank(move.HouseValue), sum),
                 _ => Get("mCement", Rank(move.HouseValue), sum),
             };
+        }
+
+        /// <summary>A word or two for a card on the table: what happens when the chosen card is put there.</summary>
+        public static string Short(IReadOnlyList<Move> moves)
+        {
+            if (moves.All(m => m.Kind == MoveKind.Capture)) return Get("pickUpShort");
+            if (moves.All(m => m.IsHouseMove && m.HouseValue == moves[0].HouseValue)) return Get("houseTitle", Rank(moves[0].HouseValue));
+            return Get("ways", moves.Count);
         }
 
         /// <summary>One text per move, with suits only where two of them would read the same.</summary>
