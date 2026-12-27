@@ -29,7 +29,8 @@ public sealed class Hub(Store store, Economy economy, ServerOptions options, Log
     private readonly Dictionary<string, Room> _roomOf = [];
     private readonly Limiter _guests = new(options.GuestsPerHourAndAddress, TimeSpan.FromHours(1), time);
     private readonly Limiter _joins = new(options.JoinsPerMinute, TimeSpan.FromMinutes(1), time);
-    private readonly Limiter _talk = new(options.TalksPerMinute, TimeSpan.FromMinutes(1), time);
+    /// <summary>By account, so leaving the room or connecting again does not help.</summary>
+    private readonly Dictionary<string, TalkLimit> _talk = [];
     private readonly Limiter _reports = new(options.ReportsPerDay, TimeSpan.FromDays(1), time);
     private readonly IRandomSource _rng = new SecureRandomSource();
     private readonly SemaphoreSlim _thinking = new(Math.Max(1, Environment.ProcessorCount - 1));
@@ -201,20 +202,20 @@ public sealed class Hub(Store store, Economy economy, ServerOptions options, Log
             case "seat": RoomOf(id).Move(id, request.Int("seat", -1)); break;
             case "bot": RoomOf(id).SetBot(id, request.Int("seat", -1), request.Flag("bot"), BotName); break;
             case "ready": RoomOf(id).SetReady(id, request.Flag("ready")); break;
-            case "start": RoomOf(id).Start(id, _rng); break;
+            case "start": RoomOf(id).Start(id, _rng, request.Flag("fill") ? BotName : null); break;
             case "act":
                 if (!MatchCommand.TryParse(request.Text("command"), out MatchCommand command)) throw new Refused("badRequest");
                 RoomOf(id).Act(id, request.Text("match"), request.Int("deal"), request.Int("plays"), command);
                 break;
             case "say":
-                if (!_talk.Allow(id)) throw new Refused("tooMany");
-                RoomOf(id).Say(id, request.Choice("message", TableTalk.Hello));
+                Say(id, request.Choice("message", TableTalk.Hello), answer);
                 break;
             case "block": store.Block(id, RoomOf(id).PersonAt(id, request.Int("seat", -1))); break;
             case "unblock": store.Unblock(id, request.Int("index", -1)); break;
             case "report":
                 if (!_reports.Allow(id)) throw new Refused("tooMany");
-                store.Report(id, RoomOf(id).PersonAt(id, request.Int("seat", -1)), request.Choice("reason", ReportReason.Name).ToString(), RoomOf(id).MatchId);
+                string person = RoomOf(id).PersonAt(id, request.Int("seat", -1));
+                store.Report(id, person, request.Choice("reason", ReportReason.Name).ToString(), RoomOf(id).MatchId ?? RoomOf(id).Code, RoomOf(id).SaidBy(person));
                 break;
             case "pushToken":
                 string? token = request.Text("token");
@@ -234,6 +235,23 @@ public sealed class Hub(Store store, Economy economy, ServerOptions options, Log
                 break;
             default: throw new Refused("badRequest");
         }
+    }
+
+    /// <summary>A few messages in a short time, then a pause. The answer says how long it is. The same message again at once is dropped quietly.</summary>
+    private void Say(string id, TableTalk message, JsonObject answer)
+    {
+        Room room = RoomOf(id);
+        double now = time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0;
+        foreach (string idle in _talk.Where(t => !_connections.ContainsKey(t.Key) && t.Value.Wait(now) <= 0).Select(t => t.Key).ToArray()) _talk.Remove(idle);
+        if (!_talk.TryGetValue(id, out TalkLimit? limit)) _talk[id] = limit = new TalkLimit(options.TalkBurst, options.TalkSeconds);
+        if (limit.Allow(message, now))
+        {
+            room.Say(id, message);
+            return;
+        }
+        if (limit.Wait(now) <= 0) return;
+        answer["wait"] = (int)Math.Ceiling(limit.Wait(now));
+        throw new Refused("tooMany");
     }
 
     private void History(string id, string? cursor, JsonObject answer)

@@ -36,7 +36,7 @@ public sealed class Store : IDisposable
         CREATE TABLE IF NOT EXISTS blocks (account_id TEXT NOT NULL, blocked_id TEXT NOT NULL, PRIMARY KEY (account_id, blocked_id)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS reports (
             id INTEGER PRIMARY KEY, reporter_id TEXT NOT NULL, reported_id TEXT NOT NULL, reported_name TEXT NOT NULL,
-            reason TEXT NOT NULL, match_id TEXT, created_at TEXT NOT NULL);
+            reason TEXT NOT NULL, match_id TEXT, created_at TEXT NOT NULL, messages TEXT);
         CREATE TABLE IF NOT EXISTS accounts (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, avatar INTEGER NOT NULL, coins INTEGER NOT NULL CHECK (coins >= 0),
             streak_day INTEGER NOT NULL DEFAULT 0, last_daily TEXT, last_refill TEXT, refill_day TEXT, refills INTEGER NOT NULL DEFAULT 0,
@@ -72,6 +72,14 @@ public sealed class Store : IDisposable
         _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
         _db.Open();
         Execute(null, Schema);
+        AddColumn("reports", "messages", "TEXT");
+    }
+
+    /// <summary>For a database that an earlier version of the server made.</summary>
+    private void AddColumn(string table, string column, string type)
+    {
+        using SqliteCommand find = Command(null, "SELECT COUNT(*) FROM pragma_table_info($0) WHERE name = $1", [table, column]);
+        if (Convert.ToInt64(find.ExecuteScalar()) == 0) Execute(null, $"ALTER TABLE {table} ADD COLUMN {column} {type}");
     }
 
     public void Dispose() => _db.Dispose();
@@ -137,6 +145,10 @@ public sealed class Store : IDisposable
     public IReadOnlyList<(string Id, string Name)> BlockedBy(string id) => Transact(tx =>
         Rows(tx, "SELECT b.blocked_id, a.name FROM blocks b JOIN accounts a ON a.id = b.blocked_id WHERE b.account_id = $0 ORDER BY a.name, a.id", r => (r.GetString(0), r.GetString(1)), id));
 
+    /// <summary>What was reported about one person, oldest first.</summary>
+    public IReadOnlyList<(string Reason, string Messages)> ReportsAbout(string id) => Transact(tx =>
+        Rows(tx, "SELECT reason, COALESCE(messages, '') FROM reports WHERE reported_id = $0 ORDER BY id", r => (r.GetString(0), r.GetString(1)), id));
+
     /// <param name="index">The position in <see cref="BlockedBy"/>, because account numbers are never sent to other players.</param>
     public void Unblock(string id, int index)
     {
@@ -146,8 +158,13 @@ public sealed class Store : IDisposable
     }
 
     /// <summary>For the owner to look at: SELECT reported_id, reported_name, reason, COUNT(*) FROM reports GROUP BY 1, 3.</summary>
-    public void Report(string id, string other, string reason, string? matchId) => Transact(tx =>
-        Execute(tx, "INSERT INTO reports (reporter_id, reported_id, reported_name, reason, match_id, created_at) VALUES ($0, $1, $2, $3, $4, $5)", id, other, Load(tx, other)!.Name, reason, matchId, Now()));
+    /// <param name="messages">What the reported person said lately; there are only ready-made messages.</param>
+    public void Report(string id, string other, string reason, string where, string messages) => Transact(tx =>
+    {
+        // One report about a person and a reason per game is enough.
+        if (Convert.ToInt64(Scalar(tx, "SELECT COUNT(*) FROM reports WHERE reporter_id = $0 AND reported_id = $1 AND reason = $2 AND match_id = $3", id, other, reason, where)) > 0) return 0;
+        return Execute(tx, "INSERT INTO reports (reporter_id, reported_id, reported_name, reason, match_id, created_at, messages) VALUES ($0, $1, $2, $3, $4, $5, $6)", id, other, Load(tx, other)!.Name, reason, where, Now(), messages);
+    });
 
     // ---- Backup ----
 

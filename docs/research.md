@@ -2,6 +2,10 @@
 
 Checked 2026-12-24. The rules as the code follows them: [game-rules.md](game-rules.md).
 
+| Topic | Date | Report | Recommendation |
+|:--|:--|:--|:--|
+| Easy to play | 2026-12-27 | [easy-to-play-research.md](../artifacts/research/easy-to-play-research.md) | Letting go of a card plays it; one tap from opening the app to a table |
+
 ## 1. Sources
 
 | # | Source | Covers |
@@ -16,7 +20,7 @@ S2, S4 and S5 follow S1 closely, so they are **not fully independent**. Where on
 
 ## 2. Confirmed rules, compared with the owner's first rules
 
-Unchanged: anticlockwise play, capture values, 100 card points, houses 9 to 13, seep 50 / 25 / 0, leftovers to the last side that captured.
+Changed by the owner on SEEP-54: play is clockwise, although S1 describes anticlockwise play. Unchanged: capture values, 100 card points, houses 9 to 13, seep 50 / 25 / 0, leftovers to the last side that captured.
 
 | # | Topic | First rules | Confirmed | Sources |
 |:--|:--|:--|:--|:--|
@@ -28,7 +32,7 @@ Unchanged: anticlockwise play, capture values, 100 card points, houses 9 to 13, 
 | 6 | Owners | One | Adding to an opponent's house makes a second owner; all owners keep a card | S1 |
 | 7 | First turn | Bid value must be used | Same; throwing only if nothing is captured | S1-S3 |
 | 8 | Redeal | Thrown in | Cards shown, same dealer deals again. *S1 does not name the dealer; we keep the same one* | S1 |
-| 9 | Next dealer | Open | Same dealer while behind or level, otherwise to the right; after a baazi, that player's partner | S1, S2 |
+| 9 | Next dealer | Open | Same dealer while behind or level, otherwise to the next seat (left); after a baazi, that player's partner | S1, S2 |
 | 10 | After a baazi | Open | Lead returns to 0 | S1, S2 |
 | 11 | Under 9 points | None | Loses the baazi at once. **A setting, default on, owner to confirm** | S1, S2 |
 

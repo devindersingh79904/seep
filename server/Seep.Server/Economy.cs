@@ -1,3 +1,4 @@
+using Seep.Core.Online;
 namespace Seep.Server;
 
 /// <summary>Every number of the coin economy. Values come from economy.json; nothing else in the code names an amount.</summary>
@@ -98,7 +99,11 @@ public sealed class ServerOptions
     /// <summary>Mobile networks put many phones behind one address, so this must not be tight.</summary>
     public int GuestsPerHourAndAddress { get; set; } = 300;
     public int JoinsPerMinute { get; set; } = 10;
-    public int TalksPerMinute { get; set; } = 6;
+
+    /// <summary>Ready-made messages and faces together: this many in <see cref="TalkSeconds"/>, then a pause.</summary>
+    public int TalkBurst { get; set; } = TalkLimit.Burst;
+    public double TalkSeconds { get; set; } = TalkLimit.WindowSeconds;
+
     public int ReportsPerDay { get; set; } = 20;
     public int MessagesPerSecond { get; set; } = 20;
 

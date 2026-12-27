@@ -38,7 +38,7 @@ namespace Seep.UI
         }
 
         public static VisualElement Header(string title, Action onBack, VisualElement right = null) =>
-            Box("header", IconButton(Glyph.Back, string.Empty, "btn-quiet", onBack), Text(title, "heading grow center"), right ?? Box("header-spacer"));
+            Box("header", IconButton(Glyph.Back, string.Empty, "btn-quiet", onBack), Text(title, "heading grow center clip"), right ?? Box("header-spacer"));
 
         /// <summary>A coin and an amount.</summary>
         public static VisualElement Coins(string amount, string classes = "coins") => Box(classes, new Icon(Glyph.Coin, "coin"), Text(amount, "coins-text"));
@@ -95,7 +95,10 @@ namespace Seep.UI
             VisualElement overlay = Box("overlay overlay-bottom");
             overlay.name = "dialog";
             VisualElement panel = Box("panel sheet", Box("sheet-head", Text(title, "heading grow"), IconButton(Glyph.Close, string.Empty, "btn-quiet", overlay.RemoveFromHierarchy)));
-            foreach (VisualElement child in content) panel.Add(child);
+            ScrollView body = Scroll(content);
+            body.RemoveFromClassList("grow");
+            body.AddToClassList("sheet-body");
+            panel.Add(body);
             overlay.Add(panel);
             overlay.RegisterCallback<ClickEvent>(e => { if (e.target == overlay) overlay.RemoveFromHierarchy(); });
             host.Add(overlay);

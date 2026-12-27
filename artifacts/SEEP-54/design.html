@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Seep: the easy table</title>
+<meta name="claude:search" content="Complete redesign of the Seep card game app: a table you can play on by dragging cards, and every screen in a light and a dark look, from first launch to results, rooms, hints and lost connections.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.5 Poppins,sans-serif;background:#1E463A;color:#F3F6F4;overflow-x:clip}
+.wrap{max-width:1560px;margin:auto;padding:28px 20px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 12px}h2{font-size:28px;line-height:1.1;margin:44px 0 6px}
+p{max-width:66ch;margin:0 0 14px}
+.look{display:inline-flex;background:#0f2b22;border-radius:14px;padding:4px;position:sticky;top:8px;z-index:9}
+.look button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:none;color:inherit;font:600 15px Poppins;cursor:pointer}
+.look [aria-pressed=true]{background:#FFC563;color:#432C00}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;max-width:640px;margin:18px 0}td,th{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff2b}td:nth-child(n+2),th:nth-child(n+2){text-align:center;width:90px}td:last-child{font-weight:700;color:#FFC563;font-size:20px}
+.set{display:flex;flex-wrap:wrap;gap:34px 22px;margin-top:18px}
+figure{margin:0;width:min(360px,100%)}.both figure{width:min(738px,100%)}
+figure>div{display:flex;gap:18px;flex-wrap:wrap}
+figcaption{margin-bottom:10px;min-height:74px;font-size:15px;line-height:1.4}figcaption b{display:block;font-size:18px}.both figcaption{min-height:52px}
+.lightonly .ph.n,.darkonly .ph.l{display:none}
+/* phone */
+.ph{width:360px;height:740px;max-width:100%;border-radius:34px;border:7px solid #0b1512;overflow:hidden;display:flex;flex-direction:column;padding:24px 10px 12px;gap:8px;position:relative;font-size:14px;line-height:1.35;color:var(--tx);background:var(--pg)}
+.l{--pg:#F7FAF8;--sf:#E6EDE9;--tx:#181C1B;--mu:#404945;--pn:#fff;--ln:#C0C8C3;--pr:#134235;--pt:#fff;--felt:radial-gradient(#2A6151,#1A4034);--rim:#C99A3B;--ow:#FFC563;--on:#432C00;--ds:#fff}
+.n{--pg:linear-gradient(#102E4E,#061324);--sf:#0D2238;--tx:#FFFDF8;--mu:#C9D6E4;--pn:#ffffff17;--ln:#ffffff33;--pr:#F5C443;--pt:#1D1403;--felt:radial-gradient(#127A7C,#09404C);--rim:#B9861B;--ow:#F5C443;--on:#1D1403;--ds:#163457}
+.r{display:flex;align-items:center;gap:8px}.g{flex:1}
+.ic{width:46px;height:46px;border-radius:23px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;flex:none;color:inherit}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sc{flex:1;height:46px;border-radius:23px;background:var(--pn);border:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:600;font-size:13px;white-space:nowrap}
+.sc strong{font-size:21px;vertical-align:-1px}.sc small{color:var(--mu);font-size:13px}
+.d{display:inline-block;width:12px;height:12px;border-radius:6px;background:var(--ow);border:1px solid #0006;flex:none}.d.t{border-radius:1px;transform:rotate(45deg) scale(.85);background:#CDBBFF}
+.tb{flex:1;border-radius:26px;border:4px solid var(--rim);background:var(--felt);color:#F3F6F4;position:relative;display:flex;flex-direction:column;padding:8px 6px}
+.st{display:flex;justify-content:space-between;align-items:flex-start}
+.s{width:96px;text-align:center;font-size:13px;font-weight:600;line-height:1.25;position:relative}.s:not(.m){margin-top:18px}
+.s i{font-style:normal;font-weight:400;display:block}
+.av{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;margin:0 auto 2px;font-weight:700;font-size:16px;color:#fff;border:3px solid var(--ow);position:relative;flex:none}
+.av.t{border-color:#CDBBFF}.s.on .av{box-shadow:0 0 0 4px #fff}.s.on>span{background:var(--ow);color:var(--on);border-radius:9px;padding:0 8px}
+.av .d{position:absolute;right:-5px;bottom:-3px}.off .av{opacity:.5}
+.say{width:max-content;max-width:104px;margin:2px -4px 0;background:#FFFDF8;color:#1D1403;border-radius:12px;padding:4px 10px;font-size:13px;line-height:1.2}
+.pl{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.w{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.c{width:56px;height:80px;border-radius:8px;background:#FFFEFA;border:1px solid #11182766;color:#181C1B;position:relative;font:700 21px/1 Poppins;padding:4px 0 0 5px;flex:none;user-select:none}
+.c.r1{color:#B3261E}.c em{font-style:normal;display:block;font-size:16px}.c u{position:absolute;right:5px;bottom:5px;font-size:27px;text-decoration:none}
+.c.ok,.h.ok{box-shadow:0 0 0 4px #7BE0B4}.c.dim,.h.dim{filter:brightness(.6)}.c.bk{background:#7A1B36;border:3px solid #FFFEFA}
+.h{background:#04121e8c;border:2px solid #ffffff80;border-radius:14px;padding:6px 8px 8px;min-width:144px}
+.h.pk{border:3px solid var(--ow)}.h.bd{border:3px dashed #7BE0B4}
+.h>div:first-child{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:700;font-size:24px;line-height:1.1}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:9px;background:var(--ow);color:#1D1403;margin-left:auto;white-space:nowrap;line-height:1.3}.tag.t{background:#CDBBFF;border-radius:3px}.tag.k{background:#E1F5EC;color:#0A3D28}
+.f{display:flex;justify-content:center}.h .c{width:48px;height:68px;font-size:18px}.h .c+.c{margin-left:-14px}.h .c u{font-size:21px}
+/* the line that talks */
+.shelf{min-height:70px;border-radius:18px;display:flex;align-items:center;gap:8px;padding:8px;background:var(--sf);border:1px solid var(--ln);line-height:1.3}
+.shelf.my{background:var(--ow);color:var(--on);border-color:transparent}
+.shelf .t1{flex:1;font-weight:700;font-size:19px}.shelf .t1 small{display:block;font-weight:400;font-size:13px}.shelf .t2{flex:1;font-size:14px}
+.shelf.my .ic{background:#FFFDF8;color:#1D1403;border:0}.shelf .av{margin:0}
+.pile{width:42px;height:50px;position:relative;flex:none}.pile::before,.pile::after{content:"";position:absolute;width:32px;height:44px;border-radius:5px;background:#7A1B36;border:2px solid #FFFEFA;left:0;top:0}.pile::after{left:7px;top:5px}.pile b{position:absolute;z-index:1;left:7px;top:14px;width:32px;text-align:center;color:#fff;font-size:15px}
+.bt{min-height:50px;border-radius:16px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);display:flex;align-items:center;justify-content:center;gap:9px;font:600 15px/1.2 Poppins;padding:0 12px;flex:1;text-align:center}
+.bt.p{background:var(--pr);color:var(--pt);border:0}.bt.big{min-height:66px;font-size:21px;flex:none;border-radius:22px}.bt.x{flex:none}.bt.bad{background:#8E2433;color:#fff;border:0}
+.hd{height:152px;position:relative;flex:none}.hd .c{position:absolute;width:58px;height:84px;font-size:23px;box-shadow:0 1px 3px #0004}.hd .c.up{box-shadow:0 0 0 3px var(--ow)}.hd .c.no{background:#C9CED3}
+.fly{position:absolute!important;z-index:5;box-shadow:0 10px 22px #0008}.lab{position:absolute;z-index:6;background:#E1F5EC;color:#0A3D28;font-weight:700;font-size:16px;border-radius:12px;padding:5px 12px;white-space:nowrap;transform:translateX(-50%)}.lab.bad{background:#FFDAD6;color:#7A0008}
+.pan{background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:12px 14px}
+.tabs{display:flex;background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:4px}.tabs span{flex:1;display:flex;justify-content:center;gap:8px;align-items:center;padding:4px;min-height:46px;border-radius:14px;font-weight:600;text-align:center}.tabs .on{background:var(--pr);color:var(--pt)}
+.mu{color:var(--mu);font-size:13px}.big2{font-size:28px;font-weight:700;line-height:1.15}.ce{text-align:center}
+.coin{border-radius:18px;background:var(--sf);border:1px solid var(--ln);padding:5px 12px 5px 6px;font-weight:700;display:inline-flex;align-items:center;gap:7px}.coin::before{content:"";width:22px;height:22px;border-radius:50%;box-sizing:border-box;flex:none;background:radial-gradient(#FFE29A 30%,#E0AE38 32%);border:2px solid #B9861B}
+.seat{display:flex;align-items:center;gap:10px;padding:6px 0}.seat .av{margin:0}
+.sw{width:50px;height:29px;border-radius:15px;background:#7b8791;padding:3px;display:flex;flex:none;margin-left:auto}.sw::after{content:"";width:23px;border-radius:12px;background:#fff}.sw.on{background:var(--pr);justify-content:flex-end}.sw.on::after{background:var(--pt)}
+.row{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--ln);font-weight:600;gap:10px}.row:last-child{border:0}.row>span:last-child:not(.sw){margin-left:auto;font-weight:400;color:var(--mu)}
+.tw{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px 4px;align-items:center}.tw>*{text-align:right;font-weight:600}.tw>*:nth-child(3n+1){text-align:left;font-weight:400}
+.ov{position:absolute;inset:0;background:#000000a8;display:flex;flex-direction:column;justify-content:flex-end;z-index:8}.ov.mid{justify-content:center;padding:16px}.sh{background:var(--ds);border-radius:24px 24px 0 0;padding:16px 14px 18px;display:grid;gap:10px}.mid .sh{border-radius:24px}
+.pick{display:flex;gap:6px}.pick .bt{font-size:14px;padding:0 4px}
+.bid{display:flex;gap:6px}.bid .bt{font-size:23px;min-height:62px;padding:0}.bid .p{background:#1D1403;color:#fff}.bid .un{background:none;border:2px dashed #1d140355;color:#1d1403;opacity:.55}
+.wow{position:absolute;inset:auto 6px 38%;text-align:center;background:var(--ow);color:#1D1403;border-radius:22px;padding:14px;font-size:30px;font-weight:700;line-height:1.15;z-index:4}.wow small{display:block;font-size:15px;font-weight:600}
+.arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.fan{border-radius:24px;background:var(--felt);border:4px solid var(--rim);flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;color:#fff}.fan .c{margin:0 -7px;width:74px;height:106px;font-size:27px}
+.em{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.em div{height:50px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);display:grid;place-items:center}
+.em svg{width:38px;height:38px}
+#try{touch-action:none;margin:auto}#try .c,#try .h,#try .bt{cursor:grab}#try .hd .c{transition:left .18s,top .18s}
+</style></head><body class="both">
+<div class="wrap">
+<div class="hero"><div><h1>Drop the card. That is the move.</h1>
+<p>Try the table: drag 2♦ onto 2♥, then drag the pair onto 6♥. Or drop K♠ on K♦. Or try 9♦ on 6♥ to see a "no". Tapping works too: tap a card, then tap what glows.</p>
+<table><thead><tr><th>Taps for</th><th>Today</th><th>New</th></tr></thead><tbody>
+<tr><td>Opening the app to your first turn, with bots</td><td>4</td><td>2</td></tr>
+<tr><td>Playing a card, after you drop it</td><td>1</td><td>0 *</td></tr>
+<tr><td>Bidding</td><td>2</td><td>1</td></tr>
+<tr><td>Room for 2 friends and 2 bots, on your phone</td><td>6</td><td>3</td></tr>
+<tr><td>Next online game after a result</td><td>2</td><td>1</td></tr>
+<tr><td>Collecting the daily coins</td><td>1</td><td>0</td></tr></tbody></table>
+<p>* In 300 simulated deals, 88 of 100 turns needed no question. Otherwise one tap picks between the possible moves.</p></div>
+<div class="ph l" id="try" aria-label="Playable table"></div></div>
+<div class="look" role="group" aria-label="Look"><button id="v-both">Side by side</button><button id="v-light">Light</button><button id="v-dark">Dark</button></div>
+<main id="m"></main>
+<p style="margin-top:40px">Names, scores and coins are samples.</p>
+</div>
+<script>{
+const S={s:'♠',h:'♥',d:'♦',c:'♣'},V={A:1,J:11,Q:12,K:13},val=c=>V[c.slice(0,-1)]||+c.slice(0,-1),R=v=>({1:'A',11:'J',12:'Q',13:'K'}[v]||v),nm=c=>c.slice(0,-1)+S[c.slice(-1)];
+const C=(t,k='',st='',at='')=>`<div class="c ${'hd'.includes(t.slice(-1))?'r1':''} ${k}" style="${st}" ${at}>${t.slice(0,-1)}<em>${S[t.slice(-1)]}</em><u>${S[t.slice(-1)]}</u></div>`;
+const P={menu:'M4 6h16M4 12h16M4 18h16',bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.500c-.7.7-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500A6 6 0 0 1 12 3z',chat:'M4 5h16v11H9l-5 4z',sort:'M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3',x:'M6 6l12 12M18 6L6 18',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M5.600 18.400l2-2M16.400 7.600l2-2',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',bot:'M5 9h14v10H5zM12 9V5M9 13v1M15 13v1M12 5h.01',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',back:'M15 5l-7 7 7 7',play:'M8 5l11 7-11 7z',people:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 12-4 12 0M16 11a3 3 0 0 0 0-6M17 15c3 0 4 2 4 4',share:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',copy:'M9 9h11v11H9zM5 15H4V4h11v1',phone:'M7 3h10v18H7zM11 18h2',cup:'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 4 2 5 4 5M17 6h3c0 4-2 5-4 5M12 15v4M8 20h8',wifi:'M4 9c5-5 11-5 16 0M7 13c3-3 7-3 10 0M12 17h.01',ok:'M5 12l5 5 9-10',flag:'M6 21V4h12l-3 4 3 4H6',mute:'M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6'};
+const I=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" style="${s}" aria-hidden="true"><path d="${P[n]}"/></svg>`,ic=(n,at='')=>`<div class="ic" ${at}>${I(n)}</div>`;
+const av=(l,c,t)=>`<div class="av ${t?'t':''}" style="background:${c}">${l}<span class="d ${t?'t':''}"></span></div>`,ME='#8A4B1E',HA='#2F55B8',IM='#A8326B',MA='#2D7A6C';
+const top=(a,b,m='Bid K',right='chat')=>`<div class="r">${ic('menu')}<div class="sc"><span><span class="d"></span> Us <strong>${a}</strong></span><small>${m}</small><span><strong>${b}</strong> Them <span class="d t"></span></span></div>${ic(right)}</div>`;
+const seat=(l,c,t,n,i,o={})=>`<div class="s ${t?'':'m'} ${o.on?'on':''} ${o.off?'off':''}">${av(l,c,t)}<span>${n}</span>${o.say?`<div class="say">${o.say}</div>`:`<i>${i}</i>`}</div>`;
+const seats=(o={})=>`<div class="st">${seat('I',IM,1,'Imran',o.ii||'6 cards',o.i)}${seat('H',HA,0,'Harman',o.hi||'Partner · 6',o.h)}${seat('M',MA,1,'Manjit',o.mi||'Dealer · 7',o.m)}</div>`;
+const H=(v,cs,tag,k='',tk='',at='',lk='')=>`<div class="h ${k}" ${at}><div>${v}${lk?I('lock','width:18px;height:18px'):''}<span class="tag ${tk}">${tag}</span></div><div class="f">${cs.map(c=>C(c)).join('')}</div></div>`;
+const A=['Ks','Js','10c','9d','8c','7s'],B=['4s','2d','2s','Ad','5c'];
+const hand=(r1=A,r2=B,o={})=>`<div class="hd">${[r1,r2].map((r,j)=>r.map((c,i)=>c===o.gone?'':C(c,(c===o.up?'up ':'')+((o.no||[]).includes(c)?'no':''),`left:${1+i*53}px;top:${j*62+(c===o.up?-8:4)}px`)).join('')).join('')}</div>`;
+const pile=n=>`<div class="pile"><b>${n}</b></div>`;
+const my=(sub='Drag a card to the table')=>`<div class="shelf my">${pile(14)}<div class="t1">Your turn<small>${sub}</small></div>${ic('bulb')}${ic('sort')}</div>`;
+const shelf=(h,k='')=>`<div class="shelf ${k}">${h}</div>`;
+const T=(inner,sh,hd=hand(),o={})=>(o.top||top(23,41))+`<div class="tb">${seats(o.s)}<div class="pl">${inner}</div>${o.over||''}</div>${sh}${hd}`;
+const bt=(t,k='',i='')=>`<div class="bt ${k}">${i?I(i):''}${t}</div>`;
+const head=(t,right='')=>`<div class="r">${ic('back')}<b class="big2 g" style="font-size:24px">${t}</b>${right}</div>`;
+const W=(...x)=>`<div class="w">${x.join('')}</div>`;
+const profile=(sub,coin)=>`<div class="r">${av('P',ME,0)}<div class="g"><b style="font-size:17px">Player</b><div class="mu">${sub}</div></div>${coin?`<span class="coin">${coin}</span>`:''}${ic('gear')}</div>`;
+const fan=`<div class="fan">${['Kh','As','10d','9c'].map((c,i)=>C(c,'',`transform:rotate(${-15+10*i}deg)`)).join('')}</div>`;
+const tabs=(a,b,on)=>`<div class="tabs"><span class="${on?'':'on'}">${a}</span><span class="${on?'on':''}">${b}</span></div>`;
+const face=(m,e='M8 9h.01M16 9h.01')=>`<svg viewBox="0 0 24 24" fill="#FFC940" stroke="#3B2A06" stroke-width="1.600" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path fill="none" d="${e}${m}"/></svg>`;
+const F={
+'Playing a card':[
+['Your turn','The gold bar is the only place that talks to you. Houses are large and carry the name of their owner.',T(W(H('10',['6h','4d'],'You'),H('Q',['7s','5h','Qc'],'Harman','pk','','',1))+W(C('Kd'),C('5s'),C('3h')),my())],
+['While you drag','What glows is legal, the rest goes dark. The label says what will happen if you let go. Back on the hand cancels.',T(W(H('10',['6h','4d'],'You','dim'),H('Q',['7s','5h','Qc'],'Harman','pk dim','','',1))+W(C('Kd','ok'),C('5s','dim'),C('3h','dim')),shelf(`${pile(14)}<div class="t1">Let go to play<small>Drop it on your hand to keep it</small></div>`,'my'),hand(A,B,{gone:'Ks'}),{over:`<span class="lab" style="left:27%;top:236px">Pick up K♦</span>${C('Ks','fly','left:56px;top:275px;width:64px;height:92px;font-size:25px')}`})],
+['Two things are possible','2♦ on 2♥ can pick up, or go on to a house. The cards join and show their total. One tap plays it.',T(W(H('4',['2h','2d'],'2 + 2','bd','k'))+W(C('Kd','dim'),C('6h','ok')),shelf(`${ic('x')}${bt('Pick up 2♥','p')}${bt('House 10<br>with 6♥','p')}`),hand(A,B,{gone:'2d'}))],
+['Build in steps','Or drag the pair onto 6♥. The total is 10, only one move is left, so it is played. No tick.',T(W(H('10',['6h','2h','2d'],'You','ok'))+W(C('Kd')),shelf(`${pile(14)}<div class="t1">House 10<small>6 + 2 + 2. Keep your 10♣ to pick it up</small></div>`),hand(A,B,{gone:'2d'}))],
+['Not possible','The card slides back. The bar gives the reason and a move that works. It never covers a card.',T(W(C('6h'),C('Kd')),shelf(`${I('x','color:#C5303A;width:28px;height:28px')}<div class="t2"><b>5♣ + 6♥ = 11, but you have no J.</b><br>Try 4♠ on 6♥: house 10.</div>${ic('bulb')}`),hand(['Ks','Qs','10c','9d','8c','7s'],B))],
+['Hint','The lamp shows one good move and why. Tap it to play. It knows only what you can see.',T(W(H('9',['6d','3c'],'Imran','','t'))+W(C('Kd','ok'),C('4h')),shelf(`<div class="t2"><b>K♠ picks up K♦</b><br>K♠ is worth 13 points and stays with you.</div>${bt('Play it','p x')}`),hand(A,B,{up:'Ks'}))],
+['Somebody picks up','The cards travel to the player who took them. The bar says who and how many points.',T(W(C('6h'),C('3s'))+W(C('9h','ok'),C('9s','ok')),shelf(`${av('I',IM,1)}<div class="t1">Imran picks up 9♥<small>with 9♠, +9 points for them</small></div>`),hand(),{s:{i:{on:1}},over:`<svg class="arc" viewBox="0 0 330 400" preserveAspectRatio="none"><path d="M150 262C80 230 50 170 48 112" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 9" stroke-linecap="round"/></svg>`})],
+['Somebody else plays','The bar is quiet, and the player has a white ring and a gold name.',T(W(H('10',['6h','4d'],'You'))+W(C('Kd'),C('5s')),shelf(`${pile(14)}<div class="t1">Harman is playing<small>You are next after Imran</small></div>${ic('sort')}`),hand(),{s:{h:{on:1}}})]],
+'A whole game':[
+['Bid with one tap','Tap the number and the game goes on. Only numbers you hold can be tapped.',top(0,0,'New deal')+`<div class="tb">${seats({ii:'0 cards',hi:'Partner',mi:'Dealer'})}<div class="pl">${W(C('Kd','bk').replace(/K<em>.*<\/u>/,''),C('Kd','bk').replace(/K<em>.*<\/u>/,''),C('Kd','bk').replace(/K<em>.*<\/u>/,''),C('Kd','bk').replace(/K<em>.*<\/u>/,''))}</div></div><div class="shelf my" style="display:block"><div class="t1" style="margin:0 4px 8px">What do you bid?</div><div class="bid">${['9','10','J','Q','K'].map((x,i)=>bt(x,i==1||i==4?'p':'un')).join('')}</div></div><div class="hd" style="height:100px">${['Kd','10c','5s','2d'].map((c,i)=>C(c,'',`left:${40+i*64}px;top:6px`)).join('')}</div>`],
+['Seep!','A short moment, then the game goes on by itself.',T('',shelf(`${pile(20)}<div class="t1">Table is clear<small>Imran is next</small></div>`),hand(),{top:top(73,41),over:`<div class="wow">Seep!<small>Harman wins 50 points for you</small></div>`,s:{h:{say:'Well played!'}}})],
+['Between two deals','A baazi goes on by itself after a few seconds. The button only makes it faster.',T('',shelf(''),hand(A,B))+`<div class="ov mid"><div class="sh"><div class="mu ce">Deal 1</div><div class="big2 ce">You lead by 26</div><div class="tw"><span></span><span><span class="d"></span> Us</span><span><span class="d t"></span> Them</span><span>Cards</span><span>63</span><span>37</span><span>Seeps</span><span>+100 (2)</span><span>+100 (2)</span><b>Total</b><span class="big2">163</span><span class="big2">137</span></div><div class="mu ce">26 of 100 to win the baazi</div>${bt('Next deal · 5','p')}</div></div>`],
+['Result, offline','No coins here. One tap starts the next game with the same players.',`<div class="g"></div><div class="ce">${I('cup','width:78px;height:78px;color:#E0AE38')}<div class="big2" style="font-size:34px">Your team won!</div><div class="mu">Offline game</div></div><div class="pan tw"><span></span><span><span class="d"></span> Us</span><span><span class="d t"></span> Them</span><span>Cards</span><span>68</span><span>32</span><span>Seeps</span><span>+50 (1)</span><span>0</span><b>Total</b><span class="big2">118</span><span class="big2">32</span></div><div class="g"></div>${bt('Play again','p big')}<div class="r">${bt('Home')}${bt('Change game')}</div>`],
+['Result, online','What it cost, what came back and what you have now. Play again finds the next table at once.',`<div class="g"></div><div class="ce">${I('cup','width:70px;height:70px;color:#E0AE38')}<div class="big2" style="font-size:34px">Your team won!</div><div class="big2">118 : 32</div></div><div class="pan"><div class="row"><span>Entry</span><span>−500</span></div><div class="row"><span>Prize</span><span>+1,000</span></div><div class="row"><span>You have now</span><span><span class="coin">11,000</span></span></div></div><div class="pan r">${I('ok')}<div class="g">Fair cards: the deck was fixed before the first bid</div></div><div class="g"></div>${bt('Play again · 500','p big')}<div class="r">${bt('Home')}${bt('Points')}</div>`],
+['Pass the phone','For people who share one phone. Cards stay hidden until the next player taps.',`<div class="g"></div><div class="ce"><div style="zoom:2">${av('B',HA,0)}</div><div class="big2" style="margin:14px 0 6px">Give the phone to Bela</div><div class="mu">Everybody else looks away</div></div><div class="g"></div>${bt('I am Bela','p big')}`]],
+'Starting, online and offline':[
+['Home, offline','Play starts at once, with the choices from last time. Works without internet.',`${profile('7 won of 12')}${fan}${tabs(I('globe')+'Online',I('bot')+'Offline',1)}${bt('Play','p big','play')}<div class="pan r">${I('bot')}<div class="g"><b>4 players · One deal</b><div class="mu">Medium bots</div></div><b>Change</b></div><div class="pan r">${I('phone')}<div class="g"><b>Pass and play</b><div class="mu">Friends on this phone</div></div></div><div class="r">${bt('Learn')}${bt('Rules')}${bt('Score')}</div>`],
+['Home, online','A separate world: own games, own score, own coins. The daily coins come by themselves.',`${profile('12 won of 20','11,000')}${fan}${tabs(I('globe')+'Online',I('bot')+'Offline')}${bt('Play','p big','play')}<div class="pan r">${I('people')}<div class="g"><b>4 players · One deal</b><div class="mu">Entry 500 · Win 1,000</div></div><b>Change</b></div><div class="r">${bt('With friends','','people')}${bt('Enter code')}</div><div class="pan r">${I('ok')}<div class="g"><b>+300 coins for today</b><div class="mu">Day 3 of 7. Tomorrow 400</div></div></div><div class="mu ce">Play coins only. They cannot be bought or cashed out.</div>`],
+['A game is waiting','Continue is the main button until that game is over.',`${profile('7 won of 12')}${fan}${tabs(I('globe')+'Online',I('bot')+'Offline',1)}${bt('Continue','p big','play')}<div class="pan r">${I('bot')}<div class="g"><b>Baazi, deal 3</b><div class="mu">You lead by 24</div></div></div>${bt('New game','x')}<div class="r">${bt('Learn')}${bt('Rules')}${bt('Score')}</div>`],
+['Change the game','All choices on one sheet. They are remembered.',`${profile('7 won of 12')}<div class="g"></div><div class="ov"><div class="sh"><div class="r"><b class="big2 g" style="font-size:22px">Your game</b>${ic('x')}</div>${['Players|2|4*','Match|One deal*|Baazi','Houses|Any number*|Two at most','Bots|Easy|Medium*|Hard'].map(l=>{const [n,...o]=l.split('|');return `<div><div class="mu">${n}</div><div class="tabs">${o.map(x=>`<span class="${x.includes('*')?'on':''}">${x.replace('*','')}</span>`).join('')}</div></div>`}).join('')}${bt('Play','p big','play')}</div></div>`],
+['First start','Pick a language and play. The first game teaches as it goes.',`<div class="g"></div>${fan}<div class="ce"><div class="big2" style="font-size:40px">Seep</div><div class="mu">Bid. Build. Sweep.</div></div><div class="r">${bt('English','p')}${bt('Hinglish')}</div><div class="r">${bt('हिन्दी')}${bt('ਪੰਜਾਬੀ')}</div><div class="g"></div>${bt('Teach me while I play','p big')}${bt('I know Seep','x')}`],
+['Learn on the real table','One step at a time, in the same gold bar. Can be left at any time and opened again from Learn.',T(W(C('10s'),C('9c'))+W(C('6h'),C('3c','ok')),`<div class="shelf my"><div class="t2"><b style="font-size:17px">Drag 8♥ onto 3♣</b><br>8 + 3 = 11. Keep your J to pick it up.</div><div class="mu" style="color:inherit">2 of 9</div>${ic('x')}</div>`,`<div class="hd" style="height:100px">${['Kd','Js','8h','4c'].map((c,i)=>C(c,c=='8h'?'up':'',`left:${40+i*64}px;top:${c=='8h'?2:10}px`)).join('')}</div>`,{top:top(0,0,'Lesson')})]],
+'With other people':[
+['Finding players','Nothing to do. Bots take the free seats if nobody comes, and are always marked.',head('Finding players')+`<div class="tb"><div class="st">${seat('?','#58677A',1,'Free','Searching')}${seat('H',HA,0,'Harman','Partner')}${seat('?','#58677A',1,'Free','Searching')}</div><div class="pl ce"><div><div class="big2">0:08</div>then bots join and it starts</div></div></div><div class="pan ce"><b>4 players · One deal</b><div class="mu">Entry 500 each · Winners get 1,000 each</div></div>${bt('Cancel','x')}`],
+['Room with friends','Share, then Start. Free seats become bots by themselves. Friends who join are ready.',head('Room',`<span class="coin">11,000</span>`)+`<div class="pan ce"><div class="mu">Room code</div><div class="big2" style="letter-spacing:3px;font-size:32px;margin-bottom:8px">K7M-4QX</div><div class="r">${bt('Copy','','copy')}${bt('Share','p','share')}</div></div><div class="pan"><div class="mu"><span class="d"></span> Your team</div><div class="seat">${av('P',ME,0)}<div><b>You</b><div class="mu">Host</div></div></div><div class="seat">${av('H',HA,0)}<div class="g"><b>Harman</b><div class="mu">Ready</div></div>${I('ok')}</div><div class="mu"><span class="d t"></span> Opponents</div>${[1,2].map(()=>`<div class="seat">${av(I('bot'),'#58677A',1)}<div class="g"><b>Free seat</b><div class="mu">A bot plays if nobody joins</div></div></div>`).join('')}</div><div class="g"></div><div class="mu ce">Entry 500 each · Winners get 1,000 each</div>${bt('Start with 2 bots','p big')}`],
+['Enter a code','Joins by itself after the last letter. A shared link needs no code at all.',profile('12 won of 20','11,000')+`<div class="g"></div><div class="ov" style="justify-content:flex-start;padding-top:70px"><div class="sh" style="border-radius:24px;margin:0 10px"><div class="r"><b class="big2 g" style="font-size:22px">Room code</b>${ic('x')}</div><div class="r">${['K','7','M','4','','',].map((x,i)=>`<div class="pan ce" style="flex:1;padding:9px 0;height:58px;font-size:26px;font-weight:700;${i==4?'border:3px solid var(--rim)':''}">${x}</div>`).join('')}</div>${bt('Paste','','copy')}</div></div>`],
+['Say something','The tray takes the place of the bar. Table and hand stay free, and you can play on. One tap sends and closes it.',T(W(H('10',['6h','4d'],'You'))+W(C('Kd'),C('5s')),`<div class="pan" style="display:grid;gap:6px;padding:8px"><div class="em" style="grid-template-columns:repeat(5,1fr)"><div>${face('M7 14c3 4 7 4 10 0')}</div><div>${face('M7 13h10c-1 6-9 6-10 0','M7 10l2-2 2 2M13 10l2-2 2 2')}</div><div>${face('M10 16a2 2 0 1 0 4 0 2 2 0 0 0-4 0')}</div><div>${face('M8 17c2-3 6-3 8 0')}</div><div style="background:none;border:0">${I('x')}</div></div><div class="pick">${bt('Hello')}${bt('Well played')}${bt('Nice seep!')}</div></div>`,hand(),{s:{i:{say:'Good luck'}}})],
+['A player','Tap a picture. Each button says what it does, and does it at once.',T(W(C('Kd'),C('5s')),my())+`<div class="ov"><div class="sh"><div class="r">${av('I',IM,1)}<div class="g"><b style="font-size:19px">Imran</b><div class="mu">48% won · leaves 2% of games</div></div>${ic('x')}</div>${bt('Hide messages from Imran','','mute')}${bt('Block: never play together again','','x')}${bt('Report','','flag')}</div></div>`],
+['Connection lost','Your seat is safe, and the bar says so. A bot plays for you until you are back.',T(W(H('10',['6h','4d'],'You'))+W(C('Kd'),C('5s')),shelf(`${I('wifi','width:30px;height:30px;color:#C5303A')}<div class="t1" style="font-size:17px">Connecting again<small>Your seat and coins are safe. A bot plays for you.</small></div>`))],
+['Somebody left','The picture fades and says that a bot is playing.',T(W(H('10',['6h','4d'],'You'))+W(C('Kd'),C('5s')),my(),hand(),{s:{m:{off:1},mi:'Bot plays'}})]],
+'Everything else':[
+['Menu','The game stands still offline and goes on online. Leaving is last and asks once.',T(W(C('Kd'),C('5s')),my())+`<div class="ov"><div class="sh">${bt('Continue','p big','play')}<div class="r">${bt('Rules')}${bt('Sound off','','mute')}</div><div class="r">${bt('Settings','','gear')}${bt('New game')}</div>${bt('Save and go home','x')}${bt('Give up','bad','flag')}</div></div>`],
+['Settings','New: the look, large text, and a question before every move for those who want it. The page scrolls.',head('Settings')+`<div class="pan"><div class="mu">Language</div><div class="tabs" style="font-size:13px"><span class="on">English</span><span>Hinglish</span><span>हिन्दी</span><span>ਪੰਜਾਬੀ</span></div><div class="mu" style="margin-top:10px">Look</div><div class="tabs"><span class="on">Light</span><span>Dark</span></div></div><div class="pan">${['Large text|','Ask before every move|','Hints|on','Fast game|','Sound|on','Vibration|on','Four-colour cards|','Less motion|'].map(l=>{const [n,o]=l.split('|');return `<div class="row" style="min-height:41px"><span>${n}</span><span class="sw ${o}"></span></div>`}).join('')}</div><div class="pan"><div class="row"><span>Table and card backs</span><span>5 tables, 3 backs</span></div></div>`],
+['Score','Offline and online are never mixed.',head('Score')+tabs('Offline','Online',1)+`<div class="pan ce"><div class="big2" style="font-size:44px">60%</div>12 of 20 games won</div><div class="pan">${['Best run|4 wins','Seeps|31','Games left early|0','Most coins|14,200'].map(l=>`<div class="row"><span>${l.split('|')[0]}</span><span>${l.split('|')[1]}</span></div>`).join('')}</div><div class="pan"><div class="row"><span>Won</span><span>+1,000 · today</span></div><div class="row"><span>Entry</span><span>−500 · today</span></div><div class="row"><span>Daily coins</span><span>+300 · today</span></div></div>`],
+['Two players','The same table with one opponent. More room, same places.',top(23,41).replace('Us','You').replace('Them','Imran')+`<div class="tb"><div class="st" style="justify-content:center">${seat('I',IM,1,'Imran','Dealer · 7').replace('class="s ','class="s m ')}</div><div class="pl">${W(H('10',['6h','4d'],'You'),H('J',['7s','4h'],'Imran','','t'))+W(C('Kd'),C('5s'),C('3h'),C('Ac'))}</div></div>`+my()+hand()],
+['A full table','The most a table usually holds. Cards shrink together a little and never overlap.',T(`<div style="zoom:.82;display:grid;gap:10px">${W(H('9',['6d','3c'],'Imran','','t'),H('10',['6h','4d'],'You'))+W(H('Q',['7s','5h','Qc'],'Harman','pk','','',1),H('K',['9h','4c'],'Manjit','','t'))+W(C('Kd'),C('5s'),C('3h'),C('Ac'),C('8d'))}</div>`,my())],
+['Large text','For players who read better with bigger letters. Everything still fits.',T(W(H('10',['6h','4d'],'You'))+W(C('Kd'),C('5s')),`<div class="shelf my">${pile(14)}<div class="t1" style="font-size:25px">Your turn<small style="font-size:16px">Drag a card to the table</small></div>${ic('bulb')}</div>`,hand(),{top:`<div class="r">${ic('menu')}<div class="sc"><span><span class="d"></span> <strong style="font-size:27px">23</strong></span><small style="font-size:16px">Bid K</small><span><strong style="font-size:27px">41</strong> <span class="d t"></span></span></div>${ic('chat')}</div>`})]]};
+document.getElementById('m').innerHTML=Object.entries(F).map(([h,l])=>`<h2>${h}</h2><div class="set">${l.map(f=>`<figure><figcaption><b>${f[0]}</b>${f[1]}</figcaption><div><div class="ph l">${f[2]}</div><div class="ph n">${f[2]}</div></div></figure>`).join('')}</div>`).join('');
+const views={both:'both',light:'lightonly',dark:'darkonly'};
+const setView=v=>{document.body.className=views[v];for(const k in views)document.getElementById('v-'+k).setAttribute('aria-pressed',k===v);document.getElementById('try').className='ph '+(v==='dark'?'n':'l')};
+for(const k in views)document.getElementById('v-'+k).onclick=()=>setView(k);
+setView(views[location.hash.slice(1)]?location.hash.slice(1):'both');
+
+/* The playable table: throw, pick up, and houses from loose cards. */
+const box=document.getElementById('try');let g,d,msg,mine;
+const start=()=>{g={hand:['Ks','Js','10c','9d','8c','4s','2d'],loose:['Kd','6h','2h'],houses:{},us:23,pile:14};d=null;msg=null;draw()};
+const sum=a=>a.reduce((s,c)=>s+val(c),0);
+const groups=(l,t)=>{const o=[];const f=(i,left,u)=>{if(!left){if(u.length)o.push(u);return}for(let k=i;k<l.length;k++)if(val(l[k])<=left)f(k+1,left-val(l[k]),[...u,l[k]])};if(t>0)f(0,t,[]);return o};
+const full=(l,t)=>{const gs=groups(l,t),o=new Map();const f=u=>{let end=true;for(const x of gs)if(!x.some(c=>u.includes(c))){end=false;f([...u,...x])}if(end)o.set([...u].sort().join(),u)};f([]);return [...o.values()]};
+const legal=(c,ignore)=>{const v=val(c),o=[],ps=full(g.loose,v);if(!g.houses[v]&&ps[0].length===0)o.push({k:'throw',c,l:[]});else ps.forEach(l=>o.push({k:'pick',c,l,v}));
+ for(let t=Math.max(9,v);t<=13;t++){if(!ignore&&!g.hand.some(x=>x!==c&&val(x)===t))continue;for(const s of t===v?[[]]:groups(g.loose,t-v))for(const r of full(g.loose.filter(x=>!s.includes(x)),t)){const l=[...s,...r];if((l.length||g.houses[t])&&!o.some(m=>m.k==='house'&&m.v===t&&[...m.l].sort().join()===[...l].sort().join()))o.push({k:'house',c,l,v:t})}}
+ return o.sort((a,b)=>a.l.length-b.l.length)};
+const uses=(m,p)=>p[0]==='#'?m.v===+p.slice(1):m.l.includes(p);
+const opts=(c,ps)=>legal(c).filter(m=>ps.every(p=>uses(m,p)));
+const say=m=>m.k==='throw'?'Throw '+nm(m.c):m.k==='pick'?'Pick up '+(m.l.map(nm).join(' ')||'house '+R(m.v)):'House '+R(m.v);
+const why=(c,ps)=>{const m=legal(c,true).filter(m=>ps.every(p=>uses(m,p)))[0],names=[c,...ps.filter(p=>p[0]!=='#')],t=sum(names);
+ const best=legal(c).filter(m=>m.k!=='throw')[0]||g.hand.flatMap(x=>legal(x)).filter(m=>m.k!=='throw')[0]||legal(c)[0],tip=best?`<br>Try ${say(best).replace('Pick up',nm(best.c)+' picks up').replace(/^House (.*)/,nm(best.c)+' on '+(best.l.map(nm).join(' and ')||'the house')+': house $1')}.`:'';
+ return `<b>${m&&m.k==='house'?names.map(nm).join(' + ')+' = '+t+', but you have no '+(names[0]===c&&val(c)===m.v?'other ':'')+R(m.v)+' for it.':names.map(nm).join(' + ')+' = '+t+(t>13?'. The highest house is K (13).':'. That makes no move.')}</b>${tip}`};
+const play=m=>{g.hand=g.hand.filter(x=>x!==m.c);g.loose=g.loose.filter(x=>!m.l.includes(x));if(m.k==='throw')g.loose.push(m.c);
+ if(m.k==='pick'){const took=[m.c,...m.l,...(g.houses[m.v]||[])];g.pile+=took.length;took.forEach(c=>{if(c.endsWith('s'))g.us+=val(c);else if(c==='10d')g.us+=6;else if(val(c)===1)g.us+=1});delete g.houses[m.v]}
+ if(m.k==='house')g.houses[m.v]=[...(g.houses[m.v]||[]),...m.l,m.c];
+ msg=[(m.k==='pick'?nm(m.c)+' picks up '+(m.l.map(nm).join(' ')||'the house'):m.k==='throw'?nm(m.c)+' thrown':'House '+R(m.v)+' is yours')];d=null;draw()};
+const tryMove=(c,ps)=>{const o=opts(c,ps);if(!o.length){msg=['no',why(c,ps)];d=null;draw();return}
+ if(!ps.length){const t=o.find(m=>m.k==='throw');if(t||o.length===1)return play(t||o[0])}else if(o.length===1)return play(o[0]);
+ d={c,ps};msg=null;draw()};
+const draw=()=>{const sel=d&&d.c,ps=d?d.ps:[],o=d?opts(d.c,ps):[],join=d&&ps.length,out=join?ps.filter(p=>p[0]!=='#'):[];
+ const glow=p=>d?(o.some(m=>uses(m,p))?'ok':'dim'):'';
+ let sh;if(d)sh=`<div class="shelf"><button class="ic" data-x aria-label="Cancel">${I('x')}</button>${o.slice(0,3).map((m,i)=>`<button class="bt p" data-m="${i}">${say(m)}${m.k==='house'&&join&&m.l.length>out.length?'<br>with '+m.l.filter(x=>!out.includes(x)).map(nm).join(' '):''}</button>`).join('')}</div>`;
+ else if(msg&&msg[0]==='no')sh=`<div class="shelf">${I('x','color:#C5303A;width:28px;height:28px')}<div class="t2">${msg[1]}</div></div>`;
+ else if(!g.hand.length)sh=`<div class="shelf my"><div class="t1">All cards played</div></div>`;
+ else sh=`<div class="shelf my">${pile(g.pile)}<div class="t1">${msg?msg[0]:'Your turn'}<small>${msg?'The others are skipped here. Your turn again':'Drag a card to the table'}</small></div><button class="ic" data-again aria-label="Start again">${I('sort','transform:rotate(90deg)')}</button></div>`;
+ box.innerHTML=top(g.us,41)+`<div class="tb" data-felt>${seats()}<div class="pl">${(join||Object.keys(g.houses).length)?W(join?H(R(sum([sel,...out])>13?val(sel):sum([sel,...out])),[...out,...ps.filter(p=>p[0]==='#').flatMap(p=>g.houses[p.slice(1)]),sel],[...out,sel].map(c=>R(val(c))).join(' + '),'bd','k','data-stack'):'',...Object.entries(g.houses).filter(([v])=>!ps.includes('#'+v)).map(([v,c])=>H(R(+v),c,'You',glow('#'+v),'',`data-t="#${v}"`))):''}${W(...g.loose.filter(c=>!out.includes(c)).map(c=>C(c,glow(c),'',`data-t="${c}"`)))}</div></div>${sh}<div class="hd">${g.hand.map((c,i)=>c===sel&&join?'':C(c,c===sel?'up':'',`left:${1+i%6*53}px;top:${(i>5?62:0)+(c===sel?-8:4)}px`,`data-h="${c}"`)).join('')}</div>`};
+let drag=null;const at=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&box.contains(e)?e:null};
+const clean=()=>{box.querySelectorAll('.fly,.lab').forEach(e=>e.remove())};
+box.onpointerdown=e=>{const h=e.target.closest('[data-h]'),s=e.target.closest('[data-stack]');if(!h&&!s)return;drag={c:h?h.dataset.h:d.c,ps:s?d.ps:[],el:h||s,x:e.clientX,y:e.clientY,on:false}};
+const target=(x,y)=>{const e=at(x,y);if(!e)return null;const t=e.closest('[data-t]');return t?t.dataset.t:e.closest('[data-felt]')?'felt':null};
+addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;if(!drag.ps.length){d=null;msg=null;draw()}
+  drag.fly=document.createElement('div');drag.fly.innerHTML=drag.ps.length?H(R(sum([drag.c,...drag.ps.filter(p=>p[0]!=='#')])),[...drag.ps.filter(p=>p[0]!=='#'),drag.c],'','bd'):C(drag.c);drag.fly=drag.fly.firstChild;drag.fly.classList.add('fly');drag.fly.style.pointerEvents='none';drag.lab=document.createElement('span');drag.lab.className='lab';drag.lab.style.pointerEvents='none';
+  const src=box.querySelector(drag.ps.length?'[data-stack]':`[data-h="${drag.c}"]`);if(src)src.style.opacity=.25;box.append(drag.fly,drag.lab);
+  box.querySelectorAll('[data-t]').forEach(t=>{const ok=opts(drag.c,[...drag.ps,t.dataset.t]).length;t.classList.toggle('ok',!!ok);t.classList.toggle('dim',!ok)})}
+ const b=box.getBoundingClientRect(),y=e.clientY-46;drag.fly.style.left=e.clientX-b.left-7-drag.fly.offsetWidth/2+'px';drag.fly.style.top=y-b.top-7-drag.fly.offsetHeight/2+'px';
+ const t=drag.t=target(e.clientX,y);let text='';if(t){const ps=t==='felt'?drag.ps:[...drag.ps,t],o=opts(drag.c,ps),th=t==='felt'&&o.find(m=>m.k==='throw');text=!o.length?'Not possible':th?say(th):o.length===1?say(o[0]):sum([drag.c,...ps.filter(p=>p[0]!=='#')])<=13&&ps.length?ps.concat(drag.c).filter(p=>p[0]!=='#').map(c=>R(val(c))).join(' + ')+' = '+sum([drag.c,...ps.filter(p=>p[0]!=='#')]):'Choose next';drag.lab.classList.toggle('bad',!o.length)}
+ drag.lab.style.display=text?'':'none';drag.lab.textContent=text;drag.lab.style.left=Math.max(80,Math.min(b.width-95,e.clientX-b.left-7))+'px';drag.lab.style.top=y-b.top-7-drag.fly.offsetHeight/2-40+'px'});
+const end=()=>{if(!drag)return;const x=drag;drag=null;clean();if(x.on){box.dataset.moved=1;setTimeout(()=>delete box.dataset.moved,0);if(!x.t){if(!x.ps.length)d=null;draw()}else if(x.t==='felt'&&x.ps.length)draw();else tryMove(x.c,x.t==='felt'?[]:[...x.ps,x.t])}};
+addEventListener('pointerup',end);addEventListener('pointercancel',()=>{drag=null;clean();draw()});
+box.onclick=e=>{if(box.dataset.moved)return;const q=s=>e.target.closest(s);let t;
+ if(q('[data-again]'))start();else if(q('[data-x]')){d=null;draw()}else if(t=q('[data-m]'))play(opts(d.c,d.ps)[+t.dataset.m]);
+ else if(t=q('[data-h]')){const c=t.dataset.h;if(d&&d.c===c&&!d.ps.length){const o=opts(c,[]);if(o.length===1)play(o[0]);else{d=null;draw()}}else if(legal(c).length){d={c,ps:[]};msg=null;draw()}}
+ else if((t=q('[data-t]'))&&d)tryMove(d.c,[...d.ps,t.dataset.t]);else if(q('[data-felt]')&&d&&!d.ps.length)tryMove(d.c,[])};
+start();
+}</script></body></html>

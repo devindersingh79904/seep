@@ -11,7 +11,7 @@ The code follows this file. Reasons and sources: [research.md](research.md). If 
 | Houses | **Multiple House**: no limit. **Fix House 2**: at most two houses on the table |
 | Under 9 | Baazi only, default on: a side scoring fewer than 9 in a deal loses the baazi at once. *Owner still to confirm* |
 
-Any other player count is an error. Play is anticlockwise: the next seat is always `seat + 1`, which sits to the right.
+Any other player count is an error. Play is clockwise (owner's decision, SEEP-54): the next seat is always `seat + 1`, which sits to the left.
 
 ## 2. Cards
 
@@ -39,7 +39,7 @@ Any other player count is an error. Play is anticlockwise: the next seat is alwa
 
 ## 4. Deal and bid
 
-1. The dealer gives 4 cards to the player on their right, the **bidder**, and puts 4 cards face down on the table.
+1. The dealer gives 4 cards to the player on their left, the **bidder**, and puts 4 cards face down on the table.
 2. If the bidder has no card worth 9 or more, the 4 cards are shown and the **same dealer** shuffles and deals again.
 3. Otherwise the bidder must bid 9 to 13 and must hold a card of that value. Passing is not possible.
 4. The 4 table cards are turned up and the bidder plays the **first turn, before the rest is dealt**.
@@ -129,7 +129,7 @@ Deal score = card points + seep bonuses. Card points of both sides always add up
 | 10♦ | 6 | 0 |
 | **Total 100** | **68** | **32** |
 
-**Next dealer.** If the dealer's side is behind or level, the same dealer deals again. If it is ahead, the deal passes to the right. After a baazi it goes to the partner of whoever would have dealt (two players: that player). The lead then starts again at 0. In Normal, "ahead" means the winner of the deal just played.
+**Next dealer.** If the dealer's side is behind or level, the same dealer deals again. If it is ahead, the deal passes to the left. After a baazi it goes to the partner of whoever would have dealt (two players: that player). The lead then starts again at 0. In Normal, "ahead" means the winner of the deal just played.
 
 **Conceding** loses the match for the conceding side.
 

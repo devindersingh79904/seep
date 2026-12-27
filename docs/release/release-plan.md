@@ -4,7 +4,7 @@
 Everything marked here needs the owner's accounts, money or signature.
 
 1. **Decide:** package ID (`com.devinderpanesar.seep`, cannot change after the first upload), the under-9 rule, audience 18+.
-2. **Repository:** done, `devindersingh79904/seep` (private). Give EasyPanel read access to it.
+2. **Repository:** done, `devindersingh79904/seep` (public on 27 Dec 2026: everybody can read the code).
 3. **Server:** domain, EasyPanel service, volume and settings as in [online.md](../online.md) section 4.
 4. **Facebook and Google login (optional):** ID and secret of each in EasyPanel only ([online.md](../online.md) section 5).
    **Terms and privacy policy:** let a lawyer read [terms.md](../terms.md) and [privacy-policy.md](../privacy-policy.md). They are drafts by the developer, not legal advice.

@@ -1,24 +1,23 @@
 # Seep Design System
 
-Our own design. It replaces the Stitch screens, which the owner did not like. Values live in `App.uss` and `Art.cs`; everything is drawn in code, so there are no pictures to licence or scale.
+Values live in `App.uss` and `Art.cs`; everything is drawn in code, so there are no pictures to licence or scale. The screens were designed as `Revamp3` in the Stitch project (SEEP-54), copies in `artifacts/SEEP-54/stitch/`.
 
-**Idea:** a real card table at night. A dark navy room, a lit felt table with a golden rim, white cards that stand out, gold for everything that is yours or can be pressed.
+**Idea:** a real card table: pick up a card, put it down, done. A quiet teal room, one lit table, white cards, and gold only for what is yours or can be pressed now. One main action per page.
 
 ## Colours
-| Name | Hex | Use |
-|:--|:--|:--|
-| Page | `#102E4E` to `#061324` | Background, top to bottom |
-| Felt | `#127A7C` to `#09404C` | Table, centre to edge, with a faint diamond pattern |
-| Rim | `#B9861B` | 4dp edge of the table |
-| Dialog | `#163457` | Dialogs, sheets, the bid and move panels |
-| Text | `#FFFDF8` | Main text |
-| Muted | `#C9D6E4` | Secondary text |
-| Gold | `#F5C443` | Main buttons, selection, **your team** |
-| Lavender | `#CDBBFF` | **The other team** |
-| Danger | `#8E2433` | Conceding, leaving, deleting |
-| Ink | `#1D1403` | Text on gold and white |
+| Name | Dark (default) | Light | Use |
+|:--|:--|:--|:--|
+| Page | `#06262D` | `#F7FAF8` | Background |
+| Panel | `#0A3540` | `#FFFFFF` | Dialogs, sheets, rows, player plates, turn bar |
+| Inset | `#06262D` | `#EDF2EF` | Fields and tracks inside a panel |
+| Line | `#1D6470` | `#C0C8C3` | 1dp edges |
+| Text / soft text | `#FFFDF8` / `#B9D3D8` | `#181C1B` / `#4B5652` | Main and secondary text |
+| Gold | `#F5C443` | `#FFC563` | Main buttons, your turn, **your team** (as text in the light look `#7A4F00`) |
+| Lavender | `#CDBBFF` | `#5B3FB0` as text | **The other team** |
+| Mint | `#5EE0B4` | the same | Where a card can go, hints |
+| Bad | `#FFB4A8` | `#A3222F` | Not allowed, leaving, deleting |
 
-Themes: Peacock (above), Green, Midnight, Maroon and Royal change the page, felt and dialogs only. Card backs: maroon (above), navy `#1D2F6F` and emerald `#0F5B45`. Both are chosen in Settings by tapping their colour.
+Themes of the dark look: Peacock (above), Green, Midnight, Maroon and Royal. The light look has a green felt with a golden rim. Card backs: maroon (above), navy `#1D2F6F` and emerald `#0F5B45`. Both are chosen in Settings by tapping their colour.
 
 Cards: white `#FFFEFA`; ♠ ♣ `#111827`, ♥ ♦ `#B91C1C`. Four-colour cards: ♦ `#1D4ED8`, ♣ `#166534`. J, Q and K have a gold bar. Back: maroon `#7A1B36` with gold diamonds.
 
@@ -34,23 +33,21 @@ A pakka house has a gold border **and** a lock. A card that cannot be played is 
 Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto Sans Gurmukhi for Punjabi, and four suit symbols from Noto Sans Symbols 2. Sizes (dp): title 38, dialog title 24, heading 19, button 16 to 19, body 15, caption 13, tags on the table 11 to 12.
 
 ## Components
-- **Button:** at least 48x48dp, radius 16 to 20. The main button of a page is gold with a darker lower edge, one per page.
+- **Button:** at least 48x48dp, fully round ends. The main button of a page is gold, one per page.
 - **Choice pills:** one dark track, the selected part gold.
 - **Portrait:** initial on a colour, ring in the team colour. On a player's turn the ring turns white, and online it runs out with the time and turns red at the end.
 - **Score strip:** both teams' points and seeps, always visible. The middle shows the baazi lead.
 - **House:** value, lock when pakka, owner chips, the cards.
 - **Sheet:** slides over the bottom. Back or a tap beside it closes it.
-- **Mode button (home):** 66dp high, a picture in a circle, a name and one line. Gold for online, teal for solo, violet for pass and play. One page, one main thing: nothing else on the home page is coloured.
-- **Tick and cross:** a card that has several moves waits with a cross on the left, the move in words, and a gold tick on the right.
-- **Drag:** the card is drawn above the finger. Green edge: can be used. Gold edge: will be used.
+- **Turn bar:** the one place for words during a game. Your picture, whose turn it is, who is next, hint, sort, pile. The reason of a refused move, a hint, a tip and the choices all appear in this same place, so nothing on the table is ever covered.
+- **Drag:** the card is drawn above the finger with the result in words. Gold edge: belongs to the move. Mint edge: the card is over it now.
 - **Pile:** two card backs beside the own picture. Cards that are picked up fly there, and a card dropped on it picks up.
-- **Toast:** one white line on the table that says in plain words why a move is not allowed.
 
 ## Layout
-At least 360x640dp, smaller screens are scaled down and tablets up, inside the safe area, portrait. Players sit around the table: the partner (or the only opponent) at the top, the opponents on the left and right rim. Between them is one free area for houses and cards; everything in it shrinks together until it fits, so cards never cover a player or each other. A test checks this at every turn on five screen sizes.
+At least 360x640dp upright or 640x360dp sideways, smaller screens are scaled down and tablets up, inside the safe area. "Large text" and the phone's own text size enlarge everything. The parts of the game page are stacked and never overlap. The players stand along the upper edge of the table in the order of play, clockwise; everything on the felt shrinks together until it fits. A test checks this in both looks, both directions and four languages.
 
 ## Motion
-Cards slide for 0.26 s. "Less motion" shows the end position at once and leaves out the confetti.
+Cards slide for 0.26 s. "Less motion" shows the end position at once and leaves out the confetti, the moving cards on the home page and the face animations.
 
 ## Assets and licences
 | Asset | Source | Licence |

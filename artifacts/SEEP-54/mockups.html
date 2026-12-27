@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Seep redesign mockups</title>
+<meta name="claude:search" content="Phone mockups for the redesign of the Seep card game: table, building a house step by step, a refused move, hints, home, room and result. Switch between a light parlour look and a dark night look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.4 Poppins,sans-serif;background:#1E463A;color:#F3F6F4;overflow-x:clip}
+body>header,main{max-width:1680px;margin:auto;padding:28px 20px 8px}
+h1{font-size:36px;line-height:1.1;margin:0 0 8px}
+header p{margin:0 0 16px;max-width:66ch;font-size:16px}
+.look{display:inline-flex;background:#0f2b22;border-radius:14px;padding:4px}
+.look button{min-height:44px;padding:0 18px;border:0;border-radius:11px;background:none;color:inherit;font:600 15px Poppins;cursor:pointer}
+.look [aria-pressed=true]{background:#FFC563;color:#432C00}
+.look button:focus-visible{outline:3px solid #fff}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:36px 24px;padding-bottom:60px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center}
+figcaption{order:-1;width:360px;max-width:100%;margin-bottom:10px;min-height:88px}
+figcaption b{display:block;font-size:18px}
+.ph{--pg:#F7FAF8;--pg2:#EBEFED;--tx:#181C1B;--mu:#404945;--pn:#fff;--ln:#C0C8C3;--pr:#134235;--pt:#fff;--felt:#1E463A;--fb:#2D5A4C;--rim:#2D5A4C;--ow:#FFC563;--th:#CDBBFF;--ok:#7BE0B4;--hs:rgba(255,255,255,.10);
+width:360px;height:760px;max-width:100%;border-radius:34px;border:7px solid #0b1512;background:var(--pg);color:var(--tx);overflow:hidden;display:flex;flex-direction:column;padding:26px 10px 14px;gap:8px;position:relative;font-size:14px}
+.dark .ph{--pg:linear-gradient(#102E4E,#061324);--pg2:rgba(0,0,0,.3);--tx:#FFFDF8;--mu:#C9D6E4;--pn:rgba(255,255,255,.09);--ln:rgba(255,253,248,.2);--pr:#F5C443;--pt:#1D1403;--felt:radial-gradient(#127A7C,#09404C);--fb:#B9861B;--rim:#B9861B;--ow:#F5C443;--hs:rgba(4,18,30,.7)}
+.r{display:flex;align-items:center;gap:8px}.g{flex:1}
+.ic{width:46px;height:46px;border-radius:23px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;flex:none}
+.ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sc{flex:1;height:46px;border-radius:23px;background:var(--pn);border:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:600;font-size:13px;white-space:nowrap}
+.sc strong{font-size:19px}.sc small{color:var(--mu);font-size:12px}
+.d{display:inline-block;width:11px;height:11px;border-radius:6px;background:var(--ow);border:1px solid #0005}.d.t{border-radius:1px;transform:rotate(45deg) scale(.85);background:var(--th)}
+.tb{flex:1;border-radius:24px;border:3px solid var(--rim);background:var(--felt);color:#F3F6F4;position:relative;display:flex;flex-direction:column;padding:8px}
+.st{display:flex;justify-content:space-between;align-items:flex-start}
+.s{width:92px;text-align:center;font-size:12px;font-weight:600;line-height:1.25}.s:not(.m){margin-top:20px}
+.s i{font-style:normal;font-weight:400;display:block;font-size:12px}
+.av{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;margin:0 auto 2px;font-weight:700;font-size:15px;color:#fff;border:3px solid var(--ow);position:relative}
+.av.t{border-color:var(--th)}.av.on{box-shadow:0 0 0 4px #fff}
+.av .d{position:absolute;right:-5px;bottom:-3px}
+.pl{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.w{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.c{width:52px;height:74px;border-radius:8px;background:#FFFEFA;border:1px solid #11182766;color:#181C1B;position:relative;font:700 19px/1 Poppins;padding:4px 0 0 5px;flex:none}
+.c.r1{color:#B3261E}.c em{font-style:normal;display:block;font-size:15px}.c u{position:absolute;right:5px;bottom:5px;font-size:25px;text-decoration:none}
+.c.ok{box-shadow:0 0 0 3px var(--ok)}.c.sel{box-shadow:0 0 0 3px var(--ow)}.c.dim{filter:brightness(.62)}
+.h{background:var(--hs);border:2px solid rgba(255,255,255,.5);border-radius:14px;padding:6px 8px 8px;min-width:140px}
+.h.pk{border:3px solid var(--ow)}.h.bd{border:3px dashed var(--ok)}
+.h>div:first-child{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-weight:700;font-size:20px;line-height:1.1}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:9px;background:var(--ow);color:#1D1403;margin-left:auto;white-space:nowrap}.tag.t{background:var(--th);border-radius:3px}.tag.k{background:#E1F5EC;color:#0A3D28}
+.h .f{display:flex;justify-content:center}.h .c{width:44px;height:62px;font-size:16px}.h .c+.c{margin-left:-14px}.h .c u{font-size:19px}
+.you{height:50px}.you .av{margin:0}
+.turn{background:var(--ow);color:#432C00;border-radius:15px;padding:5px 14px;font-weight:700}
+.pile{font-size:12px;color:var(--mu);line-height:1.2}
+.act{height:50px}.bt{min-height:46px;border-radius:14px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:0 12px;flex:1;text-align:center;line-height:1.2}
+.bt.p{background:var(--pr);color:var(--pt);border:0}.bt.d1{flex:none;width:46px;padding:0}
+.msg{color:var(--mu);text-align:center;flex:1}
+.hd{height:148px;position:relative}.hd .c{position:absolute;width:56px;height:80px;font-size:21px;box-shadow:0 1px 3px #0004}.hd .c.sel{box-shadow:0 0 0 3px var(--ow)}
+.no,.hint{flex:none;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;background:#FFFDF8;color:#1D1403;box-shadow:0 4px 14px #0006}
+.no{border-left:0}.no b{color:#93000A}.hint b{color:#0A3D28}
+.pan{background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:12px 14px}
+.tabs{display:flex;background:var(--pg2);border:1px solid var(--ln);border-radius:16px;padding:4px}.tabs span{flex:1;text-align:center;padding:11px 0;border-radius:12px;font-weight:600}.tabs .on{background:var(--pr);color:var(--pt)}
+.mu{color:var(--mu);font-size:13px}.big{font-size:26px;font-weight:700;line-height:1.15}
+.coin{border-radius:18px;background:var(--pg2);border:1px solid var(--ln);padding:6px 12px;font-weight:700}
+.seat{display:flex;align-items:center;gap:10px;padding:7px 0}.seat .av{margin:0;flex:none}
+.sw{width:46px;height:27px;border-radius:14px;background:var(--pr);padding:3px;display:flex;justify-content:flex-end;flex:none}.sw::after{content:"";width:21px;border-radius:11px;background:var(--pt)}
+.tw{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px 4px}.tw:not(.two) span:not(:nth-child(3n+1)){text-align:right;font-weight:600}
+.hero{border-radius:20px;background:var(--felt);height:128px;color:#fff;display:flex;align-items:center;justify-content:center;gap:0;border:3px solid var(--rim)}.hero .c{margin:0 -5px}
+</style></head><body>
+<header id="top"><h1>Seep redesign</h1>
+<p>One layout, two looks. The light one follows the six Stitch screens; the dark one keeps today's colours. Names, scores and coins are samples.</p>
+<div class="look"><button id="light" aria-pressed="true">Parlour (light)</button><button id="night" aria-pressed="false">Night table (dark)</button></div></header>
+<main id="m"></main>
+<script>{
+const S={s:'♠',h:'♥',d:'♦',c:'♣'};
+const C=(t,k='',st='')=>{const s=t.slice(-1),v=t.slice(0,-1);return `<div class="c ${'hd'.includes(s)?'r1':''} ${k}" style="${st}">${v}<em>${S[s]}</em><u>${S[s]}</u></div>`};
+const I={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.7.7-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500A6 6 0 0 1 12 3z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',sort:'<path d="M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M5.600 18.400l2-2M16.400 7.600l2-2"/>'};
+const ic=n=>`<div class="ic"><svg viewBox="0 0 24 24">${I[n]}</svg></div>`;
+const av=(l,c,t,on)=>`<div class="av ${t?'t':''} ${on?'on':''}" style="background:${c}">${l}<span class="d ${t?'t':''}"></span></div>`;
+const top=(a,b)=>`<div class="r">${ic('menu')}<div class="sc"><span><span class="d"></span> Us <strong>${a}</strong></span><small>Bid K</small><span><strong>${b}</strong> Them <span class="d t"></span></span></div>${ic('chat')}</div>`;
+const seats=`<div class="st"><div class="s">${av('I','#A8326B',1)}Imran<i>6 cards</i></div><div class="s m">${av('H','#2F55B8',0)}Harman<i>Partner · 6</i></div><div class="s">${av('M','#2D7A6C',1)}Manjit<i>Dealer · 7</i></div></div>`;
+const H=(v,cs,tag,k='',tk='')=>`<div class="h ${k}"><div>${v}<span class="tag ${tk}">${tag}</span></div><div class="f">${cs.map(c=>C(c)).join('')}</div></div>`;
+const hand=(r1,r2,sel,gone)=>`<div class="hd">${[r1,r2].map((r,j)=>r.map((c,i)=>c===gone?'':C(c,c===sel?'sel':'',`left:${8+i*(j?54:54)}px;top:${j*62+(c===sel?-8:4)}px`)).join('')).join('')}</div>`;
+const you=(extra='')=>`<div class="r you">${av('P','#8A4B1E',0,1)}<span class="turn">Your turn</span>${extra}<span class="g"></span><span class="pile">Your pile<br><b>14 cards</b></span>${ic('bulb')}${ic('sort')}</div>`;
+const R1=['Ks','Js','10c','9d','8c','7s'],R2=['4s','2d','2s','Ad','5c'];
+const tbl=(inner,over='')=>`<div class="tb">${seats}<div class="pl">${inner}</div>${over}</div>`;
+const F=[
+['Your turn','Houses get the full width, with the owner written out. One place says whose turn it is. The hand keeps its two rows until one is empty.',
+ top(23,41)+tbl(`<div class="w">${H('10',['6h','4d'],'You')}${H('Q 🔒',['7s','5h','Qc'],'Harman','pk')}</div><div class="w">${C('Kd')}${C('5s')}${C('3h')}</div>`)+you()+`<div class="r act"><span class="msg">Drag a card, or tap it</span></div>`+hand(R1,R2)],
+['Step 1: 2 on 2 makes 4','The cards join into a dashed stack that shows its total, so nothing is covered. Cards that can still be added glow green with the result.',
+ top(23,41)+tbl(`<div class="w">${H('4',['2h','2d'],'2 + 2','bd','k')}</div><div class="w">${C('Kd','dim')}<div style="text-align:center">${C('6h','ok')}<span class="tag k" style="margin:6px 0 0;display:inline-block">= 10</span></div></div>`)+you()+`<div class="r act"><div class="bt d1">✕</div><div class="bt p">Pick up 2♥</div><div class="bt">Add 6♥: house 10</div></div>`+hand(R1,R2,'','2d')],
+['Step 2: 4 on 6 makes 10','Drag the stack onto the 6, or the 6 onto the stack, or tap. Only the legal result can be played.',
+ top(23,41)+tbl(`<div class="w">${H('10',['6h','2h','2d'],'6 + 2 + 2','bd','k')}</div><div class="w">${C('Kd','dim')}</div>`)+you()+`<div class="r act"><div class="bt d1">✕</div><div class="bt p">Build house 10 ✓</div></div>`+hand(R1,R2,'','2d')],
+['Not possible','The card slides back. The message has its own space, never on top of cards, and gives the real reason and what can be done instead.',
+ top(23,41)+tbl(`<div class="w">${C('6h')}${C('Kd')}</div>`,`<div class="no"><b>5♣ + 6♥ = 11 is not possible.</b> You need a J in your hand to pick that house up later.<br>Instead: throw 5♣, or put 4♠ on 6♥ for house 10.</div>`)+you()+`<div class="r act"><span class="msg">Drag a card, or tap it</span></div>`+hand(['Ks','Qs','10c','9d','8c','7s'],R2)],
+['Hint, with the reason','The lamp suggests one legal move and says why. It uses only what you can see yourself.',
+ top(23,41)+tbl(`<div class="w">${H('9',['6d','3c'],'Imran','','t')}${C('Kd','ok')}${C('4h')}</div>`,`<div class="hint"><b>Try K♠: pick up K♦.</b> K♠ alone is worth 13 points, and your team keeps it. If you wait, Manjit could take K♦.</div>`)+you()+`<div class="r act"><div class="bt d1">✕</div><div class="bt p">Pick up K♦</div></div>`+hand(R1,R2,'Ks')],
+['Home, online','Online and offline are two tabs with their own games, scores and history. Coins appear only online.',
+ `<div class="r">${av('P','#8A4B1E',0)}<div class="g"><b>Player</b><div class="mu">Online: 12 won of 20</div></div><span class="coin">🪙 11,000</span>${ic('gear')}</div><div class="hero">${['Kh','As','10d','9c'].map((c,i)=>C(c,'',`transform:rotate(${-15+10*i}deg)`)).join('')}</div><div class="tabs"><span class="on">Online</span><span>Offline</span></div><div class="pan r"><div class="g"><b>Daily reward</b><div class="mu">Day 3 of 7 · 300 coins</div></div><div class="bt p" style="flex:none">Take</div></div><div class="pan r"><div class="g"><b>4 players · One deal</b><div class="mu">Entry 500 · Win 1,000</div></div><div class="bt" style="flex:none">Change</div></div><div class="bt p" style="min-height:58px;font-size:18px;flex:none">Quick play</div><div class="r"><div class="bt">Create room</div><div class="bt">Join with code</div></div><span class="g"></span><div class="r"><div class="bt">Rules</div><div class="bt">Score</div><div class="bt">Learn</div></div>`],
+['Room with friends','One switch fills the empty seats with bots, always marked as bots. Two friends can start at once.',
+ `<div class="r"><div class="ic">‹</div><b class="big g">Room</b><span class="coin">🪙 11,000</span></div><div class="pan" style="text-align:center"><div class="mu">Room code</div><div class="big" style="letter-spacing:3px;margin:2px 0 10px">K7M-4QX</div><div class="r"><div class="bt">Copy</div><div class="bt p">Share link</div></div></div><div class="pan"><div class="mu"><span class="d"></span> Your team</div><div class="seat">${av('P','#8A4B1E',0)}<div class="g"><b>You</b><div class="mu">Host</div></div></div><div class="seat">${av('H','#2F55B8',0)}<div class="g"><b>Harman</b><div class="mu">Ready ✓</div></div></div><div class="mu"><span class="d t"></span> Opponents</div><div class="seat">${av('🤖','#58677A',1)}<div class="g"><b>Imran</b><div class="mu">Bot</div></div></div><div class="seat">${av('🤖','#58677A',1)}<div class="g"><b>Manjit</b><div class="mu">Bot</div></div></div></div><div class="pan r"><div class="g"><b>Fill empty seats with bots</b></div><span class="sw"></span></div><span class="g"></span><div class="mu" style="text-align:center">Entry 500 each · Winners get 1,000 each</div><div class="bt p" style="min-height:58px;font-size:18px;flex:none">Start</div>`],
+['Result, online','Points, seeps and coins in one place, with what the entry cost and what came back.',
+ `<span class="g"></span><div style="text-align:center"><div style="font-size:46px;line-height:1">🏆</div><div class="big" style="font-size:32px">Your team won!</div><div class="mu">118 : 32</div></div><div class="pan tw"><span></span><span><span class="d"></span> Us</span><span><span class="d t"></span> Them</span><span class="mu">Card points</span><span>68</span><span>32</span><span class="mu">Seeps</span><span>+50 (1)</span><span>0</span><b>Total</b><span class="big">118</span><span class="big">32</span></div><div class="pan tw two" style="grid-template-columns:1fr auto"><span>Entry</span><b style="text-align:right">-500</b><span>Prize</span><b style="text-align:right">+1,000</b><b>New balance</b><b style="text-align:right">🪙 11,000</b></div><div class="mu" style="text-align:center">Imran and Manjit were bots</div><span class="g"></span><div class="bt p" style="min-height:58px;font-size:18px;flex:none">Play again</div><div class="bt" style="flex:none">Home</div>`]];
+document.getElementById('m').innerHTML=F.map(f=>`<figure><div class="ph">${f[2]}</div><figcaption><b>${f[0]}</b>${f[1]}</figcaption></figure>`).join('');
+const set=d=>{document.body.classList.toggle('dark',d);document.getElementById('night').setAttribute('aria-pressed',d);document.getElementById('light').setAttribute('aria-pressed',!d)};
+document.getElementById('light').onclick=()=>set(false);document.getElementById('night').onclick=()=>set(true);
+if(location.hash==='#dark')set(true);
+}</script></body></html>

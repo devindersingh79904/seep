@@ -24,6 +24,10 @@ One WebSocket, `/play`, JSON text messages. Only `Core/Online/Envelope.cs` knows
 | Match | `act` (bid, move, next deal, concede) |
 | People | `say`, `block`, `unblock`, `report` |
 
+- **`say`** carries only the name of a ready-made message (`TableTalk`); every phone shows it in its own language. Messages and faces together: 3 in 10 seconds per account, also after reconnecting (`Economy:TalkBurst`, `TalkSeconds`). The next one is refused with `tooMany` and `wait` in seconds. The same message again within a moment is dropped quietly.
+- **`start`** with `"fill": true` puts bots on the free seats, if the table allows bots.
+- **`report`** is kept once per person, reason and game, with the last ready-made messages of the reported player as context.
+
 Events: `room`, `game`, `said`, `closed`, `signedOut`.
 
 ## 2. Following one request

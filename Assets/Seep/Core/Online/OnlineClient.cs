@@ -129,7 +129,10 @@ namespace Seep.Core.Online
 
         public void SetBot(int seat, bool bot) => Ask(new JsonObject { ["do"] = "bot", ["seat"] = seat, ["bot"] = bot });
 
-        public void StartGame(Action<JsonObject> done) => Ask(new JsonObject { ["do"] = "start" }, done);
+        public void StartGame(Action<JsonObject> done) => StartGame(false, done);
+
+        /// <param name="fill">Bots take the seats that are still free.</param>
+        public void StartGame(bool fill, Action<JsonObject> done) => Ask(new JsonObject { ["do"] = "start", ["fill"] = fill }, done);
 
         public void Say(TableTalk message, Action<JsonObject> done = null) => Ask(new JsonObject { ["do"] = "say", ["message"] = message }, done);
 

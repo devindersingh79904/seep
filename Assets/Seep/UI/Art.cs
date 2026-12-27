@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Seep.Core.Bots;
+using Seep.Core.Online;
 using Seep.Core.Profile;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -24,7 +25,7 @@ namespace Seep.UI
             TableTheme.Midnight => (new Color32(0x3B, 0x3F, 0x8F, 255), new Color32(0x1A, 0x1C, 0x4A, 255)),
             TableTheme.Maroon => (new Color32(0x8E, 0x2B, 0x3E, 255), new Color32(0x4A, 0x12, 0x20, 255)),
             TableTheme.Royal => (new Color32(0x6A, 0x3A, 0x9E, 255), new Color32(0x33, 0x1A, 0x54, 255)),
-            _ => (new Color32(0x12, 0x7A, 0x7C, 255), new Color32(0x09, 0x40, 0x4C, 255)),
+            _ => (new Color32(0x0F, 0x58, 0x66, 255), new Color32(0x0A, 0x3E, 0x49, 255)),
         };
 
         public static Color Back(CardBackStyle style) => style switch
@@ -34,13 +35,16 @@ namespace Seep.UI
             _ => new Color32(0x7A, 0x1B, 0x36, 255),
         };
 
+        /// <summary>The table of the light look is always dark green, so that cards and golden marks stay easy to see.</summary>
+        public static (Color inner, Color outer) LightFelt => (new Color32(0x25, 0x53, 0x44, 255), new Color32(0x1A, 0x3D, 0x32, 255));
+
         public static (Color top, Color bottom) Page(TableTheme theme) => theme switch
         {
             TableTheme.Green => (new Color32(0x0E, 0x33, 0x22, 255), new Color32(0x05, 0x19, 0x10, 255)),
             TableTheme.Midnight => (new Color32(0x1A, 0x1B, 0x3F, 255), new Color32(0x0A, 0x0B, 0x1D, 255)),
             TableTheme.Maroon => (new Color32(0x3A, 0x14, 0x1E, 255), new Color32(0x17, 0x08, 0x0D, 255)),
             TableTheme.Royal => (new Color32(0x2A, 0x17, 0x47, 255), new Color32(0x10, 0x09, 0x1F, 255)),
-            _ => (new Color32(0x10, 0x2E, 0x4E, 255), new Color32(0x06, 0x13, 0x24, 255)),
+            _ => (new Color32(0x06, 0x2A, 0x32, 255), new Color32(0x05, 0x20, 0x27, 255)),
         };
     }
 
@@ -74,7 +78,7 @@ namespace Seep.UI
         }
     }
 
-    internal enum Glyph { Menu, Back, Close, Coin, Lock, Share, Trophy, Flag, Book, Chart, Gear, People, Globe, Phone, Robot, Gift, Sort, Talk, Check, Plus, Clock, Star, Shield, Copy }
+    internal enum Glyph { Menu, Back, Close, Coin, Lock, Share, Trophy, Flag, Book, Chart, Gear, People, Globe, Phone, Robot, Gift, Sort, Talk, Check, Plus, Clock, Star, Shield, Copy, Bulb, Mute, Block, Play, Next, Sound, Refresh }
 
     /// <summary>A drawn icon in the text colour, so that no icon font or picture is needed.</summary>
     internal sealed class Icon : VisualElement
@@ -265,6 +269,31 @@ namespace Seep.UI
                     Shape(.5f, .1f, .84f, .22f, .8f, .6f, .5f, .9f, .2f, .6f, .16f, .22f);
                     Line(.34f, .48f, .47f, .61f, .67f, .37f);
                     break;
+                case Glyph.Bulb:
+                    Arc(.5f, .4f, .28f, 125, 415);
+                    Line(.34f, .63f, .38f, .74f, .62f, .74f, .66f, .63f);
+                    Line(.42f, .87f, .58f, .87f);
+                    break;
+                case Glyph.Sound:
+                    Shape(.12f, .38f, .28f, .38f, .5f, .18f, .5f, .82f, .28f, .62f, .12f, .62f);
+                    Arc(.52f, .5f, .17f, -50, 50);
+                    Arc(.52f, .5f, .33f, -50, 50);
+                    break;
+                case Glyph.Mute:
+                    Shape(.12f, .38f, .28f, .38f, .5f, .18f, .5f, .82f, .28f, .62f, .12f, .62f);
+                    Line(.64f, .38f, .88f, .62f);
+                    Line(.88f, .38f, .64f, .62f);
+                    break;
+                case Glyph.Block:
+                    Arc(.5f, .5f, .38f);
+                    Line(.24f, .24f, .76f, .76f);
+                    break;
+                case Glyph.Play: Shape(.28f, .16f, .8f, .5f, .28f, .84f); break;
+                case Glyph.Next: Line(.38f, .2f, .68f, .5f, .38f, .8f); break;
+                case Glyph.Refresh:
+                    Arc(.5f, .5f, .34f, -30, 260);
+                    Line(.82f, .12f, .82f, .34f, .6f, .34f);
+                    break;
                 case Glyph.Copy:
                     Shape(.34f, .1f, .86f, .1f, .86f, .64f, .34f, .64f);
                     Line(.34f, .34f, .14f, .34f, .14f, .9f, .66f, .9f, .66f, .64f);
@@ -355,16 +384,42 @@ namespace Seep.UI
         }
     }
 
+    /// <summary>A turning ring while something is loading.</summary>
+    internal sealed class Spinner : VisualElement
+    {
+        private const float TurnsPerSecond = 0.9f;
+
+        public Spinner(bool moves)
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("spinner");
+            generateVisualContent += Draw;
+            if (moves) schedule.Execute(MarkDirtyRepaint).Every(33);
+        }
+
+        private void Draw(MeshGenerationContext context)
+        {
+            float start = Time.realtimeSinceStartup * TurnsPerSecond % 1 * 360;
+            Painter2D p = context.painter2D;
+            p.strokeColor = Palette.Gold;
+            p.lineWidth = 3;
+            p.lineCap = LineCap.Round;
+            p.BeginPath();
+            p.Arc(contentRect.center, contentRect.width / 2 - 2, start, start + 260);
+            p.Stroke();
+        }
+    }
+
     /// <summary>The card table: felt that is lighter in the middle, a golden rim and a faint woven pattern.</summary>
     internal sealed class Felt : VisualElement
     {
         private const float Tile = 34;
 
-        public Felt(TableTheme theme)
+        public Felt(TableTheme theme, bool light = false)
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("felt");
-            (Color inner, Color outer) = Palette.Felt(theme);
+            (Color inner, Color outer) = light ? Palette.LightFelt : Palette.Felt(theme);
             style.backgroundImage = Gradients.Radial(inner, outer);
             generateVisualContent += Draw;
         }
@@ -422,26 +477,39 @@ namespace Seep.UI
         }
     }
 
-    /// <summary>A drawn emoji-style face that shows for a moment beside a bot.</summary>
+    /// <summary>A drawn face, sent by a player or shown by a bot. It jumps up on the player's picture for a moment.</summary>
     internal sealed class Face : VisualElement
     {
-        private const long VisibleMs = 1600;
+        private const long VisibleMs = 2200;
 
-        private Reaction _reaction;
+        private TableTalk _face = TableTalk.FaceSmile;
         private IVisualElementScheduledItem _hide;
 
-        public Face()
+        public Face(string classes = "face")
         {
             pickingMode = PickingMode.Ignore;
-            AddToClassList("face");
-            style.display = DisplayStyle.None;
+            AddToClassList(classes);
             generateVisualContent += Draw;
+            if (classes == "face") style.display = DisplayStyle.None;
         }
 
-        public void Show(Reaction reaction)
+        /// <summary>A still face for a button.</summary>
+        public Face(TableTalk face, string classes) : this(classes) => _face = face;
+
+        public static TableTalk? Of(Reaction reaction) => reaction switch
         {
-            _reaction = reaction;
+            Reaction.Happy => TableTalk.FaceSmile,
+            Reaction.Shocked => TableTalk.FaceWow,
+            Reaction.Sad => TableTalk.FaceSad,
+            _ => (TableTalk?)null,
+        };
+
+        public void Show(TableTalk face)
+        {
+            _face = face;
             style.display = DisplayStyle.Flex;
+            RemoveFromClassList("face-up");
+            schedule.Execute(() => AddToClassList("face-up"));
             MarkDirtyRepaint();
             _hide?.Pause();
             _hide = schedule.Execute(() => style.display = DisplayStyle.None);
@@ -450,7 +518,7 @@ namespace Seep.UI
 
         private void Draw(MeshGenerationContext context)
         {
-            float r = contentRect.width / 2;
+            float r = Mathf.Min(contentRect.width, contentRect.height) / 2;
             Vector2 c = contentRect.center;
             Painter2D p = context.painter2D;
             var ink = new Color32(0x3B, 0x24, 0x06, 255);
@@ -461,20 +529,32 @@ namespace Seep.UI
                 p.Arc(at, radius, 0, 360);
                 p.Fill();
             }
-            Dot(c, r, new Color32(0xFF, 0xD2, 0x4A, 255));
-            Dot(c + new Vector2(-r * .35f, -r * .2f), r * .13f, ink);
-            Dot(c + new Vector2(r * .35f, -r * .2f), r * .13f, ink);
-            if (_reaction == Reaction.Shocked)
+            void Bow(float x, float y, float radius, float from, float to)
             {
-                Dot(c + new Vector2(0, r * .4f), r * .24f, ink);
-                return;
+                p.BeginPath();
+                p.Arc(c + new Vector2(x, y) * r, radius * r, from, to);
+                p.Stroke();
             }
+            Dot(c, r, new Color32(0xFF, 0xD2, 0x4A, 255));
             p.strokeColor = ink;
             p.lineWidth = r * .15f;
-            p.BeginPath();
-            if (_reaction == Reaction.Happy) p.Arc(c + new Vector2(0, r * .05f), r * .5f, 25, 155);
-            else p.Arc(c + new Vector2(0, r * .8f), r * .45f, 215, 325);
-            p.Stroke();
+            p.lineCap = LineCap.Round;
+            if (_face == TableTalk.FaceLaugh)
+            {
+                Bow(-.36f, -.12f, .18f, 200, 340);
+                Bow(.36f, -.12f, .18f, 200, 340);
+                p.fillColor = ink;
+                p.BeginPath();
+                p.Arc(c + new Vector2(0, r * .12f), r * .55f, 0, 180);
+                p.ClosePath();
+                p.Fill();
+                return;
+            }
+            Dot(c + new Vector2(-r * .35f, -r * .2f), r * .13f, ink);
+            Dot(c + new Vector2(r * .35f, -r * .2f), r * .13f, ink);
+            if (_face == TableTalk.FaceWow) Dot(c + new Vector2(0, r * .4f), r * .24f, ink);
+            else if (_face == TableTalk.FaceSad) Bow(0, .8f, .45f, 215, 325);
+            else Bow(0, .05f, .5f, 25, 155);
         }
     }
 

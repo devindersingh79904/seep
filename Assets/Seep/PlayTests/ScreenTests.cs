@@ -66,7 +66,7 @@ namespace Seep.PlayTests
             yield return Frames(3);
         }
 
-        private void Fit() => _app.SetScale(App.ScaleFor(_target.width, _target.height, 160 * PixelScale));
+        private void Fit() => _app.SetScale(App.ScaleFor(_target.width, _target.height, 160 * PixelScale, _app.Data.Settings.LargeText));
 
         private IEnumerator KillAndReopen()
         {
@@ -100,11 +100,20 @@ namespace Seep.PlayTests
         {
             foreach (TextElement text in _app.Root.Query<TextElement>().ToList())
             {
-                if (string.IsNullOrEmpty(text.text) || text.resolvedStyle.display == DisplayStyle.None || text.contentRect.width <= 0) continue;
+                bool hidden = false;
+                for (VisualElement e = text; e != null; e = e.parent) hidden |= e.resolvedStyle.display == DisplayStyle.None;
+                if (hidden || string.IsNullOrEmpty(text.text) || text.resolvedStyle.display == DisplayStyle.None || !(text.contentRect.width > 0)) continue;
+                float longest = text.text.Split(' ', '\n').Max(word => text.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
+                if (text.resolvedStyle.whiteSpace == WhiteSpace.Normal) Assert.That(longest, Is.LessThanOrEqualTo(text.contentRect.width + 1.5f), $"a word of '{text.text}' is broken on {screen} {string.Join(" ", text.GetClasses())}");
                 if (text.resolvedStyle.whiteSpace == WhiteSpace.Normal || text.resolvedStyle.textOverflow == TextOverflow.Ellipsis) continue;
                 float needed = text.MeasureTextSize(text.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
-                Assert.That(needed, Is.LessThanOrEqualTo(text.contentRect.width + 1.5f), $"'{text.text}' is cut off on {screen}");
+                Assert.That(needed, Is.LessThanOrEqualTo(text.contentRect.width + 1.5f), $"'{text.text}' is cut off on {screen} {string.Join(" ", text.GetClasses())} {text.worldBound} in {string.Join(" ", text.parent.GetClasses())} {text.parent.worldBound}");
             }
+            Label title = _app.Root.Q(className: "turn-mine")?.Q<Label>(className: "turn-title");
+            if (title != null && title.contentRect.width > 0)
+                Assert.That(title.MeasureTextSize(title.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x, Is.LessThanOrEqualTo(title.contentRect.width + 1.5f), $"'{title.text}' is cut off on {screen}");
+            foreach (Label label in _app.Root.Query<Label>(className: "talk-label").ToList())
+                Assert.That(label.worldBound.height, Is.LessThanOrEqualTo(label.parent.worldBound.height + 1), $"'{label.text}' is higher than its button on {screen}");
             foreach (Button button in _app.Root.Query<Button>().ToList())
                 if (button.worldBound.width > 0 && button.resolvedStyle.visibility == Visibility.Visible && button.GetFirstAncestorOfType<ScrollView>() == null)
                     Assert.That((button.worldBound.width >= 47 || button.ClassListContains("pill") || button.ClassListContains("btn-tiny")) && button.worldBound.height >= 47, Is.True, $"a button on {screen} is too small to tap: {button.worldBound} {string.Join(" ", button.GetClasses())}");
@@ -236,6 +245,15 @@ namespace Seep.PlayTests
                 foreach (VisualElement seat in seats) Assert.That(r.Overlaps(Shrunk(seat)), Is.False, $"a card covers a player: {r} {seat.worldBound}");
                 for (int j = i + 1; j < items.Count; j++) Assert.That(r.Overlaps(Shrunk(items[j])), Is.False, $"{items.Count} items overlap");
             }
+            // Every part of the page has its own place.
+            List<VisualElement> parts = new[] { "game-bar", "table", "turn-bar", "hand", "talk", "lesson" }.Select(c => _app.Root.Q(className: c)).Where(e => e != null).ToList();
+            foreach (VisualElement part in parts)
+            {
+                Rect r = Shrunk(part), page = _app.Root.worldBound;
+                Assert.That(page.Contains(r.min) && page.Contains(r.max), Is.True, $"{part.GetClasses().First()} {r} leaves the page {page}");
+                foreach (VisualElement other in parts.Where(o => o != part)) Assert.That(r.Overlaps(Shrunk(other)), Is.False, $"{part.GetClasses().First()} covers {other.GetClasses().First()}");
+            }
+            for (int i = 0; i < seats.Count; i++) for (int j = i + 1; j < seats.Count; j++) Assert.That(Shrunk(seats[i]).Overlaps(Shrunk(seats[j])), Is.False, "players overlap");
             VisualElement hand = _app.Root.Q(className: "hand");
             foreach (VisualElement card in _app.Root.Query(className: "hand-card").ToList())
                 Assert.That(card.worldBound.xMin >= hand.worldBound.xMin - 1 && card.worldBound.xMax <= hand.worldBound.xMax + 1 && card.worldBound.yMax <= hand.worldBound.yMax + 1, Is.True, "the whole hand is on the screen");
@@ -264,14 +282,14 @@ namespace Seep.PlayTests
             yield return Capture("result-baazi");
         }
 
+        /// <summary>The whole point of the redesign: one tap bids, one tap plays, and only a real choice is asked.</summary>
         [UnityTest]
-        public IEnumerator BidSelectPlayAndExplainByTouch()
+        public IEnumerator OneTapBidsAndOneTapPlays()
         {
             yield return Launch();
             StartGame("HB", 4);
-            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid") != null);
-            Button bid = _app.Root.Q<Button>("bid");
-            Assert.That(bid.enabledSelf, Is.False, "nothing is chosen yet");
+            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid-9") != null);
+            for (int value = 9; value <= 13; value++) Assert.That(_app.Root.Q<Button>("bid-" + value).enabledSelf, Is.EqualTo(Session.State.LegalBids.Contains(value)));
             _app.Back();
             yield return Frames(3);
             VisualElement menu = _app.Root.Q(className: "menu-buttons");
@@ -280,38 +298,53 @@ namespace Seep.PlayTests
             _app.Back();
             yield return Frames(3);
             Press(_app.Root.Q<Button>("bid-" + Session.State.LegalBids[0]));
-            yield return Capture("bid-chosen");
-            Press(bid);
-            yield return Until(() => MyTurn && Session.State.Phase == MatchPhase.FirstTurn && Hand().Count == 4);
+            Assert.That(Session.State.Phase, Is.EqualTo(MatchPhase.FirstTurn), "one tap is the bid");
+            yield return Until(() => MyTurn && Hand().Count == 4);
             yield return Frames(3);
 
             CardView wrong = Hand().First(v => MoveRules.Legal(Session.State.Turn, v.Card).Count == 0);
             Tap(wrong);
             yield return Frames(2);
-            Label toast = _app.Root.Q<Label>(className: "toast");
-            Assert.That(toast.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(toast.text, Does.StartWith("First turn: use your bid"));
+            VisualElement cover = _app.Root.Q(className: "cover");
+            Assert.That(cover.ClassListContains("cover-reason") && cover.resolvedStyle.display == DisplayStyle.Flex, Is.True);
+            Assert.That(cover.Q<Label>().text, Does.StartWith("First turn: use your bid"));
             yield return Capture("why-not");
             Assert.That(Session.State.PlayCount, Is.Zero, "a refused move changes nothing");
 
-            bool list = false, single = false;
-            for (int turn = 0; turn < 24 && !(list && single); turn++)
+            bool asked = false, once = false;
+            for (int turn = 0; turn < 24 && !(asked && once); turn++)
             {
                 yield return Until(() => MyTurn && Session.State.IsPlaying && Hand().Count == Session.State.Hand.Count);
                 yield return Frames(3);
                 int plays = Session.State.PlayCount;
-                CardView card = Hand().Where(v => MoveRules.Legal(Session.State.Turn, v.Card).Count > 0).OrderByDescending(v => MoveRules.Legal(Session.State.Turn, v.Card).Count).First();
-                bool many = MoveRules.Legal(Session.State.Turn, card.Card).Count > 1;
+                CardView card = Hand().Where(v => MoveRules.Legal(Session.State.Turn, v.Card).Count > 0).OrderByDescending(v => (MoveDraft.Start(Session.State.Turn, v.Card).Decided == null) != asked).First();
+                Move decided = MoveDraft.Start(Session.State.Turn, card.Card).Decided;
                 Tap(card);
-                yield return Frames(2);
-                Assert.That(_app.Root.Q<Button>("next") != null, Is.EqualTo(many));
-                if (many && !list) yield return Capture("choices");
-                if (!many && !single) yield return Capture("one-move");
-                (list, single) = (list || many, single || !many);
-                Press(_app.Root.Q<Button>("play"));
-                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1));
+                Assert.That(Session.State.PlayCount, Is.EqualTo(decided != null ? plays + 1 : plays), "one tap plays a move with one meaning");
+                if (decided != null)
+                {
+                    once = true;
+                    continue;
+                }
+                yield return Frames(3);
+                List<Button> choices = _app.Root.Query<Button>("choice").ToList();
+                Assert.That(choices, Has.Count.GreaterThan(1));
+                Assert.That(choices.Select(c => c.text).Distinct().Count(), Is.EqualTo(choices.Count), "every choice says something else");
+                if (!asked) yield return Capture("choices");
+                asked = true;
+                Press(choices[0]);
+                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "the choice is played at once");
             }
-            Assert.That(list && single, Is.True);
+            Assert.That(asked && once, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator OneTapOnPlayStartsAGame()
+        {
+            yield return Launch();
+            Press(_app.Root.Q<Button>("playSolo"));
+            yield return Until(() => MyTurn || Session.Phase == SessionPhase.BotTurn);
+            Assert.That(Session.Seats, Has.Count.EqualTo(_app.Data.Settings.Players));
         }
 
         [UnityTest]
@@ -325,10 +358,12 @@ namespace Seep.PlayTests
                 PlayTurn();
             }
             yield return Until(() => MyTurn && Hand().Count > 9);
-            List<string> before = Hand().Select(v => v.Card.ToString()).ToList();
+            List<string> Order() => Hand().OrderBy(v => Mathf.Round(v.worldBound.y / 20)).ThenBy(v => v.worldBound.x).Select(v => v.Card.ToString()).ToList();
+            yield return Frames(SettleFrames);
+            List<string> before = Order();
             Press(_app.Root.Q<Button>(className: "sort"));
-            yield return Frames(3);
-            List<string> after = Hand().Select(v => v.Card.ToString()).ToList();
+            yield return new WaitForSecondsRealtime(0.3f);
+            List<string> after = Order();
             Assert.That(after, Is.EquivalentTo(before).And.Not.EqualTo(before));
             yield return Capture("sorted");
         }
@@ -342,6 +377,8 @@ namespace Seep.PlayTests
             StartGame("HBBB", seed);
             yield return Until(() => _app.Root.Q(className: "redeal") != null);
             Assert.That(_app.Root.Query(className: "redeal-card").ToList().Count, Is.EqualTo(4));
+            yield return Frames(2);
+            foreach (VisualElement seat in _app.Root.Q(className: "table").Query(className: "seat").ToList()) Assert.That(seat.worldBound.Overlaps(_app.Root.Q(className: "redeal").worldBound), Is.False, "no player is covered");
             yield return Capture("redeal");
             yield return Until(() => MyTurn);
             Assert.That(Session.State.LegalBids, Is.Not.Empty);
@@ -361,25 +398,17 @@ namespace Seep.PlayTests
             yield return Launch(360, 640);
             _app.ShowTutorial();
             var screen = (TutorialScreen)_app.CurrentScreen;
-            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid") != null);
+            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid-11") != null);
             yield return Capture("tutorial-1");
             Press(_app.Root.Q<Button>("bid-11"));
-            Press(_app.Root.Q<Button>("bid"));
             while (!screen.Tutorial.IsFinished)
             {
                 int step = screen.Tutorial.Step;
-                yield return Until(() => MyTurn && Hand().Count == Session.State.Hand.Count && _app.Root.Q("choices") == null);
+                yield return Until(() => MyTurn && Hand().Count == Session.State.Hand.Count);
                 yield return Frames(3);
-                Move lesson = screen.Tutorial.Lesson;
-                Tap(Hand().First(v => v.Card == lesson.Card));
-                yield return Frames(2);
-                for (int i = 0; i < 12 && !lesson.Equals(_app.Root.Q<Button>("play").userData); i++)
-                {
-                    Press(_app.Root.Q<Button>("next"));
-                    yield return null;
-                }
                 yield return Capture("tutorial-" + step);
-                Press(_app.Root.Q<Button>("play"));
+                AssertNothingOverlaps();
+                Tap(Hand().First(v => v.Card == screen.Tutorial.Lesson.Card));
                 Assert.That(screen.Tutorial.Step, Is.Not.EqualTo(step), "the lesson was accepted");
                 yield return null;
             }
@@ -417,6 +446,8 @@ namespace Seep.PlayTests
                     Press(_app.Root.Q(className: "shield").Q<Button>());
                     yield return Until(() => MyTurn);
                 }
+                yield return Frames(SettleFrames);
+                AssertNothingOverlaps();
                 PlayTurn();
             }
         }
@@ -437,10 +468,15 @@ namespace Seep.PlayTests
             string before = Position(Session.State);
             yield return KillAndReopen();
             Assert.That(_app.Data.Profile.Games, Is.Zero);
-            Click("playSolo");
-            Assert.That(_app.Root.Q("dialog"), Is.Not.Null);
-            if (turns == 6) yield return Capture("resume");
-            Click("resumeYes");
+            if (turns == 6) yield return Capture("resume-row");
+            if (turns == 1) Press(_app.Root.Q<Button>("resume"));
+            else
+            {
+                Press(_app.Root.Q<Button>("playSolo"));
+                Assert.That(_app.Root.Q("dialog"), Is.Not.Null);
+                if (turns == 6) yield return Capture("resume");
+                Click("resumeYes");
+            }
             yield return Until(() => MyTurn);
             Assert.That(Position(Session.State), Is.EqualTo(before));
             float end = Time.realtimeSinceStartup + 60;
@@ -464,7 +500,7 @@ namespace Seep.PlayTests
             yield return Until(() => MyTurn);
             _app.Back();
             yield return Capture("pause");
-            Click("concede");
+            Click("giveUp");
             yield return Capture("concede");
             Click("keepPlaying");
             Assert.That(_app.Data.Profile.Games, Is.Zero);
@@ -474,16 +510,7 @@ namespace Seep.PlayTests
             Assert.That((_app.Data.Profile.Games, _app.Data.Profile.Conceded, Session.State.PlayCount), Is.EqualTo((1, 1, 0)), "a restart counts as conceded");
             _app.Back();
             yield return null;
-            Click("home");
-            Assert.That(_app.CurrentScreen, Is.InstanceOf<GameScreen>(), "leaving asks first");
-            yield return Capture("home-confirm");
-            Click("continueGame");
-            yield return Frames(3);
-            Assert.That((_app.Root.Q("dialog"), _app.Root.Q(className: "menu-buttons")), Is.EqualTo(((VisualElement)null, (VisualElement)null)), "back at the table");
-            _app.Back();
-            yield return Frames(2);
-            Click("home");
-            Press(_app.Root.Q("dialog").Q<Button>(className: "dialog-no"));
+            Click("saveHome");
             Assert.That(_app.CurrentScreen, Is.InstanceOf<HomeScreen>());
             Assert.That(_app.Data.Match, Is.Not.Null, "going home keeps the game");
         }
@@ -537,15 +564,16 @@ namespace Seep.PlayTests
         {
             yield return Launch();
             StartGame("HB", 4);
-            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid") != null);
+            yield return Until(() => MyTurn && _app.Root.Q<Button>("bid-9") != null);
             _app.Back();
             yield return Frames(2);
             _app.Data.Settings.Language = Language.Hindi;
             _app.SettingsChanged();
             _app.Back();
             yield return Frames(3);
-            Assert.That(_app.Root.Query<Button>("bid").ToList().Select(b => b.text), Is.EqualTo(new[] { Strings.Get("chooseBid") }));
-            Assert.That(_app.Root.Query<Label>().ToList().Any(l => l.text == Strings.Get("bidHelp")), Is.True);
+            Assert.That(_app.Root.Q<Label>(className: "turn-title").text, Is.EqualTo(Strings.Get("yourBid")));
+            Assert.That(_app.Root.Q<Label>(className: "turn-next").text, Is.EqualTo(Strings.Get("bidTap")));
+            Assert.That(_app.Root.Query<Button>("bid-9").ToList(), Has.Count.EqualTo(1));
         }
 
         [UnityTest]
@@ -556,7 +584,7 @@ namespace Seep.PlayTests
             yield return Until(() => MyTurn);
             _app.Back();
             yield return Frames(2);
-            Click("rules");
+            Click("howToPlay");
             yield return Frames(2);
             Assert.That(_app.Root.Q("dialog"), Is.Not.Null);
             _app.Back();
@@ -611,7 +639,41 @@ namespace Seep.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator PlayIsOfferedOnlyForALegalMoveOnTheOwnTurn()
+        public IEnumerator ATipNeverCostsATap()
+        {
+            yield return Launch(360, 640);
+            _app.Data.Settings.TipsSeen = 0;
+            StartGame("HBBB", 3);
+            yield return Until(() => MyTurn);
+            PlayTurn();
+            yield return Until(() => MyTurn && _app.Root.Q(className: "cover-tip") != null);
+            yield return Frames(SettleFrames);
+            yield return Capture("tip");
+            Press(_app.Root.Q<Button>("hint-tip"));
+            Assert.That(_app.Root.Q<Button>("play"), Is.Not.Null, "the light bulb works while a tip is shown");
+            Press(_app.Root.Q<Button>("play"));
+            int tips = 0;
+            for (int turn = 0; turn < 6; turn++)
+            {
+                yield return Until(() => MyTurn && Hand().Count == Session.State.Hand.Count);
+                yield return Frames(3);
+                bool tip = _app.Root.Q(className: "cover-tip") != null;
+                CardView card = Hand().FirstOrDefault(v => MoveRules.Legal(Session.State.Turn, v.Card).Count > 0 && MoveDraft.Start(Session.State.Turn, v.Card).Decided != null);
+                if (!tip || card == null)
+                {
+                    PlayTurn();
+                    continue;
+                }
+                tips++;
+                int plays = Session.State.PlayCount;
+                Tap(card);
+                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "a card can be played over a tip at once");
+            }
+            Assert.That(tips, Is.GreaterThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator NothingCanBePlayedOnAnotherPlayersTurn()
         {
             yield return Launch(waitScale: 0.3f);
             StartGame("HBBB", 3);
@@ -621,24 +683,40 @@ namespace Seep.PlayTests
                 PlayTurn();
             }
             yield return Until(() => Session.Phase == SessionPhase.BotTurn && Hand().Count > 0);
+            int cards = Session.State.Hand.Count;
             Tap(Hand()[0]);
-            Assert.That(_app.Root.Q<Button>("play"), Is.Null, "not on another player's turn");
-            yield return Until(() => MyTurn && Hand().Count == Session.State.Hand.Count);
-            yield return Frames(3);
-            Assert.That(_app.Root.Q<Button>("play"), Is.Null, "nothing is chosen yet");
-            foreach (CardView card in Hand())
+            Assert.That(Table.BeginDrag(Hand()[0]), Is.False);
+            Assert.That((Session.State.Hand.Count, _app.Root.Q("choice")), Is.EqualTo((cards, (VisualElement)null)));
+        }
+
+        [UnityTest]
+        public IEnumerator TheLightBulbShowsAGoodMoveAndPlaysIt()
+        {
+            yield return Launch(360, 640);
+            StartGame("HBBB", 3);
+            yield return Until(() => MyTurn);
+            yield return Frames(SettleFrames);
+            Press(_app.Root.Q<Button>("hint"));
+            yield return Capture("hint-bid");
+            Press(_app.Root.Q<Button>("play"));
+            Assert.That(Session.State.Phase, Is.EqualTo(MatchPhase.FirstTurn));
+            for (int i = 0; i < 3; i++)
             {
-                bool legal = MoveRules.Legal(Session.State.Turn, card.Card).Count > 0;
-                Tap(card);
-                yield return null;
-                Button play = _app.Root.Q<Button>("play");
-                Assert.That(play != null && play.enabledSelf, Is.EqualTo(legal), card.Card.ToString());
-                _app.Back();
-                yield return null;
-                if (legal) Assert.That((_app.Root.Q<Button>("play"), _app.Root.Q(className: "menu-buttons")), Is.EqualTo(((Button)null, (VisualElement)null)), "Back takes the choice back");
-                else _app.Back();
-                yield return null;
+                yield return Until(() => MyTurn && Hand().Count == Session.State.Hand.Count);
+                yield return Frames(SettleFrames);
+                int plays = Session.State.PlayCount;
+                Press(_app.Root.Q<Button>("hint"));
+                yield return Frames(3);
+                Assert.That(_app.Root.Q(className: "cover").Query<Label>().ToList().All(l => l.text.Length > 0), Is.True);
+                if (i == 2) yield return Capture("hint");
+                AssertNothingOverlaps();
+                Press(_app.Root.Q<Button>("play"));
+                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1));
             }
+            _app.Data.Settings.Hints = false;
+            _app.ShowHome();
+            StartGame("HBBB", 3);
+            Assert.That(_app.Root.Q("hint").ClassListContains("hidden"), Is.True, "hints can be switched off");
         }
 
         [UnityTest]
@@ -654,7 +732,7 @@ namespace Seep.PlayTests
             _app.Back();
             yield return Capture("pause-tutorial");
             string[] texts = _app.Root.Q(className: "menu-buttons").Query<Label>().ToList().Select(l => l.text).Concat(_app.Root.Q(className: "menu-buttons").Query<Button>().ToList().Select(b => b.text)).ToArray();
-            Assert.That(texts, Has.None.EqualTo(Strings.Get("restart")).And.None.EqualTo(Strings.Get("concede")), "a lesson cannot be lost");
+            Assert.That(texts, Has.None.EqualTo(Strings.Get("restart")).And.None.EqualTo(Strings.Get("giveUp")), "a lesson cannot be lost");
             Click("home");
             Assert.That(_app.CurrentScreen, Is.InstanceOf<HomeScreen>());
             Assert.That((_app.Data.Profile.Games, _app.Data.Match != null), Is.EqualTo((0, true)));
@@ -718,101 +796,258 @@ namespace Seep.PlayTests
             throw new InvalidOperationException("the table is full");
         }
 
+        /// <summary>Turns go clockwise from every seat: the next player on the left, the partner opposite, the last one on the right.</summary>
         [UnityTest]
-        public IEnumerator FourPlayersSitAroundTheTable([Values("320x568", "390x844")] string size)
+        public IEnumerator PlayersSitClockwiseFromEverySeat([Values(0, 1, 2, 3)] int viewer, [Values("320x568", "390x844", "844x390")] string size)
         {
             int[] wh = size.Split('x').Select(int.Parse).ToArray();
-            yield return Launch(wh[0], wh[1]);
-            StartGame("HBBB", 3);
-            yield return Until(() => MyTurn);
-            yield return Frames(SettleFrames);
-            Rect table = _app.Root.Q(className: "table").worldBound;
-            List<Rect> seats = _app.Root.Q(className: "table").Query(className: "seat").ToList().Select(s => s.worldBound).OrderBy(r => r.center.x).ToList();
-            Assert.That(seats, Has.Count.EqualTo(3));
-            Assert.That(Mathf.Abs(seats[1].center.x - table.center.x), Is.LessThan(2), "the partner sits opposite");
-            Assert.That(seats[0].xMax < table.xMin + 70 && seats[2].xMin > table.xMax - 70, Is.True, "the opponents sit left and right");
-            Assert.That(seats[0].yMin > seats[1].yMin + 15 && seats[2].yMin > seats[1].yMin + 15, Is.True, "and lower than the partner");
-            Assert.That(seats[0].xMin >= _app.Root.worldBound.xMin && seats[2].xMax <= _app.Root.worldBound.xMax, Is.True, "inside the screen");
-            for (int i = 0; i < seats.Count; i++) for (int j = i + 1; j < seats.Count; j++) Assert.That(seats[i].Overlaps(seats[j]), Is.False);
-            yield return Capture("seats-" + size);
+            yield return Launch(wh[0], wh[1], 0.1f);
+            StartGame(string.Concat(Enumerable.Range(0, 4).Select(i => i == viewer ? 'H' : 'B')), 3, dealer: (viewer + 3) % 4);
+            int seen = 0;
+            for (int turn = 0; turn < 3; turn++)
+            {
+                float end = Time.realtimeSinceStartup + 20;
+                while (!MyTurn)
+                {
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(end));
+                    // The ring, the words and the next player always tell the same.
+                    List<VisualElement> ringed = _app.Root.Query(className: "seat-turn").ToList();
+                    string title = _app.Root.Q<Label>(className: "turn-title").text, next = _app.Root.Q<Label>(className: "turn-next").text;
+                    if (ringed.Count > 0)
+                    {
+                        Assert.That(ringed, Has.Count.EqualTo(1));
+                        int seat = Session.Seats.ToList().FindIndex(x => x.Name == ringed[0].Q<Label>(className: "seat-name").text);
+                        if (seat != viewer) Assert.That(title, Does.Contain(Session.Seats[seat].Name));
+                        if (next.StartsWith("Next: ")) Assert.That(next, Is.EqualTo("Next: " + Session.Seats[(seat + 1) % 4].Name));
+                        seen++;
+                    }
+                    yield return null;
+                }
+                yield return Frames(SettleFrames);
+                // New cards get their size in the next frame.
+                yield return Until(() => _app.Root.Query(className: "table-item").ToList().All(i => !float.IsNaN(i.worldBound.width)));
+                Rect table = _app.Root.Q(className: "table").worldBound;
+                List<VisualElement> seats = _app.Root.Q(className: "table").Query(className: "seat").ToList().OrderBy(x => x.worldBound.center.x).ToList();
+                Assert.That(seats.Select(x => x.Q<Label>(className: "seat-name").text), Is.EqualTo(new[] { 1, 2, 3 }.Select(i => Session.Seats[(viewer + i) % 4].Name)), "left, opposite, right");
+                Assert.That(Mathf.Abs(seats[1].worldBound.center.x - table.center.x), Is.LessThan(2), "the partner sits opposite");
+                Assert.That(_app.Root.Q(className: "seat-me").ClassListContains("seat-turn"), Is.True);
+                Assert.That(_app.Root.Q<Label>(className: "turn-title").text, Is.EqualTo(Strings.Get(Session.State.Phase == MatchPhase.Bidding ? "yourBid" : "yourTurn")));
+                AssertNothingOverlaps();
+                if (turn == 2) yield return Capture($"seat{viewer}-{size}");
+                PlayTurn();
+            }
+            Assert.That(seen, Is.GreaterThan(5));
         }
 
         [UnityTest]
-        public IEnumerator ADraggedCardIsPlacedAndThenTaken()
+        public IEnumerator TheGameFitsInEveryLanguageLookAndDirection([Values] Language language, [Values] Look look, [Values("360x640", "640x360")] string size, [Values] bool large)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            (_app.Data.Settings.Language, _app.Data.Settings.Look, _app.Data.Settings.LargeText) = (language, look, large);
+            _app.ApplySettings();
+            Fit();
+            yield return Frames(3);
+            string name = $"{size}-{language}-{look}{(large ? "-large" : string.Empty)}";
+            _app.Data.Settings.TutorialOffered = false;
+            _app.ShowHome();
+            yield return Frames(3);
+            yield return Capture("home-" + name);
+            StartGame("HBBB", 11);
+            for (int turn = 0; turn < 8; turn++)
+            {
+                yield return Until(() => MyTurn);
+                yield return Frames(SettleFrames);
+                AssertNothingOverlaps();
+                if (turn == 0) yield return Capture("bid-" + name);
+                if (turn == 7)
+                {
+                    yield return Capture("game-" + name);
+                    Press(_app.Root.Q<Button>("hint"));
+                    yield return Capture("hint-" + name);
+                    Press(_app.Root.Q<Button>("talk"));
+                    yield return Frames(SettleFrames);
+                    AssertNothingOverlaps();
+                    yield return Capture("talk-" + name);
+                    _app.Back();
+                    yield return null;
+                    _app.Back();
+                    yield return Capture("menu-" + name);
+                    break;
+                }
+                PlayTurn();
+            }
+        }
+
+        // ---- Messages ----
+
+        [UnityTest]
+        public IEnumerator MessagesTakeOneTapAndCoverNothing([Values("360x640", "390x844", "844x390")] string size)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            StartGame("HBBB", 11);
+            for (int turn = 0; turn < 5; turn++)
+            {
+                yield return Until(() => MyTurn);
+                PlayTurn();
+            }
+            yield return Until(() => MyTurn);
+            yield return Frames(SettleFrames);
+            string[] wanted = { "That was my house!", "Time to sweep!", "I have worst cards", "I have good cards", "Nice house", "Sweep!", "Partner help", "Sorry", "Well played", "Ha ha!" };
+            Press(_app.Root.Q<Button>("talk"));
+            yield return Frames(SettleFrames);
+            AssertNothingOverlaps();
+            Assert.That(_app.Root.Query<Label>(className: "talk-label").ToList().Select(l => l.text), Is.EqualTo(wanted));
+            yield return Capture("messages-" + size);
+            Press(_app.Root.Q<Button>("say-HaHa"));
+            Assert.That(_app.Root.Q(className: "talk"), Is.Null, "one tap sends it and closes the messages");
+            yield return Frames(3);
+            VisualElement bubble = _app.Root.Q(className: "seat-me").Q(className: "bubble");
+            Assert.That((bubble.resolvedStyle.display, bubble.Q<Label>(className: "bubble-text").text, ScreenReader.Last), Is.EqualTo((DisplayStyle.Flex, "Ha ha!", "Asha says: Ha ha!")));
+            Assert.That(_app.Root.Query(className: "table-item").ToList().Any(i => i.worldBound.Overlaps(bubble.worldBound)) || Hand().Any(c => c.worldBound.Overlaps(bubble.worldBound)), Is.False);
+            yield return Capture("said-" + size);
+            foreach (string talk in new[] { "say-Sorry", "say-FaceLaugh" })
+            {
+                Press(_app.Root.Q<Button>("talk"));
+                yield return Frames(2);
+                Press(_app.Root.Q<Button>(talk));
+            }
+            Press(_app.Root.Q<Button>("talk"));
+            yield return Frames(3);
+            Assert.That(_app.Root.Q<Label>(className: "talk-wait").text, Does.StartWith("Please wait a moment"));
+            Assert.That(_app.Root.Q<Button>("say-Sorry").enabledSelf, Is.False);
+            yield return Capture("messages-wait-" + size);
+            int plays = Session.State.PlayCount;
+            PlayTurn();
+            Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "playing goes on");
+        }
+
+        [UnityTest]
+        public IEnumerator AMutedPlayerStaysMutedOnlyWhenWanted()
         {
             yield return Launch();
+            StartGame("HBBB", 11);
+            yield return Until(() => MyTurn);
+            void Open() => Tap(_app.Root.Q(className: "table").Query(className: "seat").ToList().First(x => x.Q<Label>(className: "seat-name").text == "Priya"));
+            Open();
+            yield return Frames(2);
+            Press(_app.Root.Q("mute").Q<Button>());
+            yield return Capture("player-muted");
+            Assert.That(_app.Root.Query(className: "seat-mute").ToList().Count(m => !m.ClassListContains("hidden")), Is.EqualTo(1));
+            Assert.That(_app.Data.Settings.Muted, Is.Empty, "for this game only");
+            Press(_app.Root.Q("mute-always").Q<Button>());
+            Assert.That(_app.Data.Settings.Muted, Is.EqualTo(new[] { "Priya" }));
+            _app.Back();
+            _app.ShowSettings();
+            yield return null;
+            Press(_app.Root.Q<Button>("hidden-players"));
+            yield return Capture("hidden-players");
+            Click("unmute");
+            Assert.That(_app.Data.Settings.Muted, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator LettingGoOfADraggedCardPlaysIt([Values("390x844", "844x390")] string size)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
             StartGame("HB", 4);
             yield return Until(() => MyTurn);
             PlayTurn();
-            bool placed = false, picked = false, back = false, refused = false, nothing = false;
-            for (int turn = 0; turn < 40 && !(placed && picked && back && refused && nothing); turn++)
+            bool onCard = false, onPile = false, back = false, refused = false, wrong = false, thrown = false;
+            for (int turn = 0; turn < 60 && !(onCard && onPile && back && refused && wrong && thrown); turn++)
             {
                 yield return Until(() => !(_app.CurrentScreen is GameScreen) || (MyTurn && Session.State.IsPlaying && Hand().Count == Session.State.Hand.Count));
-                if (!(_app.CurrentScreen is GameScreen)) break;
-                yield return Frames(3);
+                if (!(_app.CurrentScreen is GameScreen))
+                {
+                    StartGame("HB", 40 + turn);
+                    yield return Until(() => MyTurn);
+                    PlayTurn();
+                    continue;
+                }
+                yield return Frames(SettleFrames);
                 TurnContext rules = Session.State.Turn;
                 int plays = Session.State.PlayCount;
                 Rect table = _app.Root.Q(className: "table").worldBound;
                 Vector2 pile = _app.Root.Q("pile").worldBound.center;
-                Label toast = _app.Root.Q<Label>(className: "toast");
+                VisualElement cover = _app.Root.Q(className: "cover");
                 CardView dead = Hand().FirstOrDefault(v => MoveRules.Legal(rules, v.Card).Count == 0);
                 if (dead != null && !refused)
                 {
                     Assert.That(Table.BeginDrag(dead), Is.False, "a card without a move stays in the hand");
-                    Assert.That(toast.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex), "and the game says why");
+                    Assert.That(cover.ClassListContains("cover-reason"), Is.True, "and the game says why");
                     refused = true;
                 }
-                CardView thrown = Hand().FirstOrDefault(v => MoveRules.Legal(rules, v.Card).Count > 0 && MoveRules.Legal(rules, v.Card).All(m => m.Kind != MoveKind.Capture));
-                if (thrown != null && !nothing)
-                {
-                    Assert.That(Table.BeginDrag(thrown), Is.True);
-                    Table.Drop(pile);
-                    Assert.That((Session.State.PlayCount, toast.text), Is.EqualTo((plays, Strings.Get("whyNothingToPick", Strings.Name(thrown.Card)))), "nothing to pick up");
-                    nothing = true;
-                }
-                CardView card = Hand().Where(v => MoveRules.Legal(rules, v.Card).Count > 0).OrderByDescending(v => MoveRules.Legal(rules, v.Card).Count(m => m.Kind == MoveKind.Capture) == 1).First();
-                List<Move> moves = MoveRules.Legal(rules, card.Card);
+                CardView card = Hand().First(v => MoveRules.Legal(rules, v.Card).Count > 0);
                 if (!back)
                 {
+                    Vector2 home = card.worldBound.center;
                     Assert.That(Table.BeginDrag(card), Is.True);
                     Table.DragTo(FreeSpot());
-                    yield return null;
-                    Assert.That(card.worldBound.Overlaps(table), Is.True, "the card follows the finger");
-                    if (moves.Any(m => m.Loose.Count > 0)) Assert.That(_app.Root.Query(className: "card-hint").ToList(), Is.Not.Empty, "usable cards light up");
-                    yield return Capture("drag");
-                    Table.Drop(_app.Root.Q(className: "hand").worldBound.center);
                     yield return Frames(2);
-                    Assert.That((Session.State.PlayCount, _app.Root.Query(className: "card-hint").ToList().Count, _app.Root.Q<Button>("play")), Is.EqualTo((plays, 0, (Button)null)), "dropped outside the table: nothing happens");
+                    Assert.That(card.worldBound.Overlaps(table), Is.True, "the card follows the finger");
+                    yield return Capture("drag-" + size);
+                    Table.Drop(_app.Root.Q(className: "hand").worldBound.center);
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    Assert.That((Session.State.PlayCount, _app.Root.Query(className: "card-hint").ToList().Count), Is.EqualTo((plays, 0)), "let go over the hand: nothing happens");
+                    Assert.That(Vector2.Distance(card.worldBound.center, home), Is.LessThan(1), "and the card is where it was");
                     back = true;
                 }
-                Assert.That(Table.BeginDrag(card), Is.True);
-                if (moves.Count(m => m.Kind == MoveKind.Capture) == 1 && !picked)
+                // A card that it cannot be used with: it goes back, and the reason is shown.
+                CardView noPair = null;
+                foreach (CardView own in Hand().Where(v => MoveRules.Legal(rules, v.Card).Count > 0))
+                    foreach (Card loose in Session.State.Table.Loose)
+                        if (!wrong && noPair == null && MoveDraft.Start(rules, own.Card).With(loose) == null) (noPair, card) = (_app.Root.Query<CardView>(className: "table-item").ToList().First(v => v.Card == loose), own);
+                if (noPair != null)
                 {
-                    Table.DragTo(pile);
-                    Assert.That(_app.Root.Q("pile").ClassListContains("pile-target"), Is.True, "the pile shows that it takes the card");
-                    Table.Drop(pile);
-                    Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "dropped on the own pile: picked up");
-                    picked = true;
-                    continue;
+                    Assert.That(Table.BeginDrag(card), Is.True);
+                    Table.Drop(noPair.worldBound.center);
+                    yield return Frames(3);
+                    Assert.That((Session.State.PlayCount, cover.ClassListContains("cover-reason")), Is.EqualTo((plays, true)), "not possible: says why");
+                    yield return Capture("drag-refused-" + size);
+                    wrong = true;
                 }
-                Vector2 spot = FreeSpot();
-                Table.Drop(spot);
-                yield return Frames(2);
-                Assert.That((Session.State.PlayCount, _app.Root.Q<Button>("play") != null), Is.EqualTo((plays, true)), "put on the table: waits for the tick");
-                yield return Frames(SettleFrames);
-                Assert.That(table.Contains(card.worldBound.min) && table.Contains(card.worldBound.max) && Vector2.Distance(card.worldBound.center, spot) < 60, Is.True, "and stays where it was put, on the table");
-                if (!placed) yield return Capture("drag-placed");
-                Press(_app.Root.Q<Button>("cancel"));
-                yield return Frames(SettleFrames);
-                Assert.That((Session.State.PlayCount, card.worldBound.Overlaps(table)), Is.EqualTo((plays, false)), "the cross takes it back");
-                Assert.That(Table.BeginDrag(card), Is.True);
-                Table.Drop(spot);
-                yield return null;
-                Press(_app.Root.Q<Button>("play"));
-                Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "the tick plays it");
-                placed = true;
+                // On a card, on the pile and on the empty felt: letting go is the move.
+                foreach (CardView own in Hand())
+                {
+                    if (Session.State.PlayCount != plays) break;
+                    MoveDraft draft = MoveDraft.Start(rules, own.Card);
+                    if (draft.Options.Count == 0) continue;
+                    Card? on = onCard ? null : Session.State.Table.Loose.Where(c => draft.With(c)?.Decided != null).Select(c => (Card?)c).FirstOrDefault();
+                    if (on.HasValue)
+                    {
+                        Move expected = draft.With(on.Value).Decided;
+                        CardView target = _app.Root.Query<CardView>(className: "table-item").ToList().First(v => v.Card == on.Value);
+                        Assert.That(Table.BeginDrag(own), Is.True);
+                        Table.DragTo(target.worldBound.center);
+                        yield return Frames(2);
+                        Assert.That(target.ClassListContains("card-target"), Is.True, "what the card is over lights up");
+                        Assert.That(_app.Root.Q<Label>(className: "ghost-text").text, Is.EqualTo(Strings.Describe(expected, Session.State.Table)), "and the words say what will happen");
+                        yield return Capture("drag-over-" + size);
+                        Table.Drop(target.worldBound.center);
+                        onCard = true;
+                    }
+                    else if (!onPile && draft.Captures.Count == 1)
+                    {
+                        Assert.That(Table.BeginDrag(own), Is.True);
+                        Table.DragTo(pile);
+                        Assert.That(_app.Root.Q("pile").ClassListContains("pile-target"), Is.True, "the pile shows that it takes the card");
+                        Table.Drop(pile);
+                        onPile = true;
+                    }
+                    else if (!thrown && draft.OnFelt != null)
+                    {
+                        Assert.That(Table.BeginDrag(own), Is.True);
+                        Table.Drop(FreeSpot());
+                        thrown = true;
+                    }
+                    else continue;
+                    Assert.That(Session.State.PlayCount, Is.EqualTo(plays + 1), "no tick and no second tap");
+                }
+                if (Session.State.PlayCount == plays && MyTurn) PlayTurn();
             }
-            Assert.That((placed, back, picked), Is.EqualTo((true, true, true)));
+            Assert.That((onCard, onPile, back, refused, wrong, thrown), Is.EqualTo((true, true, true, true, true, true)));
         }
 
         // ---- New versions ----
@@ -959,9 +1194,11 @@ namespace Seep.PlayTests
         public IEnumerator TheUpdateOfferFitsInEveryLanguage([Values] Language language)
         {
             var store = new FakeStore { State = NewVersion() };
-            yield return LaunchWith(store, 360, 640);
+            yield return Launch(360, 640);
             _app.Data.Settings.Language = language;
-            _app.ApplySettings();
+            _app.Save();
+            App.UpdateSourceOverride = store;
+            yield return KillAndReopen();
             yield return Until(() => DialogShown);
             yield return Capture("update-offer-" + language);
             Click("updateNow");
@@ -1003,7 +1240,7 @@ namespace Seep.PlayTests
             _app.Data.Profile.Name = "Asha";
             _app.Data.Settings.Players = 2;
             _app.Data.Settings.Mode = MatchMode.Normal;
-            Click("playOnline");
+            Click("online");
             yield return Capture("online-consent");
             Click("terms");
             Assert.That(_app.CurrentScreen, Is.InstanceOf<DocumentScreen>());
@@ -1013,6 +1250,7 @@ namespace Seep.PlayTests
             yield return Until(() => _app.Online.Account != null);
             yield return Capture("online-home");
             long coins = _app.Online.Account.Coins;
+            Assert.That(_app.Data.Settings.OnlineTab, Is.True);
             Press(_app.Root.Q<Button>("claim"));
             yield return Until(() => _app.Online.Account.Coins > coins);
             coins = _app.Online.Account.Coins;
@@ -1031,6 +1269,8 @@ namespace Seep.PlayTests
             yield return Both(() => friend.Account != null);
             friend.JoinRoom(_app.Online.Room.Code, null);
             yield return Both(() => friend.Room != null);
+            yield return Frames(3);
+            yield return Capture("online-waiting");
             friend.SetReady(true);
             yield return Both(() => _app.Root.Q<Button>("start")?.enabledSelf == true);
             yield return Capture("online-ready");
@@ -1053,12 +1293,14 @@ namespace Seep.PlayTests
                 {
                     if (++turns == 6)
                     {
-                        friend.Say(TableTalk.NiceSeep);
-                        yield return Both(() => _app.Root.Query<Label>(className: "bubble").ToList().Any(b => b.resolvedStyle.display == DisplayStyle.Flex));
+                        friend.Say(TableTalk.NiceHouse);
+                        VisualElement Bubble(string c) => _app.Root.Q(className: "table").Query(className: "seat").ToList().Concat(_app.Root.Query(className: "seat-me").ToList()).First(x => x.ClassListContains("seat-me") == (c == "me")).Q(className: "bubble");
+                        yield return Both(() => Bubble("friend").resolvedStyle.display == DisplayStyle.Flex);
                         yield return Capture("online-game");
-                        _app.Online.Say(TableTalk.NiceSeep, _ => { });
-                        yield return Both(() => _app.Root.Q(className: "me").Q<Label>(className: "bubble").resolvedStyle.display == DisplayStyle.Flex);
-                        Assert.That(_app.Root.Q(className: "me")[0].ClassListContains("seat"), Is.True, "speaking does not move the own picture");
+                        Press(_app.Root.Q<Button>("talk"));
+                        yield return Frames(2);
+                        Press(_app.Root.Q<Button>("say-WellPlayed"));
+                        yield return Both(() => Bubble("me").resolvedStyle.display == DisplayStyle.Flex);
                     }
                     if (turns == 10)
                     {
@@ -1077,8 +1319,8 @@ namespace Seep.PlayTests
             Assert.That(_app.Online.Account.Coins, Is.EqualTo(coins - 500).Or.EqualTo(coins).Or.EqualTo(coins + 500));
             Assert.That(_app.Online.Account.Coins + friend.Account.Coins, Is.EqualTo(coins + 10000), "no coin appears or gets lost");
             yield return Capture("online-result");
-            Click("toRoom");
-            yield return Both(() => _app.CurrentScreen is OnlineScreen);
+            Click("sameRoom");
+            yield return Both(() => _app.CurrentScreen is RoomScreen);
             yield return Capture("online-again");
         }
 

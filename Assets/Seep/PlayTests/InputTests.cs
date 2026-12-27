@@ -4,6 +4,7 @@ using Seep.UI;
 using Seep.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
@@ -60,6 +61,29 @@ namespace Seep.PlayTests
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Press();
             Assert.That(_app.CurrentScreen, Is.TypeOf<HomeScreen>());
+        }
+
+        [UnityTest]
+        public IEnumerator ASheetStandsAboveTheKeyboard()
+        {
+            float keyboard = 0;
+            App.KeyboardHeight = () => keyboard;
+            Launch();
+            yield return null;
+            VisualElement sheet = Ui.Sheet(_app.Root, "Code", new TextField());
+            yield return null;
+            float below = sheet.worldBound.yMax;
+            keyboard = Screen.height / 3f;
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.That(sheet.worldBound.yMax, Is.EqualTo(below * 2 / 3).Within(2));
+            Assert.That(sheet.Q(className: "sheet").worldBound.yMin, Is.GreaterThanOrEqualTo(0));
+            keyboard = 0;
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.That(sheet.worldBound.yMax, Is.EqualTo(below).Within(1));
         }
 
         [UnityTest]

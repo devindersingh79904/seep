@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Seep.Core.Cards;
 using Seep.Core.Engine;
+using Seep.Core.Session;
 using Seep.Core.Table;
 
 namespace Seep.Core.Bots
@@ -31,6 +32,24 @@ namespace Seep.Core.Bots
             IsFirstTurn = engine.Phase == MatchPhase.FirstTurn;
         }
 
+        private BotView(TableSnapshot s)
+        {
+            Seat = s.Seat;
+            Settings = s.Settings;
+            Hand = s.Hand;
+            Table = s.Table;
+            HandCounts = s.HandCounts;
+            HiddenSecondHands = s.SecondHandCounts.Sum();
+            Bid = s.Bid;
+            Bidder = s.Bidder;
+            PlayCount = s.PlayCount;
+            Points = s.Points;
+            Lead = s.Lead;
+            Turns = System.Array.Empty<PlayedTurn>();
+            SeenCards = s.Table.Cards.ToArray();
+            IsFirstTurn = s.Phase == MatchPhase.FirstTurn;
+        }
+
         public int Seat { get; }
         public MatchSettings Settings { get; }
         public IReadOnlyList<Card> Hand { get; }
@@ -51,6 +70,13 @@ namespace Seep.Core.Bots
 
         /// <summary>The turn as the rules see it, built only from what is in this view.</summary>
         public TurnContext Turn => new TurnContext(Hand, Table, Seat, Settings.PartnerOf(Seat), Settings.HouseLimit, IsFirstTurn ? Bid : 0);
+
+        /// <summary>What a player sees on the screen now, for a hint. It remembers no earlier cards.</summary>
+        public static BotView For(TableSnapshot state)
+        {
+            if (!state.IsMyTurn) throw new ArgumentException("a hint is only for the player whose turn it is", nameof(state));
+            return new BotView(state);
+        }
 
         /// <summary>Only for the seat whose turn it is.</summary>
         public static BotView For(MatchEngine engine, int seat)

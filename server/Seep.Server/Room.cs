@@ -58,6 +58,11 @@ public sealed class Room
     /// <summary>Who paid for the running match, by seat, also those who left it. Null for bots.</summary>
     private string?[] _started = [];
 
+    private const int KeptMessages = 40;
+
+    /// <summary>What was said here lately, for a report.</summary>
+    private readonly Queue<(string Id, TableTalk Message, DateTimeOffset At)> _said = new();
+
     private readonly DateTimeOffset _opened;
 
     private DateTimeOffset _actAt;
@@ -118,9 +123,11 @@ public sealed class Room
         CheckHost(id);
         if (IsRunning || target < 0 || target >= Seats.Length || Seats[target].IsPlaying) throw new Refused("seatTaken");
         if (bot) foreach (string player in Players.ToArray()) CheckCoins(_store.Find(player)!, true);
-        Seats[target] = new Seat { Name = bot ? pickName(Seats.Where(s => !s.IsFree).Select(s => s.Name!)) : null, Avatar = bot ? target + 1 : 0, Ready = bot };
+        Seats[target] = bot ? NewBot(target, pickName) : new Seat();
         LobbyChanged();
     }
+
+    private Seat NewBot(int seat, Func<IEnumerable<string>, string> pickName) => new() { Name = pickName(Seats.Where(s => !s.IsFree).Select(s => s.Name!)), Avatar = seat + 1, Ready = true };
 
     public void SetReady(string id, bool ready)
     {
@@ -172,13 +179,16 @@ public sealed class Room
     }
 
     /// <summary>Takes the entries and deals. The host counts as ready by starting.</summary>
-    public void Start(string id, IRandomSource rng)
+    /// <param name="pickName">Names for the bots that take the free seats, or null to refuse a table that is not full.</param>
+    public void Start(string id, IRandomSource rng, Func<IEnumerable<string>, string>? pickName = null)
     {
         CheckHost(id);
         if (IsRunning) throw new Refused("started");
-        if (Seats.Any(s => s.IsFree)) throw new Refused("notFull");
+        bool fill = Seats.Any(s => s.IsFree);
+        if (fill && pickName == null) throw new Refused("notFull");
         if (Seats.Any(s => s.IsPlaying && s.AccountId != id && !s.Ready)) throw new Refused("notReady");
-        foreach (string player in Players) CheckCoins(_store.Find(player)!, HasBots);
+        foreach (string player in Players) CheckCoins(_store.Find(player)!, HasBots || fill);
+        for (int i = 0; fill && i < Seats.Length; i++) if (Seats[i].IsFree) Seats[i] = NewBot(i, pickName!);
 
         int dealer = _match?.Engine.NextMatchDealer ?? rng.NextNonNegativeBelow(Settings.Players);
         string secret = Store.NewId() + Store.NewId();
@@ -357,9 +367,14 @@ public sealed class Room
     public void Say(string id, TableTalk message)
     {
         int seat = Array.IndexOf(Seats, SeatOf(id));
+        _said.Enqueue((id, message, _time.GetUtcNow()));
+        if (_said.Count > KeptMessages) _said.Dequeue();
         foreach (string other in Players.Where(p => p == id || !_store.HasBlocked(p, id)).ToArray())
             _send(other, new JsonObject { ["push"] = "said", ["seat"] = seat, ["message"] = message });
     }
+
+    /// <summary>The latest messages of one person, such as "14:03:07 HaHa".</summary>
+    public string SaidBy(string id) => string.Join(", ", _said.Where(s => s.Id == id).TakeLast(10).Select(s => $"{s.At:HH:mm:ss} {s.Message}"));
 
     /// <summary>The person in a seat, for blocking or reporting them.</summary>
     public string PersonAt(string asker, int seat)
@@ -379,6 +394,8 @@ public sealed class Room
         ["playing"] = IsRunning,
         ["quick"] = IsPublic,
         ["over"] = IsPublic && _match != null && !IsRunning,
+        ["bots"] = Entry == 0 || (Entry <= _economy.BotEntryMax && Players.All(p => _store.Find(p)!.Coins < _economy.BotBalanceMax)),
+        ["botsInMs"] = IsPublic && _match == null ? (long)Math.Max(0, (_opened.AddSeconds(_options.QuickSeconds) - _time.GetUtcNow()).TotalMilliseconds) : 0,
         ["seats"] = DescribeSeats(),
     };
 
@@ -468,17 +485,17 @@ public sealed class Room
     }
 
     private static void Sit(Seat seat, Account account) =>
-        (seat.AccountId, seat.Name, seat.Avatar, seat.Ready) = (account.Id, account.Name, account.Avatar, false);
+        (seat.AccountId, seat.Name, seat.Avatar) = (account.Id, account.Name, account.Avatar);
 
     private void PickHost()
     {
         if (!Players.Contains(HostId)) HostId = Players.FirstOrDefault(_isConnected) ?? Players.FirstOrDefault();
     }
 
-    /// <summary>Everybody has to agree again when the table changes.</summary>
+    /// <summary>Where coins are at stake, everybody has to agree again when the table changes.</summary>
     private void LobbyChanged()
     {
-        foreach (Seat seat in Seats) seat.Ready = seat.IsBot;
+        foreach (Seat seat in Seats) seat.Ready = seat.IsBot || (Entry == 0 && seat.IsPlaying);
         Touch();
         SendRoom();
     }

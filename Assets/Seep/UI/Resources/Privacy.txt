@@ -17,7 +17,7 @@ When you choose Play online, our server creates an account and stores:
 - Your coins and every change to them, your daily reward, and how many online games you played, won and left.
 - The matches you are playing, so that they can go on after a lost connection.
 - If you allow notifications, the address of your phone at Google's notification service (Firebase Cloud Messaging). It is used only to tell you that it is your turn, and is removed when you switch notifications off or delete your account.
-- The players you blocked, and reports that you send or that are sent about you.
+- The players you blocked, and reports that you send or that are sent about you. A report also keeps the last ready-made messages of the reported player in that game.
 
 The server also keeps a short technical log: the time, your account number, what was requested and whether it worked. It holds no names and no cards.
 

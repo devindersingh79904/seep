@@ -332,22 +332,77 @@ namespace Seep.Server.Tests
         [Test]
         public async Task MessagesReachTheTableUnlessBlocked()
         {
-            await using Rig rig = await Rig.Start(("Server:TalksPerMinute", "3"));
+            await using Rig rig = await Rig.Start();
             Phone[] phones = await Table(rig, Two, 2);
             var heard = new List<(int, TableTalk)>();
             phones[1].Client.Said += (seat, message) => heard.Add((seat, message));
-            Assert.That(await phones[0].Ask(d => phones[0].Client.Say(TableTalk.GoodLuck, d)), Is.EqualTo("ok"));
+            Assert.That(await phones[0].Ask(d => phones[0].Client.Say(TableTalk.MyHouse, d)), Is.EqualTo("ok"));
             await Phone.Until(phones, () => heard.Count == 1);
-            Assert.That(heard[0], Is.EqualTo((0, TableTalk.GoodLuck)));
+            Assert.That(heard[0], Is.EqualTo((0, TableTalk.MyHouse)));
             Assert.That(await phones[1].Ask(d => phones[1].Client.Block(0, d)), Is.EqualTo("ok"));
             Assert.That(phones[1].Client.Account.Blocked, Is.EqualTo(new[] { "P0" }));
-            await phones[0].Ask(d => phones[0].Client.Say(TableTalk.Thanks, d));
+            await phones[0].Ask(d => phones[0].Client.Say(TableTalk.Sorry, d));
             await phones[1].Ask(d => phones[1].Client.Rename("P1", 0, d));
             Assert.That(heard, Has.Count.EqualTo(1));
-            await phones[0].Ask(d => phones[0].Client.Say(TableTalk.Thanks, d));
-            Assert.That(await phones[0].Ask(d => phones[0].Client.Say(TableTalk.Thanks, d)), Is.EqualTo("tooMany"));
             Assert.That(await phones[1].Ask(d => phones[1].Client.Unblock(0, d)), Is.EqualTo("ok"));
             Assert.That(phones[1].Client.Account.Blocked, Is.Empty);
+        }
+
+        [Test]
+        public async Task TooManyMessagesHaveToWaitAlsoAfterReconnecting()
+        {
+            await using Rig rig = await Rig.Start();
+            Phone[] phones = await Table(rig, Two, 2);
+            var heard = new List<TableTalk>();
+            phones[1].Client.Said += (_, message) => heard.Add(message);
+            Phone sender = phones[0];
+            foreach (TableTalk talk in new[] { TableTalk.HaHa, TableTalk.HaHa, TableTalk.FaceLaugh, TableTalk.Sweep }) Assert.That(await sender.Ask(d => sender.Client.Say(talk, d)), Is.EqualTo("ok"));
+            JsonObject refused = await sender.Answer(d => sender.Client.Say(TableTalk.Sorry, d));
+            Assert.That((Phone.Error(refused), refused.Int("wait")), Is.EqualTo(("tooMany", 10)).Or.EqualTo(("tooMany", 9)));
+            sender.Client.Disconnect();
+            await sender.Connect();
+            Assert.That(await sender.Ask(d => sender.Client.Say(TableTalk.Sorry, d)), Is.EqualTo("tooMany"), "connecting again does not help");
+            if (sender.Game.Phase == SessionPhase.HumanTurn || phones[1].Game.Phase == SessionPhase.HumanTurn) foreach (Phone p in phones) p.PlayRandomly();
+            rig.Time.Offset += TimeSpan.FromSeconds(10);
+            Assert.That(await sender.Ask(d => sender.Client.Say(TableTalk.Sorry, d)), Is.EqualTo("ok"));
+            await Phone.Until(phones, () => heard.Count == 4);
+            Assert.That(heard, Is.EqualTo(new[] { TableTalk.HaHa, TableTalk.FaceLaugh, TableTalk.Sweep, TableTalk.Sorry }), "the repeated one was dropped");
+        }
+
+        /// <summary>Two people and two bots: the room starts with one tap of the host.</summary>
+        [Test]
+        public async Task TheHostStartsWithBotsOnTheFreeSeats()
+        {
+            await using Rig rig = await Rig.Start(("Economy:Tables:0:Entry", "0"), ("Economy:Tables:0:MinCoins", "0"));
+            Phone host = await rig.NewPhone("P0").Connect(), guest = await rig.NewPhone("P1").Connect();
+            Assert.That(await host.Ask(d => host.Client.CreateRoom(Four, 0, false, d)), Is.EqualTo("ok"));
+            Assert.That(await guest.Ask(d => guest.Client.JoinRoom(host.Client.Room.Code, d)), Is.EqualTo("ok"));
+            await Phone.Until([host, guest], () => host.Client.Room.Seats[1].IsReady);
+            Assert.That(await guest.Ask(d => guest.Client.StartGame(true, d)), Is.EqualTo("notHost"));
+            Assert.That(await host.Ask(d => host.Client.StartGame(true, d)), Is.EqualTo("ok"));
+            await Phone.Until([host, guest], () => host.Game != null && guest.Game != null);
+            Assert.That(host.Game.Players.Select(p => p.IsBot), Is.EqualTo(new[] { false, false, true, true }));
+            Assert.That(host.Game.Players.Select(p => p.Name).Distinct().Count(), Is.EqualTo(4));
+            await PlayOut([host, guest]);
+        }
+
+        [Test]
+        public async Task CoinsAtStakeNeedEverybodysYesAndDearTablesNoBots()
+        {
+            await using Rig rig = await Rig.Start();
+            Phone host = await rig.NewPhone("P0").Connect(), guest = await rig.NewPhone("P1").Connect();
+            Assert.That(await host.Ask(d => host.Client.CreateRoom(Four, 500, false, d)), Is.EqualTo("ok"));
+            Assert.That(host.Client.Room.AllowsBots, Is.True);
+            await guest.Ask(d => guest.Client.JoinRoom(host.Client.Room.Code, d));
+            Assert.That(await host.Ask(d => host.Client.StartGame(true, d)), Is.EqualTo("notReady"));
+            guest.Client.SetReady(true);
+            await Phone.Until([host, guest], () => host.Client.Room.Seats[1].IsReady);
+            Assert.That(await host.Ask(d => host.Client.StartGame(true, d)), Is.EqualTo("ok"));
+            Phone rich = await rig.NewPhone("P2").Connect();
+            Assert.That(await rich.Ask(d => rich.Client.CreateRoom(Two, 1000, false, d)), Is.EqualTo("ok"));
+            Assert.That(rich.Client.Room.AllowsBots, Is.False);
+            Assert.That(await rich.Ask(d => rich.Client.StartGame(true, d)), Is.EqualTo("botLimit"));
+            Assert.That(rich.Client.Room.Seats[1].IsFree, Is.True, "nothing changed");
         }
 
         [Test]
@@ -357,6 +412,11 @@ namespace Seep.Server.Tests
             Phone[] phones = await Table(rig, Two, 2, start: false);
             Assert.That(await phones[1].Ask(d => phones[1].Client.Report(0, ReportReason.Cheating, d)), Is.EqualTo("ok"));
             Assert.That(await phones[1].Ask(d => phones[1].Client.Report(1, ReportReason.Cheating, d)), Is.EqualTo("badRequest"), "not oneself");
+            await phones[0].Ask(d => phones[0].Client.Say(TableTalk.HaHa, d));
+            for (int i = 0; i < 2; i++) Assert.That(await phones[1].Ask(d => phones[1].Client.Report(0, ReportReason.Spam, d)), Is.EqualTo("ok"));
+            IReadOnlyList<(string Reason, string Messages)> kept = rig.Store.ReportsAbout(phones[0].Client.Account.Id);
+            Assert.That(kept.Select(r => r.Reason), Is.EqualTo(new[] { "Cheating", "Spam" }), "the same report twice counts once");
+            Assert.That(kept[1].Messages, Does.EndWith(" HaHa"));
             await phones[1].Ask(d => phones[1].Client.Block(0, d));
             foreach (Phone p in phones) p.Client.LeaveRoom();
             await Phone.Until(phones, () => phones.All(p => p.Client.Room == null));
@@ -691,11 +751,13 @@ namespace Seep.Server.Tests
             Assert.That((await third.Ask(new JsonObject { ["do"] = "hello", ["version"] = 1 })).Text("error"), Is.EqualTo("tooMany"));
         }
 
+        private static string WhatsNew(string language) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "whatsnew", "whatsnew-" + language));
+
         [Test]
         public async Task ThePagesAnswer()
         {
             await using Rig rig = await Rig.Start();
-            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/whatsnew", "Continue, Restart"), ("/whatsnew?lang=Hindi", "जारी"), ("/whatsnew?lang=Punjabi", "ਜਾਰੀ"), ("/whatsnew?lang=../terms.md", "Continue, Restart"), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
+            foreach ((string path, string text) in new[] { ("/", "Seep"), ("/privacy", "Who can see what"), ("/terms", "Who may play"), ("/delete", "Continue with Facebook"), ("/r/K7M4QX", "K7M-4QX"), ("/whatsnew", WhatsNew("en-IN")), ("/whatsnew?lang=Hindi", WhatsNew("hi-IN")), ("/whatsnew?lang=Punjabi", WhatsNew("pa")), ("/whatsnew?lang=../terms.md", WhatsNew("en-IN")), ("/health", "\"status\":200"), ("/r/<script>", "SCR-IPT") })
                 Assert.That(await rig.Browser.GetStringAsync(rig.Url + path), Does.Contain(text), path);
             Assert.That(await rig.Browser.GetStringAsync(rig.Url + "/auth/facebook/callback?state=x&code=y"), Does.Contain("did not work"));
         }

@@ -159,14 +159,19 @@ namespace Seep.Core.Tests
         [Test]
         public void EveryHandFitsASmallPhoneWithTouchableCards()
         {
-            for (int count = 0; count <= 12; count++)
+            foreach (float room in new[] { 304f, 344, 374, 544, 640, 828 })
             {
-                HandLayout l = HandLayout.For(count, 344);
-                Assert.That(l.Positions.Count, Is.EqualTo(count));
-                Assert.That(l.Width, Is.LessThanOrEqualTo(344));
-                Assert.That(l.Rows, Is.LessThanOrEqualTo(2));
-                foreach (var row in l.Positions.GroupBy(p => p.Y))
-                    Assert.That(row.Zip(row.Skip(1), (a, b) => b.X - a.X), Is.All.GreaterThanOrEqualTo(48));
+                float scale = HandLayout.For(1, room).Scale, height = HandLayout.For(1, room).Height;
+                float width = HandLayout.CardWidth * scale, tall = HandLayout.CardHeight * scale;
+                Assert.That(width, Is.GreaterThanOrEqualTo(47), "wide enough for a finger");
+                for (int count = 0; count <= 12; count++)
+                {
+                    HandLayout l = HandLayout.For(count, room);
+                    Assert.That((l.Positions.Count, l.Scale, l.Height), Is.EqualTo((count, scale, height)), "cards keep their size");
+                    Assert.That(l.Positions.All(p => p.X >= -0.01f && p.Y >= 0 && p.X + width <= room + 0.01f && p.Y + tall <= height + 0.01f), Is.True, "inside");
+                    foreach (LayoutPoint a in l.Positions)
+                        Assert.That(l.Positions.Count(b => Math.Abs(a.X - b.X) < width && Math.Abs(a.Y - b.Y) < tall), Is.EqualTo(1), "no card covers another");
+                }
             }
         }
     }
@@ -210,6 +215,8 @@ namespace Seep.Core.Tests
             (s.CardBack, s.Fast, s.TutorialOffered, s.UnderNineLoses, s.Notifications) = (CardBackStyle.Emerald, true, true, false, false);
             (s.Players, s.Mode, s.Houses, s.Level) = (2, MatchMode.Normal, HouseRule.FixTwo, BotLevel.Hard);
             (s.SortByValue, s.OnlineAccepted) = (!s.SortByValue, true);
+            (s.Look, s.LargeText, s.Hints, s.TipsSeen, s.AskFirst, s.OnlineTab, s.Entry) = (Look.Light, true, false, 5, true, true, 1000);
+            s.Muted.AddRange(new[] { "Bela", "Ravi K" });
             Assert.That(new FileSaveStore(SavePath).Save(data), Is.True);
             SaveData read = new FileSaveStore(SavePath).Load();
             foreach (var property in typeof(GameSettings).GetProperties()) Assert.That(property.GetValue(read.Settings), Is.EqualTo(property.GetValue(s)), property.Name);

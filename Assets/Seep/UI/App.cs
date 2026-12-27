@@ -28,6 +28,9 @@ namespace Seep.UI
         private const float MinimumHeightDp = 640;
         private const float ContentWidthDp = 560;
         private const float ContentHeightDp = 800;
+        private const float LargeTextScale = 1.15f;
+        private const float LargeTextFrom = 1.15f;
+        private const float WideRatio = 1.15f;
         private const float BaselineDpi = 160;
         private const float KeyboardClosingSeconds = 0.4f;
         private const string TokenKey = "online.token";
@@ -111,6 +114,7 @@ namespace Seep.UI
             {
                 Data.Settings.Language = FirstLanguage(Application.systemLanguage);
                 Data.Settings.Players = _config.DefaultPlayers;
+                Data.Settings.LargeText = SystemTextScale() >= LargeTextFrom;
             }
 
             Sounds = new SoundPlayer(gameObject);
@@ -217,8 +221,12 @@ namespace Seep.UI
             {
                 _root.EnableInClassList("backs-" + back.ToString().ToLowerInvariant(), back == s.CardBack);
             }
+            bool light = s.Look == Look.Light;
+            _root.EnableInClassList("look-light", light);
             (Color top, Color bottom) = Palette.Page(s.Theme);
-            _root.style.backgroundImage = Gradients.Vertical(top, bottom);
+            _root.style.backgroundImage = light ? new StyleBackground(StyleKeyword.None) : Gradients.Vertical(top, bottom);
+            ShowIconsFor(light);
+            FitScreen();
         }
 
         public void SettingsChanged()
@@ -235,7 +243,9 @@ namespace Seep.UI
 
         internal IReadOnlyList<string> RandomNames(int count) => PlayerNames.PickRandom(count, _config.CreateRandom(), PlayerName);
 
-        public void ShowSetup(bool family) => Show(new SetupScreen(this, family));
+        public void ShowSetup(bool family) => Show(new SetupScreen(this, family ? SetupScreen.Kind.Family : SetupScreen.Kind.Solo));
+
+        public void ShowOnlineSetup() => Show(new SetupScreen(this, SetupScreen.Kind.Online));
 
         public void ShowRules() => Show(new RulesScreen(this));
 
@@ -251,7 +261,20 @@ namespace Seep.UI
 
         // ---- Online ----
 
-        public void ShowOnline() => Show(new OnlineScreen(this));
+        /// <summary>The running match, the room, or the online side of the home page.</summary>
+        public void ShowOnline()
+        {
+            if (Online?.Game is { State: { IsOver: false } }) ResumeRemoteGame();
+            else if (Online?.Room is { IsOver: false }) Show(new RoomScreen(this));
+            else ShowHomeSide(true);
+        }
+
+        internal void ShowHomeSide(bool online)
+        {
+            Data.Settings.OnlineTab = online;
+            Save();
+            ShowHome();
+        }
 
         public void ShowHistory() => Show(new HistoryScreen(this));
 
@@ -283,7 +306,7 @@ namespace Seep.UI
         private void EnterOnline()
         {
             Online.Connect(PlayerName);
-            ShowOnline();
+            ShowHomeSide(true);
             FollowLink();
         }
 
@@ -350,26 +373,35 @@ namespace Seep.UI
             var link = new Uri(_link);
             _link = null;
             string code = link.Query.StartsWith("?code=", StringComparison.Ordinal) ? link.Query.Substring(6) : string.Empty;
-            if (!(_screen is OnlineScreen)) return;
-            if (link.Host == "room") ((OnlineScreen)_screen).Join(code);
-            if (link.Host == "login") ((OnlineScreen)_screen).FinishLogin(code, false);
+            if (!(_screen is OnlinePage page)) return;
+            if (link.Host == "room") page.Join(code);
+            if (link.Host == "login") page.FinishLogin(code, false);
         }
 
         // ---- On this phone ----
 
-        /// <summary>Opens the setup page, or first offers the unfinished match.</summary>
+        /// <summary>Starts a new match, or first offers the unfinished one.</summary>
         public void Play(bool family)
         {
+            // On a shared phone the names are needed first. Alone, one tap starts the game with the last options.
+            void New()
+            {
+                if (family) ShowSetup(true);
+                else StartSolo();
+            }
             using GameSession saved = OpenSavedMatch();
             if (saved == null)
             {
-                ShowSetup(family);
+                New();
                 return;
             }
             string where = Strings.Get(saved.Engine.Settings.Mode == MatchMode.Baazi ? "resumeBaazi" : "resumeNormal", saved.Engine.DealNumber);
             string cost = Strings.Get(saved.IsPassAndPlay ? "resumeEnds" : "resumeCost");
-            Ui.Dialog(_root, Strings.Get("resumeTitle"), where + " " + cost, Strings.Get("resumeYes"), "btn-primary", ResumeMatch, Strings.Get("newGame"), () => ShowSetup(family));
+            Ui.Dialog(_root, Strings.Get("resumeTitle"), where + " " + cost, Strings.Get("resumeYes"), "btn-primary", ResumeMatch, Strings.Get("newGame"), New);
         }
+
+        internal void StartSolo() =>
+            StartMatch(RandomNames(Data.Settings.Players - 1).Select(n => SeatConfig.Computer(n, Data.Settings.Level)).Prepend(SeatConfig.Human(PlayerName)).ToList());
 
         /// <summary>Continues the unfinished match exactly where it stopped.</summary>
         internal void ResumeMatch()
@@ -383,7 +415,7 @@ namespace Seep.UI
         }
 
         /// <summary>Null when there is no unfinished match. One that cannot be read is dropped; the score stays.</summary>
-        private GameSession OpenSavedMatch()
+        internal GameSession OpenSavedMatch()
         {
             SavedMatch saved = Data.Match;
             if (saved == null) return null;
@@ -451,7 +483,7 @@ namespace Seep.UI
             var remote = game as RemoteGame;
             if (game is GameSession session) RecordResult(session);
             int nextDealer = (game as GameSession)?.Engine.NextMatchDealer ?? 0;
-            Show(new ResultScreen(this, game.Seats, end.Result, end.Settings, duration, game.IsPassAndPlay ? -1 : game.HomeSeat, nextDealer, remote?.CoinChange, remote?.Shuffle ?? ShuffleCheck.Unknown));
+            Show(new ResultScreen(this, game.Seats, end.Result, end.Settings, duration, game.IsPassAndPlay ? -1 : game.HomeSeat, nextDealer, remote == null ? null : new OnlineResult(remote, Online)));
             if (remote != null) Online.CloseGame();
         }
 
@@ -471,7 +503,8 @@ namespace Seep.UI
             _safe.Clear();
             _safe.Add(screen.Build());
             if (!(screen is GameScreen)) SetSecure(false);
-            if (screen is OnlineScreen) FollowLink();
+            if (screen is OnlinePage) FollowLink();
+            FitWidth();
         }
 
         /// <summary>Uses real dp, shrunk on very small screens so the layout always has 360x640dp, and enlarged to fill tablets.</summary>
@@ -479,8 +512,9 @@ namespace Seep.UI
         {
             _lastSafeArea = Screen.safeArea;
             _lastSize = new Vector2Int(Screen.width, Screen.height);
+            FitWidth();
             if (CaptureTarget != null) return;
-            float scale = ScaleFor(_lastSafeArea.width, _lastSafeArea.height, Screen.dpi);
+            float scale = ScaleFor(_lastSafeArea.width, _lastSafeArea.height, Screen.dpi, Data.Settings.LargeText);
             SetScale(scale);
             _safe.style.paddingTop = (Screen.height - _lastSafeArea.yMax) / scale;
             FitBottom();
@@ -489,14 +523,64 @@ namespace Seep.UI
         }
 
         /// <summary>Keeps the page above the system bar, or above the keyboard while it is open.</summary>
-        private void FitBottom() =>
-            _safe.style.paddingBottom = Mathf.Max(CaptureTarget != null ? 0 : _lastSafeArea.yMin, _keyboardHeight) / _panel.scale;
-
-        internal static float ScaleFor(float width, float height, float dpi)
+        private void FitBottom()
         {
-            float real = Mathf.Max(1, dpi / BaselineDpi);
-            float filling = Mathf.Min(width / ContentWidthDp, height / ContentHeightDp);
-            return Mathf.Min(Mathf.Max(real, filling), Mathf.Min(width / MinimumWidthDp, height / MinimumHeightDp));
+            _safe.style.paddingBottom = Mathf.Max(CaptureTarget != null ? 0 : _lastSafeArea.yMin, _keyboardHeight) / _panel.scale;
+            // Sheets stand on the lower edge of the screen, so they have to move up too.
+            foreach (VisualElement sheet in _root.Children().Where(c => c.ClassListContains("overlay-bottom"))) sheet.style.bottom = _keyboardHeight / _panel.scale;
+        }
+
+        /// <summary>Upright pages stay narrow on a wide screen. The table, the room and everything held sideways use the whole width.</summary>
+        private void FitWidth()
+        {
+            Vector2 size = CaptureTarget != null ? new Vector2(CaptureTarget.width, CaptureTarget.height) : _lastSafeArea.size;
+            bool wide = size.x > size.y * WideRatio;
+            _root.EnableInClassList("sideways", wide);
+            _safe.EnableInClassList("safe-wide", wide && (_screen is GameScreen || _screen is RoomScreen));
+        }
+
+        /// <summary>Large text enlarges everything a step, as far as the smallest layout still fits.</summary>
+        internal static float ScaleFor(float width, float height, float dpi, bool large = false)
+        {
+            (float low, float high) = (Mathf.Min(width, height), Mathf.Max(width, height));
+            float step = large ? LargeTextScale : 1, real = Mathf.Max(1, dpi / BaselineDpi);
+            float filling = Mathf.Min(low / ContentWidthDp, high / ContentHeightDp);
+            // Upright there is more room below than sideways.
+            int spare = !large ? 0 : width > height ? 20 : 40;
+            float most = Mathf.Min(low / (MinimumWidthDp - spare), high / (MinimumHeightDp - spare * 1.5f));
+            return Mathf.Min(Mathf.Max(real, filling) * step, most);
+        }
+
+        /// <summary>The text size chosen in the phone's own settings, 1 when it is not known.</summary>
+        private static float SystemTextScale()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            using AndroidJavaObject resources = activity.Call<AndroidJavaObject>("getResources");
+            using AndroidJavaObject configuration = resources.Call<AndroidJavaObject>("getConfiguration");
+            return configuration.Get<float>("fontScale");
+#else
+            return 1;
+#endif
+        }
+
+        /// <summary>Dark signs in the phone's status bar on a light page, and light ones on a dark page.</summary>
+        private static void ShowIconsFor(bool light)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            const int lightStatusBar = 0x2000, lightNavigationBar = 0x10;
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
+            {
+                using AndroidJavaObject window = activity.Call<AndroidJavaObject>("getWindow");
+                using AndroidJavaObject view = window.Call<AndroidJavaObject>("getDecorView");
+                int flags = view.Call<int>("getSystemUiVisibility"), both = lightStatusBar | lightNavigationBar;
+                view.Call("setSystemUiVisibility", light ? flags | both : flags & ~both);
+                activity.Dispose();
+            }));
+#endif
         }
 
         internal void SetScale(float scale)

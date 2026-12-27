@@ -34,16 +34,9 @@ namespace Seep.UI.Screens
             if (_tutorial.IsFinished && !IsBusy) ShowStep();
         }
 
-        protected override bool Prefers(Move move) => !_tutorial.IsFinished && _tutorial.Teaches(move);
+        protected override bool Allows(int bid) => _tutorial.Teaches(bid);
 
-        protected override bool Accepts(int bid, Move move)
-        {
-            if (_tutorial.IsFinished) return false;
-            if (move == null ? _tutorial.Teaches(bid) : _tutorial.Teaches(move)) return true;
-            App.Haptics.Tick();
-            Toast(T("tutorialOther"));
-            return false;
-        }
+        protected override bool Allows(Move move) => _tutorial.Teaches(move);
 
         private void ShowStep()
         {

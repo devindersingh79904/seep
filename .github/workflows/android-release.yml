@@ -1,4 +1,4 @@
-# Builds the signed Android App Bundle of Seep, and can send it to the internal test track of Google Play.
+# Every change of the app on main: test, build, sign and send to Google Play, with a new version each time.
 # Setup, secrets and how to check the result: docs/release/ci.md
 name: Android release
 
@@ -6,21 +6,29 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version that players see, such as 1.0.1. Empty keeps 1.0.0.
+        description: Version that players see, such as 2.0.0. Empty counts up by itself.
         required: false
         default: ''
       upload_to_play:
-        description: Send the bundle to the internal test track of Google Play
+        description: Send the bundle to Google Play
         type: boolean
-        default: false
+        default: true
       update_priority:
         description: In-app update priority 0 to 5. From 4 the app cannot be used before it is updated.
         required: false
         default: '0'
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main]
+    # Only what changes the app. Documents, tests and the server alone make no new version.
+    paths:
+      - 'Assets/**'
+      - '!Assets/Seep/PlayTests/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - 'docs/privacy-policy.md'
+      - 'docs/terms.md'
 
-# One build at a time, so two runs can never upload in the wrong order.
+# One build at a time, so two runs can never upload in the wrong order. A newer change replaces one that is still waiting.
 concurrency: android-release
 
 permissions:
@@ -29,13 +37,53 @@ permissions:
 env:
   PACKAGE_ID: com.devinderpanesar.seep
   KEYSTORE_FILE: seep-upload.keystore
+  # The first two numbers of the version. The third counts up by itself.
+  VERSION_BASE: "1.1"
 
 jobs:
+  setup:
+    name: Secrets are set
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that everything needed is set
+        env:
+          UPLOAD: ${{ github.event_name == 'push' || inputs.upload_to_play }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          SERVER_URL: ${{ vars.SEEP_SERVER_URL }}
+          TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
+          STATUS: ${{ vars.PLAY_STATUS || 'completed' }}
+        run: |
+          missing=0
+          needed="UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD"
+          if [ "$UPLOAD" = true ]; then needed="$needed PLAY_SERVICE_ACCOUNT_JSON"; fi
+          for name in $needed; do
+            # Only the name is printed, never the value.
+            if [ -z "${!name}" ] || [ "${!name}" = CHANGE_ME ]; then echo "::error::Secret $name is not set (docs/release/ci.md)"; missing=1; fi
+          done
+          case "$SERVER_URL" in
+            https://*) ;;
+            *) echo "::error::Variable SEEP_SERVER_URL must be the https address of the game server"; missing=1 ;;
+          esac
+          case "$TRACK" in internal|alpha|beta|production) ;; *) echo "::error::Variable PLAY_TRACK must be internal, alpha, beta or production"; missing=1 ;; esac
+          case "$STATUS" in completed|draft) ;; *) echo "::error::Variable PLAY_STATUS must be completed or draft"; missing=1 ;; esac
+          exit $missing
+
   test:
-    name: Rules and server tests
+    name: Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
     # The bots play thousands of deals in these tests: about 2 minutes on a fast PC, far longer on a 2-core runner.
     timeout-minutes: 45
+    strategy:
+      matrix:
+        suite: [Server, Core]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -43,13 +91,11 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      # The short suite first, so a fault shows after one minute and not after fifteen.
-      - run: dotnet test tests/Seep.Server.Tests -c Release --nologo
-      - run: dotnet test tests/Seep.Core.Tests -c Release --nologo
+      - run: dotnet test tests/Seep.${{ matrix.suite }}.Tests -c Release --nologo
 
   build:
     name: Signed app bundle
-    needs: test
+    needs: [setup, test]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -58,28 +104,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check that everything needed is set
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          SERVER_URL: ${{ vars.SEEP_SERVER_URL }}
-        run: |
-          missing=0
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            # Only the name is printed, never the value.
-            if [ -z "${!name}" ]; then echo "::error::Secret $name is not set (docs/release/ci.md)"; missing=1; fi
-          done
-          case "$SERVER_URL" in
-            https://*) ;;
-            *) echo "::error::Variable SEEP_SERVER_URL must be the https address of the game server"; missing=1 ;;
-          esac
-          exit $missing
-
       - name: Choose the version
         id: version
         env:
@@ -87,11 +111,10 @@ jobs:
           OFFSET: ${{ vars.VERSION_CODE_OFFSET }}
         run: |
           # Every run has a higher number than the one before, so no two bundles share a version code.
-          code=$(( GITHUB_RUN_NUMBER + ${OFFSET:-0} ))
-          name="$INPUT_NAME"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then name="${GITHUB_REF_NAME#v}"; fi
-          if [ -n "$name" ] && ! echo "$name" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$'; then echo "::error::Version name must look like 1.0.1"; exit 1; fi
-          name="${name:-1.0.0}"
+          # It starts at 100, above the bundles that were built by hand.
+          code=$(( GITHUB_RUN_NUMBER + ${OFFSET:-100} ))
+          name="${INPUT_NAME:-$VERSION_BASE.$GITHUB_RUN_NUMBER}"
+          if ! echo "$name" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$'; then echo "::error::Version name must look like 1.0.1"; exit 1; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "Version $name ($code)" >> "$GITHUB_STEP_SUMMARY"
@@ -159,9 +182,9 @@ jobs:
           retention-days: 30
 
   upload:
-    name: Google Play internal test
+    name: Google Play
     needs: build
-    if: ${{ inputs.upload_to_play || (github.ref_type == 'tag' && vars.PLAY_UPLOAD_ON_TAG == 'true') }}
+    if: ${{ github.event_name == 'push' || inputs.upload_to_play }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -177,14 +200,16 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: ${{ env.PACKAGE_ID }}
           releaseFiles: Builds/seep.aab
-          tracks: internal
-          status: completed
+          releaseName: ${{ needs.build.outputs.version_name }}
+          tracks: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_STATUS || 'completed' }}
           inAppUpdatePriority: ${{ inputs.update_priority || '0' }}
           whatsNewDirectory: docs/release/whatsnew
+      - run: echo "Sent ${{ needs.build.outputs.version_name }} (${{ needs.build.outputs.version_code }}) to the ${{ vars.PLAY_TRACK || 'internal' }} track of Google Play" >> "$GITHUB_STEP_SUMMARY"
 
   notify:
     name: Tell about a failure
-    needs: [test, build, upload]
+    needs: [setup, test, build, upload]
     if: ${{ failure() || cancelled() }}
     runs-on: ubuntu-latest
     steps:

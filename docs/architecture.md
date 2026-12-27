@@ -1,6 +1,6 @@
 # Seep Architecture
 
-Android, Unity 6000.7.1f1, portrait. Solo and pass and play are offline; online play uses the server in [online.md](online.md). Rules: [game-rules.md](game-rules.md). Logging: [logging.md](logging.md). Dependencies point inwards only: UI, Persistence, Audio and Haptics use Core; Core uses nothing.
+Android, Unity 6000.7.1f1, upright and sideways. Solo and pass and play are offline; online play uses the server in [online.md](online.md). Rules: [game-rules.md](game-rules.md). Logging: [logging.md](logging.md). Dependencies point inwards only: UI, Persistence, Audio and Haptics use Core; Core uses nothing.
 
 ## 1. Assemblies
 
@@ -45,8 +45,8 @@ The same decks and commands always give the same result.
 
 ## 5. Layout and input
 
-- Real dp, at least 360x640dp, enlarged on tablets, inside the safe area, portrait only.
-- The viewer sits at the bottom, the next player on the right, the partner opposite. Two players sit opposite each other.
+- Real dp, at least 360x640dp, enlarged on tablets, inside the safe area, upright and sideways (`App.FitWidth`, classes `.sideways` and `.wide`).
+- The viewer sits at the bottom, the next player on the left, the partner opposite, clockwise. Two players sit opposite each other.
 - Input is accepted only when all events have been shown and it is a human's turn.
 - Hands on a shared phone hide as soon as the app loses focus, and `FLAG_SECURE` keeps them out of screenshots and recent apps.
 

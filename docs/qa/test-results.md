@@ -14,6 +14,25 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 27 December 2026: the whole game redesigned (SEEP-54)
+
+| Suite | Result |
+|:--|:--|
+| Rules, bots, saving | 201 passed, 0 failed |
+| Moves, 100,000 random positions | The table and the rules agree every time: 138,320 legal moves accepted, 489,956 others refused; 82,998 drops decided at once, 5,223 asked |
+| Server | 82 passed, 0 failed, 4 skipped (combinations with more people than seats) |
+| Screens in Unity: every seat, 320x568 to 800x1280, upright and sideways, four languages, both looks, large text, a full online match on a local server | 110 passed, 0 failed |
+
+**By real touch on two emulators (Android 16, 1080x2400), test build against a local server:** a full offline deal and a full online deal to the result page; coins after a win 10,000 - 500 + 1,000 = 10,500 and after a loss 9,500; two people and two bots in one room, joined by code; a message from phone to phone; app killed and back in the match; server stopped, restarted, both phones back in the match; sideways play; drag, hint, messages, daily reward.
+
+**Found on the phones and fixed:** the code box stood behind the keyboard; the keyboard stayed open after joining; the first tips covered the light bulb; "Save and go home" asked again; player plates in the wrong place after passing the phone; squashed text on the home page sideways and in Hinglish; "Tumhari baari" cut off with large text.
+
+**Build check:** a copied `Library` folder gave an app that stayed blank although Unity reported success. The build now fails in that case.
+
+**Also by hand on the emulators:** light look, Hindi, Punjabi, large text at the first start, the reason after a wrong move, the wait after three messages, an English message read in Hindi, report and block (both stored by the server, messages of a blocked player stay away).
+
+**Still not tested:** a real phone; iOS (needs a Mac); the live server with this version; the Hindi and Punjabi texts by a native speaker.
+
 ## 25 December 2026: table redesign, in-app update, release build (branch `seep-47-release-and-table`)
 
 Unity and one emulator (Seep_Phone_1, Android 16, 1080x2400) were back on the PC, so everything left open above was run.

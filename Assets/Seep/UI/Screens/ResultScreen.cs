@@ -67,7 +67,25 @@ namespace Seep.UI.Screens
         }
     }
 
-    internal sealed class ResultScreen : AppScreen
+    /// <summary>The end of an online match, kept because the server's room goes on.</summary>
+    internal sealed class OnlineResult
+    {
+        public OnlineResult(RemoteGame game, OnlineClient online)
+        {
+            (Change, Shuffle, Settings) = (game.CoinChange, game.Shuffle, game.State.Settings);
+            (Entry, IsQuick) = (online.Room?.Entry ?? 0, online.Room?.IsQuick ?? true);
+        }
+
+        /// <summary>Coins won or lost.</summary>
+        public long? Change { get; }
+
+        public ShuffleCheck Shuffle { get; }
+        public MatchSettings Settings { get; }
+        public int Entry { get; }
+        public bool IsQuick { get; }
+    }
+
+    internal sealed class ResultScreen : OnlinePage
     {
         private readonly IReadOnlyList<SeatConfig> _seats;
         private readonly MatchResult _result;
@@ -75,15 +93,13 @@ namespace Seep.UI.Screens
         private readonly TimeSpan _duration;
         private readonly int _viewer;
         private readonly int _nextDealer;
-        private readonly long? _coins;
-        private readonly ShuffleCheck _shuffle;
+        private readonly OnlineResult _online;
         private bool _left;
 
         /// <param name="viewer">The seat of the person looking, or -1 on a shared phone.</param>
-        /// <param name="coins">Online: coins won or lost.</param>
-        public ResultScreen(App app, IReadOnlyList<SeatConfig> seats, MatchResult result, MatchSettings settings, TimeSpan duration, int viewer, int nextDealer, long? coins, ShuffleCheck shuffle) : base(app)
+        public ResultScreen(App app, IReadOnlyList<SeatConfig> seats, MatchResult result, MatchSettings settings, TimeSpan duration, int viewer, int nextDealer, OnlineResult online) : base(app)
         {
-            (_seats, _result, _settings, _duration, _viewer, _nextDealer, _coins, _shuffle) = (seats, result, settings, duration, viewer, nextDealer, coins, shuffle);
+            (_seats, _result, _settings, _duration, _viewer, _nextDealer, _online) = (seats, result, settings, duration, viewer, nextDealer, online);
         }
 
         public override VisualElement Build()
@@ -96,11 +112,6 @@ namespace Seep.UI.Screens
             VisualElement content = Ui.Box("result",
                 Ui.Box("center-row", new Icon(won ? Glyph.Trophy : Glyph.Flag, "icon icon-huge", won ? Palette.Gold : Palette.Lavender)),
                 Ui.Text(title, "title"), Ui.Text(Reason(side, names), "body center gap"));
-            if (_coins.HasValue && App.Online?.Account != null)
-            {
-                string change = _coins > 0 ? "+" + Strings.Amount(_coins.Value) : Strings.Amount(_coins.Value);
-                content.Add(Ui.Box("panel coin-result", Ui.Coins(change, "coins coins-big " + (_coins < 0 ? "coins-lost" : string.Empty)), Ui.Text(T("balance", Strings.Amount(App.Online.Account.Coins)), "body center")));
-            }
             VisualElement deals = Ui.Box("panel");
             if (_result.Deals.Count == 1) deals.Add(DealSummary.Table(_result.Deals[0], side, names));
             else foreach (DealScore deal in _result.Deals)
@@ -109,23 +120,48 @@ namespace Seep.UI.Screens
                 deals.Add(Ui.Box("sum-row", Ui.Text(T("dealNumber", deal.Number), "sum-label"), Ui.Text($"{deal.Total(side)} : {deal.Total(1 - side)}", "sum-value"), Ui.Text(lead > 0 ? "+" + lead : lead.ToString(), "sum-value")));
             }
             if (_result.Deals.Count > 0) content.Add(deals);
-            content.Add(DealSummary.Shuffle(_shuffle));
+            if (_online != null && App.Online?.Account != null) content.Add(Coins());
+            content.Add(DealSummary.Shuffle(_online?.Shuffle ?? ShuffleCheck.Unknown));
             content.Add(Ui.Text(T("playedTime", (int)_duration.TotalMinutes, _duration.Seconds.ToString("00")), "caption center"));
 
             VisualElement buttons = Ui.Box("stack");
-            if (_coins.HasValue) buttons.Add(Ui.Button(T("toRoom"), "btn-primary btn-big", () => Leave(App.ShowOnline)));
-            else
-            {
-                buttons.Add(Ui.Button(T("playAgain"), "btn-primary btn-big", () => Leave(() => App.PlayAgain(_nextDealer))));
-                buttons.Add(Ui.Button(T("home"), "btn-secondary", () => Leave(App.ShowHome)));
-            }
-            App.Sounds.Play(won || draw ? _coins > 0 ? Sound.Coins : Sound.Win : Sound.Lose);
+            if (_online == null) buttons.Add(Ui.Button(T("playAgain"), "btn-primary btn-big", () => Leave(() => App.PlayAgain(_nextDealer))));
+            else if (_online.IsQuick) buttons.Add(Ui.Button(_online.Entry == 0 ? T("playAgain") : T("playAgainFor", Strings.Amount(_online.Entry)), "btn-primary btn-big", PlayAgainOnline));
+            else buttons.Add(Ui.Button(T("sameRoom"), "btn-primary btn-big", () => Leave(App.ShowOnline)));
+            buttons.Add(Ui.Button(T("home"), "btn-secondary", OnBack));
+            App.Sounds.Play(won || draw ? _online?.Change > 0 ? Sound.Coins : Sound.Win : Sound.Lose);
             VisualElement screen = Ui.Box("screen", Ui.Scroll(content), buttons);
             if (won && !App.Data.Settings.ReduceMotion) screen.Add(new Confetti());
             return screen;
         }
 
-        public override void OnBack() => Leave(_coins.HasValue ? (Action)App.ShowOnline : App.ShowHome);
+        public override void OnBack() => Leave(() =>
+        {
+            if (_online != null) Online.LeaveRoom();
+            App.ShowHome();
+        });
+
+        /// <summary>What the game cost and brought, and what the player has now.</summary>
+        private VisualElement Coins()
+        {
+            long change = _online.Change ?? 0, back = change + _online.Entry;
+            VisualElement panel = Ui.Box("panel");
+            void Row(string label, string value, string classes = "") => panel.Add(Ui.Box("sum-row " + classes, Ui.Text(label, "sum-label"), Ui.Text(value, "sum-value")));
+            if (_online.Entry > 0)
+            {
+                Row(T("coin_entry_fee"), "-" + Strings.Amount(_online.Entry));
+                Row(T(_result.Winner == MatchResult.Draw ? "coin_refund" : "prize"), back > 0 ? "+" + Strings.Amount(back) : "0");
+            }
+            Row(T("haveNow"), Strings.Amount(App.Online.Account.Coins), "sum-total");
+            return panel;
+        }
+
+        /// <summary>A table of strangers is for one match, so this looks for a new one with the same coins.</summary>
+        private void PlayAgainOnline()
+        {
+            if (_left) return;
+            Do(done => Online.Ask(new JsonObject { ["do"] = "leave" }, _ => Online.QuickPlay(_online.Settings, _online.Entry, done)), () => Leave(App.ShowOnline));
+        }
 
         private string Reason(int side, string[] names)
         {

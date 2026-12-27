@@ -33,7 +33,7 @@ namespace Seep.Core.Engine
 
         public int HouseLimit => Houses == HouseRule.FixTwo ? FixedHouses : int.MaxValue;
 
-        /// <summary>Anticlockwise: the player on the right.</summary>
+        /// <summary>Clockwise: the player on the left.</summary>
         public int Next(int seat) => (seat + 1) % Players;
 
         /// <summary>The seat opposite, or -1 with two players.</summary>

@@ -37,6 +37,27 @@ namespace Seep.Core.Table
         public IReadOnlyList<Card> TakenBy(Move move) => move.Kind != MoveKind.Capture ? Array.Empty<Card>()
             : move.Loose.Concat(HouseOf(move.Card.Value)?.Cards ?? Array.Empty<Card>()).ToArray();
 
+        /// <summary>
+        /// How the cards of a move belong together: for a house every set it then has, also the ones that were there before; for a
+        /// capture the groups of loose cards it takes. The cards of the move must add up.
+        /// </summary>
+        public IReadOnlyList<IReadOnlyList<Card>> SetsAfter(Move move)
+        {
+            if (move.Kind == MoveKind.Throw) return Array.Empty<IReadOnlyList<Card>>();
+            if (move.Kind == MoveKind.Capture) return Sums.Split(move.Loose, move.Card.Value, move.Card.Value);
+            var sets = new List<IReadOnlyList<Card>>(HouseOf(move.HouseValue)?.Sets ?? Array.Empty<IReadOnlyList<Card>>());
+            if (move.Kind == MoveKind.Raise)
+            {
+                sets.Add(HouseOf(move.RaisedFrom).Cards.Append(move.Card).ToArray());
+                sets.AddRange(Sums.Split(move.Loose, move.HouseValue, move.HouseValue));
+                return sets;
+            }
+            List<IReadOnlyList<Card>> groups = Sums.Split(move.Loose, move.HouseValue - move.Card.Value, move.HouseValue);
+            sets.Add(groups[0].Append(move.Card).ToArray());
+            sets.AddRange(groups.Skip(1));
+            return sets;
+        }
+
         /// <summary>The table after a move whose cards add up. <paramref name="partner"/> is -1 without a partner.</summary>
         internal TableState Apply(Move move, int seat, int partner)
         {
@@ -46,23 +67,10 @@ namespace Seep.Core.Table
 
             House target = HouseOf(move.HouseValue);
             House source = move.Kind == MoveKind.Raise ? HouseOf(move.RaisedFrom) : null;
-            var sets = new List<IReadOnlyList<Card>>(target?.Sets ?? Array.Empty<IReadOnlyList<Card>>());
-            if (source != null)
-            {
-                sets.Add(source.Cards.Append(move.Card).ToArray());
-                sets.AddRange(Sums.Split(move.Loose, move.HouseValue, move.HouseValue));
-            }
-            else
-            {
-                List<IReadOnlyList<Card>> groups = Sums.Split(move.Loose, move.HouseValue - move.Card.Value, move.HouseValue);
-                sets.Add(groups[0].Append(move.Card).ToArray());
-                sets.AddRange(groups.Skip(1));
-            }
-
             IEnumerable<int> owners = target == null ? new[] { seat }
                 : target.IsOwnedBy(seat) || target.IsOwnedBy(partner) ? target.Owners
                 : target.Owners.Append(seat);
-            return new TableState(left, Houses.Where(h => h != target && h != source).Append(new House(move.HouseValue, sets, owners)));
+            return new TableState(left, Houses.Where(h => h != target && h != source).Append(new House(move.HouseValue, SetsAfter(move), owners)));
         }
     }
 }

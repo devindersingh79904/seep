@@ -150,7 +150,9 @@ namespace Seep.Editor
             PlayerSettings.companyName = "Devinder Singh Panesar";
             PlayerSettings.productName = "Seep";
             PlayerSettings.bundleVersion = config.VersionName;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, config.PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -223,12 +225,25 @@ namespace Seep.Editor
 
         private static void BuildPlayer(string path)
         {
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // With a broken Library folder Unity packs the scene without its scripts, only warns, and calls it a success: a blank app.
+            bool lost = false;
+            void Watch(string message, string stack, LogType type) => lost |= message.Contains("missing or no valid script");
+            BuildReport report;
+            Application.logMessageReceived += Watch;
+            try
             {
-                scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(),
-                locationPathName = path,
-                target = BuildTarget.Android,
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(),
+                    locationPathName = path,
+                    target = BuildTarget.Android,
+                });
+            }
+            finally
+            {
+                Application.logMessageReceived -= Watch;
+            }
+            if (lost) throw new BuildFailedException("The app would stay blank: the scene has lost its scripts. Delete the Library folder and build again.");
             if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException("Android build failed: " + report.summary.result);
         }
     }

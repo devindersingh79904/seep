@@ -49,13 +49,14 @@ namespace Seep.Core.Tests
             void Each<TEnum>(string prefix) where TEnum : struct, Enum { foreach (TEnum value in Enum.GetValues<TEnum>()) asked.Add(prefix + value); }
             Each<TableTalk>("say");
             Each<ReportReason>("report");
+            Each<HintReason>("hint");
             Each<BotLevel>(string.Empty);
             Each<MatchMode>(string.Empty);
             Each<HouseRule>(string.Empty);
             foreach (string type in new[] { "signup_bonus", "daily_reward", "refill", "purchase", "entry_fee", "prize", "refund" }) asked.Add("coin_" + type);
             for (int i = 1; i <= TutorialMatch.StepCount; i++) { asked.Add($"t{i}t"); asked.Add($"t{i}b"); }
             for (int i = 1; i <= 9; i++) { asked.Add($"r{i}t"); asked.Add($"r{i}b"); }
-            asked.RemoveWhere(k => k is "" or "coin_" or "say" or "report" or "why" or "r" or "t");
+            asked.RemoveWhere(k => k is "" or "hint" or "coin_" or "say" or "report" or "why" or "r" or "t");
             Assert.That(asked.Except(Strings.Keys), Is.Empty);
             Assert.That(asked.Count, Is.GreaterThan(200));
         }
@@ -72,11 +73,12 @@ namespace Seep.Core.Tests
         public void MovesAreDescribedInWords()
         {
             Card C(string text) { Card.TryParse(text, out Card card); return card; }
+            TableState table = Rig.Lay("9C 2D 3C", Rig.House(11, "6H 5D", 0), Rig.House(12, "10S 2H", 1));
             Assert.That(new[]
             {
-                Strings.Describe(Move.Throw(C("10D")), false), Strings.Describe(Move.Capture(C("JH"), C("9C"), C("2D")), true), Strings.Describe(Move.Capture(C("JH")), true),
-                Strings.Describe(Move.Build(C("8H"), 11, C("3C")), false), Strings.Describe(Move.Raise(C("AC"), 12), false), Strings.Describe(Move.Add(C("9D"), 9), false),
-            }, Is.EqualTo(new[] { "Throw 10♦", "Pick up house J and 9♣ 2♦", "Pick up house J", "Build house J: 8♥ + 3♣", "Raise house Q to K", "Add to pakka house 9: 9♦" }));
+                Strings.Describe(Move.Throw(C("10D")), table), Strings.Describe(Move.Capture(C("JH"), C("9C"), C("2D")), table), Strings.Describe(Move.Capture(C("QH")), table),
+                Strings.Describe(Move.Build(C("7H"), 10, C("3C")), table), Strings.Describe(Move.Raise(C("AC"), 12), table), Strings.Describe(Move.Cement(C("8D"), 11, C("3C"), C("9C"), C("2D")), table),
+            }, Is.EqualTo(new[] { "Throw 10♦", "Pick up house J and 9 + 2", "Pick up house Q", "House 10 = 7 + 3", "Raise house Q to K", "Pakka house J = (6+5) + (8+3) + (9+2)" }));
             Assert.That((Strings.Amount(100000), Strings.Amount(-500)), Is.EqualTo(("1,00,000", "-500")));
         }
 

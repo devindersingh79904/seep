@@ -173,6 +173,8 @@ namespace Seep.Core.Online
             IsPlaying = o.Flag("playing");
             IsQuick = o.Flag("quick");
             IsOver = o.Flag("over");
+            AllowsBots = o.Flag("bots");
+            BotsAt = RemoteGame.Clock() + o.Number("botsInMs") / 1000.0;
             Seats = o.Objects("seats").Select(s => new RoomSeat(s)).ToArray();
         }
 
@@ -191,6 +193,12 @@ namespace Seep.Core.Online
 
         /// <summary>A quick table is for one match. Afterwards there is nothing to wait for.</summary>
         public bool IsOver { get; }
+
+        /// <summary>Whether bots may take the free seats. They may not where many coins are at stake.</summary>
+        public bool AllowsBots { get; }
+
+        /// <summary>When bots take the free seats of a quick table, on <see cref="RemoteGame.Clock"/>.</summary>
+        public double BotsAt { get; }
 
         public IReadOnlyList<RoomSeat> Seats { get; }
         public bool IAmHost => Seats[MySeat].IsHost;
