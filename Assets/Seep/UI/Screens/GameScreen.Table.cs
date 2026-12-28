@@ -121,6 +121,8 @@ namespace Seep.UI.Screens
             else foreach (VisualElement part in new[] { _bar, _top, _table, _turnBar }) _middle.Add(part);
             // The messages have another shape in the other direction.
             CloseTalk();
+            // The hand may have got its new width before this was known, and its cards the size for the other direction.
+            _hand.schedule.Execute(() => { if (_handViews.Count > 0) RefreshHand(true); });
         }
 
         private void FillBar()

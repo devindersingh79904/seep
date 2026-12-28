@@ -257,7 +257,12 @@ namespace Seep.UI
 
         public void ShowTerms() => Show(new DocumentScreen(this, "terms", "Terms", ShowSettings));
 
-        public void ShowTutorial() => Show(new TutorialScreen(this, new TutorialMatch(PlayerName, RandomNames(1)[0], NewMatchLog())));
+        public void ShowTutorial()
+        {
+            Data.Settings.TutorialOffered = true;
+            Save();
+            Show(new TutorialScreen(this, new TutorialMatch(PlayerName, RandomNames(1)[0], NewMatchLog())));
+        }
 
         // ---- Online ----
 

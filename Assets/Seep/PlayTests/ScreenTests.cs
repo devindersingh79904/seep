@@ -1141,6 +1141,36 @@ namespace Seep.PlayTests
         }
 
         /// <summary>Like at a real table: loose cards are put together first, then a card from the hand goes on all of them.</summary>
+        [UnityTest]
+        public IEnumerator TurningThePhoneAndBackKeepsTheHandLarge()
+        {
+            yield return Launch(390, 844);
+            StartGame("HBBB", 11);
+            yield return Until(() => MyTurn);
+            yield return Frames(SettleFrames);
+            float Height() => _app.Root.Query<CardView>(className: "hand-card").ToList().First().worldBound.height;
+            float before = Height();
+            RenderTexture upright = _target, sideways = new RenderTexture(844 * PixelScale, 390 * PixelScale, 24);
+            yield return Turn(sideways);
+            Assert.That(_app.Root.Q(className: "game").ClassListContains("wide"), Is.True);
+            AssertNothingOverlaps();
+            yield return Turn(upright);
+            Object.DestroyImmediate(sideways);
+            Assert.That(Height(), Is.EqualTo(before).Within(1));
+            AssertNothingOverlaps();
+            yield return Capture("turned-back");
+
+            IEnumerator Turn(RenderTexture to)
+            {
+                App.CaptureTarget = _target = to;
+                _app.GetComponent<UIDocument>().panelSettings.targetTexture = to;
+                Fit();
+                _app.ApplySettings();
+                yield return Frames(SettleFrames);
+                yield return new WaitForSecondsRealtime(.4f);
+            }
+        }
+
         /// <summary>The finger is far from the card in the first frame after the touch, and nothing in between was seen.</summary>
         [UnityTest]
         public IEnumerator AFlickThatLeavesTheCardAtOnceStillDragsIt()
