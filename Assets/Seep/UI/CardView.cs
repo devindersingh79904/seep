@@ -206,7 +206,7 @@ namespace Seep.UI
                 return;
             }
             Vector2[] pips = Pips[(int)Card.Rank - 1];
-            float size = pips.Length == 1 ? r.width * 0.5f : r.width * (pips.Length > 8 ? 0.2f : 0.225f), edge = size / 2 + r.width * 0.055f;
+            float size = pips.Length == 1 ? r.width * 0.5f : r.width * (pips.Length > 8 ? 0.2f : 0.225f), edge = size / 2 + r.width * (small ? 0.085f : 0.055f);
             var room = Rect.MinMaxRect(corner - (Card.Rank == Rank.Ten ? 1 : 3) + size / 2, edge, r.width - edge, r.height - edge);
             if (pips.Length == 1) room = new Rect(r.width * 0.6f, r.height * 0.6f, 0, 0);
             foreach (Vector2 at in pips) SuitIcon.Paint(p, Card.Suit, _color, room.min + Vector2.Scale(at, room.size), size, at.y > 0.5f);
@@ -218,7 +218,7 @@ namespace Seep.UI
             float width = layout.width, height = layout.height;
             if (float.IsNaN(width) || width <= 0) return;
             float spread = _lifted ? 17 : 5, down = _lifted ? 13 : 2.5f;
-            var dark = new Color32(0, 10, 14, (byte)(_lifted ? 125 : 105));
+            var dark = new Color32(0, 10, 14, (byte)(_lifted ? 120 : 85));
             var clear = new Color32(0, 10, 14, 0);
             const int around = 4 * (CornerSteps + 1);
             MeshWriteData mesh = context.Allocate(around * 2, around * 6);

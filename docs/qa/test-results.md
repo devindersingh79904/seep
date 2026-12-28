@@ -14,6 +14,28 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 28 December 2026, fourth version: real cards, lifting and throwing (SEEP-54)
+
+Automatic: 138 of 138 screen tests (online ones against a local server), 201 of 201 rule tests, 82 server tests (4 skipped). Picture: `artifacts/SEEP-54/proof/real-cards.jpg`.
+
+On the emulator (Android 16, 1080x2400), builds 70 and 71, installed over build 69:
+
+| Checked | Result |
+|:--|:--|
+| Update over an older build | Saved game kept |
+| Card held, swung, put back; flick out of the hand | Leans and casts a shadow; the flick throws it |
+| Turn sideways and back during a game | Hand keeps its size (was a bug) |
+| Offline deal to the result page | Points add up to 100 |
+| Lesson opened and left | Offer is gone (was a bug) |
+| Online: daily reward, search, game, messages, leave, room with code | Works, the coins are right |
+| Internet lost during an online game | Clear message, the game goes on where it was |
+| 3-button navigation; light look, Hindi, large text, four-colour cards together | Works |
+| Crash log | No crash of the app |
+
+Found and fixed: pips cut by the corner letter, "1 cards", no Claim button in the daily reward panel, Hindi name clipped sideways.
+
+Not tested: a real phone, an iPhone, the live server, a room with a second person, how smooth it is on a slow phone, a Hindi or Punjabi reader, the older bugs R02, R03, R04 and R10 by hand on this build (their tests pass).
+
 ## 28 December 2026, third version: setup, score, rules, account and coin history redesigned, quick drags (SEEP-54)
 
 | Suite | Result |
