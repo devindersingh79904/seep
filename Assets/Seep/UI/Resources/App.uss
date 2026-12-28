@@ -150,7 +150,9 @@
 
 /* Cards */
 .card { position: relative; background-color: #FFFDF8; border-radius: 8px; border-width: 1px; border-color: rgba(17,24,39,0.4); width: 64px; height: 88px; flex-shrink: 0; }
-.corner { position: absolute; left: 1px; top: 1px; width: 26px; height: 41px; align-items: center; border-radius: 6px; background-color: #FFFDF8; }
+.corner { position: absolute; left: 1px; top: 1px; width: 26px; height: 41px; align-items: center; }
+/* The figure is left out behind the letter. Pips need no such place. */
+.card-picture .corner { border-radius: 6px; background-color: #FFFDF8; }
 .card-rank { font-size: 21px; height: 25px; margin: 0; padding: 0; letter-spacing: -1px; -unity-font-definition: resource("Fonts/Poppins-Bold"); -unity-text-align: middle-center; }
 .corner-suit { width: 15px; height: 15px; }
 /* The print keeps its place inside a thicker edge. */
@@ -165,13 +167,13 @@
 .card-figure { position: absolute; left: 17%; right: 4%; top: 4.5%; bottom: 4.5%; }
 .card-back { background-color: #7A1B36; border-width: 3px; border-color: #FFFEFA; }
 .card-lifted, .card-drag { background-color: #FFFFFF; }
-.card-lifted .corner, .card-drag .corner { background-color: #FFFFFF; }
+.card-lifted.card-picture .corner, .card-drag.card-picture .corner { background-color: #FFFFFF; }
 .card-coming { opacity: 0; }
 .table-item, .flying { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .gathering { opacity: 0.9; }
 .hand-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition-property: translate, scale, rotate; transition-duration: 170ms; transition-timing-function: ease-out-cubic; }
 .card-off { background-color: #C4CAD1; }
-.card-off .corner { background-color: #C4CAD1; }
+.card-off.card-picture .corner { background-color: #C4CAD1; }
 .card-off .card-figure { opacity: 0.55; }
 .card-rest { rotate: 6deg; }
 .under { border-width: 4px; border-color: #F5C443; }

@@ -128,6 +128,7 @@ namespace Seep.UI
             VisualElement face = Ui.Box("card-face");
             if (card.Rank >= Rank.Jack)
             {
+                AddToClassList("card-picture");
                 VisualElement figure = Ui.Box("card-figure");
                 figure.style.backgroundImage = new StyleBackground(FigureOf(card));
                 face.Add(figure);

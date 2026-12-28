@@ -283,7 +283,7 @@ namespace Seep.UI.Screens
                 if (playing && i == next) tags.Add(T("nextTag"));
                 if (i == s.Dealer) tags.Add(T("dealer"));
                 bool partner = _seats.Length == 4 && PlaceOf(i) == 2;
-                _seats[i].Show(away ? T("botPlays") : partner ? T("partner") + " · " + _counts[i] : i == _viewer && !_game.IsPassAndPlay ? T("you") + " · " + _counts[i] : bot ? T("bot") + " · " + _counts[i] : T("cards", _counts[i]), tags, playing && i == _turn, away, _counts[i]);
+                _seats[i].Show(away ? T("botPlays") : partner ? T("partner") + " · " + _counts[i] : i == _viewer && !_game.IsPassAndPlay ? T("you") + " · " + _counts[i] : bot ? T("bot") + " · " + _counts[i] : CardCount(i), tags, playing && i == _turn, away, _counts[i]);
                 _seats[i].ShowMuted(_muted.Contains(i));
             }
             // The corner of the table between the two players, so nothing has to run across the cards.
@@ -458,6 +458,8 @@ namespace Seep.UI.Screens
             PlaceStack();
             ShowTargets();
         }
+
+        private string CardCount(int seat) => _counts[seat] == 1 ? T("card") : T("cards", _counts[seat]);
 
         /// <summary>A card that stays on the table slides to its new place.</summary>
         private void Glide(VisualElement view)

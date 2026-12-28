@@ -924,7 +924,7 @@ namespace Seep.UI.Screens
             if (Paused) return;
             string name = _game.Seats[seat].Name;
             RoomSeat player = _remote != null && !_remote.Players[seat].IsBot ? _remote.Players[seat] : null;
-            string info = _game.Seats[seat].IsHuman ? T("cards", _counts[seat]) : T(_remote != null ? "botOnline" : "botInfo", T(_game.Seats[seat].Bot.ToString()));
+            string info = _game.Seats[seat].IsHuman ? CardCount(seat) : T(_remote != null ? "botOnline" : "botInfo", T(_game.Seats[seat].Bot.ToString()));
             PlayerSheet.Show(App, name, player, info, seat, seat == _viewer || (_game.IsPassAndPlay && _game.Seats[seat].IsHuman), _muted, RefreshSeats);
         }
 

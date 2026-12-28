@@ -13,6 +13,7 @@ Read in this order before changing code.
 | [ui-spec.md](ui-spec.md) | Every screen: states and behaviour |
 | [qa/rule-coverage.md](qa/rule-coverage.md) | Which test proves which rule |
 | [qa/test-results.md](qa/test-results.md) | What was tested, on what, with which numbers, and what was not |
+| [qa/regression-checklist.md](qa/regression-checklist.md) | Every bug a player found, checked before each release |
 | [privacy-policy.md](privacy-policy.md), [terms.md](terms.md) | Shown in the app and on the server (`/privacy`, `/terms`) |
 | [release/release-plan.md](release/release-plan.md) | **Owner steps**, build, checks, rollout |
 | [release/ci.md](release/ci.md) | Automatic signed build on GitHub, its secrets, upload to the internal test |

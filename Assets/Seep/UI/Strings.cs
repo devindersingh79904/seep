@@ -78,6 +78,7 @@ namespace Seep.UI
             ["dealer"] = R("Dealer", "Dealer", "बाँटने वाला", "ਵੰਡਣ ਵਾਲਾ"),
             ["away"] = R("Away", "Bahar", "बाहर", "ਬਾਹਰ"),
             ["cards"] = R("{0} cards", "{0} cards", "{0} पत्ते", "{0} ਪੱਤੇ"),
+            ["card"] = R("1 card", "1 card", "1 पत्ता", "1 ਪੱਤਾ"),
             ["points"] = R("Points", "Points", "अंक", "ਅੰਕ"),
             ["lead"] = R("Lead", "Lead", "बढ़त", "ਲੀਡ"),
             ["seepCount"] = R("Seeps: {0}", "Seep: {0}", "सीप: {0}", "ਸੀਪ: {0}"),
