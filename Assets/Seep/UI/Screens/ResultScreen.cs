@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Seep.Core.Profile;
 using Seep.Audio;
 using Seep.Core.Engine;
 using Seep.Core.Online;
@@ -113,9 +114,13 @@ namespace Seep.UI.Screens
             bool draw = _result.Winner == MatchResult.Draw, won = !draw && (_viewer < 0 || _result.Winner == side);
             string title = draw ? T("draw") : _viewer < 0 ? T("teamWins", names[_result.Winner == side ? 0 : 1]) : T(won ? "youWon" : "youLost");
 
-            VisualElement content = Ui.Box("result",
-                Ui.Box("center-row", new Icon(won ? Glyph.Trophy : Glyph.Flag, "icon icon-huge", won ? Palette.Gold : Palette.Lavender)),
-                Ui.Text(title, "title"), Ui.Text(Reason(side, names), "body center gap"));
+            // The big news on the card table: who won, the points, and the coins that came back.
+            VisualElement news = Ui.Box("result-table", new Felt(App.Data.Settings.Theme, App.Data.Settings.Look == Look.Light),
+                new Icon(won ? Glyph.Trophy : Glyph.Flag, "icon icon-huge", won ? Palette.Gold : Palette.Lavender), Ui.Text(title, "title"));
+            if (_result.Deals.Count == 1) news.Add(Ui.Box("result-score", Points(names[0], _result.Deals[0].Total(side), true), Ui.Text(":", "result-dots"), Points(names[1], _result.Deals[0].Total(1 - side), false)));
+            if (HasReason) news.Add(Ui.Text(Reason(side, names), "body center result-why"));
+            if (_online != null && Back > 0) news.Add(Ui.Coins("+" + Strings.Amount(Back), "coins result-prize"));
+            VisualElement content = Ui.Box("result", news);
             VisualElement deals = Ui.Box("panel");
             if (_result.Deals.Count == 1) deals.Add(DealSummary.Table(_result.Deals[0], side, names));
             else foreach (DealScore deal in _result.Deals)
@@ -145,10 +150,18 @@ namespace Seep.UI.Screens
             App.ShowHome();
         });
 
+        /// <summary>After a plain single deal the points already say everything.</summary>
+        private bool HasReason => _result.Deals.Count != 1 || _result.Reason == EndReason.Conceded || _result.Reason == EndReason.UnderNine;
+
+        private long Back => (_online.Change ?? 0) + _online.Entry;
+
+        private static VisualElement Points(string name, int points, bool own) =>
+            Ui.Box("result-side", Ui.Box("center-row", new TeamMark(own), Ui.Text(name, "result-name clip")), Ui.Text(points.ToString(), "result-points " + (own ? "result-ours" : "result-theirs")));
+
         /// <summary>What the game cost and brought, and what the player has now.</summary>
         private VisualElement Coins()
         {
-            long change = _online.Change ?? 0, back = change + _online.Entry;
+            long change = _online.Change ?? 0, back = Back;
             VisualElement panel = Ui.Box("panel");
             void Row(string label, string value, string classes = "") => panel.Add(Ui.Box("sum-row " + classes, Ui.Text(label, "sum-label"), Ui.Text(value, "sum-value")));
             if (_online.Entry > 0)

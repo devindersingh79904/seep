@@ -27,7 +27,7 @@ Cards: white `#FFFEFA`; ♠ ♣ `#111827`, ♥ ♦ `#B91C1C`. Four-colour cards:
 | Mark | filled circle | filled diamond |
 | Value badge on a house | gold | lavender |
 
-A pakka house has a gold border **and** a lock. A card that cannot be played is grey, and a tap on it says why.
+A pakka house has a lock. A card that cannot be played is grey, and a tap on it says why.
 
 ## Type
 Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto Sans Gurmukhi for Punjabi, and four suit symbols from Noto Sans Symbols 2. Sizes (dp): title 38, dialog title 24, heading 19, button 16 to 19, body 15, caption 13, tags on the table 11 to 12.
@@ -37,10 +37,13 @@ Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto 
 - **Choice pills:** one dark track, the selected part gold.
 - **Portrait:** initial on a colour, ring in the team colour. On a player's turn the ring turns white, and online it runs out with the time and turns red at the end.
 - **Score strip:** both teams' points and seeps, always visible. The middle shows the baazi lead.
-- **House:** a round badge with the value in the team colour, a lock when pakka, the cards, the owners' names. No sum.
+- **House:** a small fan of the last cards that make the value, four at most; a round badge with the value in the team colour, a lock when pakka, the owners' names below. No box and no sum. A tap on the house lists every card.
 - **Sheet:** slides over the bottom. Back or a tap beside it closes it.
 - **Turn bar:** the one place for words during a game. Your picture, whose turn it is, who is next, hint, sort, pile. The reason of a refused move, a hint, a tip and the choices all appear in this same place, so nothing on the table is ever covered.
-- **Drag:** the card is drawn above the finger with the result in words. Every place it fits glows and says what happens there ("Pick up"); the rest is dimmed.
+- **Drag:** the card stays under the finger and moves nothing else. Places it fits have a thin mint edge; only the one below the card turns gold and says in a few words what will happen. No dimming, no sentences. The card comes to rest a little tilted on what it was put on.
+- **Two meanings:** both stand side by side at the place while the card is over it. The side the card is let go on is the choice.
+- **Players:** round pictures standing on the table without a box, with a fan of card backs for the cards they hold.
+- **Home and result:** the same card table as in the game holds the main thing: the cards and Play, or the winner, the points and the prize.
 - **Undo:** after a pickup the turn bar shows what was picked up and Undo, with a line that runs out.
 - **Turn mark:** three small chevrons in a corner of the table point clockwise; the next player has a "Next" tag.
 - **Pile:** two card backs beside the own picture. Cards that are picked up fly there, and a card dropped on it picks up.

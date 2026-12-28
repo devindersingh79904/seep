@@ -226,7 +226,9 @@ namespace Seep.UI.Screens
             {
                 // Beside the partner or an opponent: only a seat in the other team makes a difference.
                 bool canSit = !room.IsQuick && !own && room.Seats.Count == 4;
-                view.Add(new TeamMark(own));
+                VisualElement chair = Ui.Box("room-free " + (own ? "room-free-own" : "room-free-theirs"), room.IsQuick ? new Spinner(!Settings.ReduceMotion) : (VisualElement)new Icon(Glyph.Plus));
+                chair.pickingMode = PickingMode.Ignore;
+                view.Add(chair);
                 view.Add(Words(T("freeSeat"), T(room.IsQuick ? "searchingSeat" : canSit ? "sitHere" : room.AllowsBots ? "botJoins" : "waitFull")));
                 if (canSit) view.RegisterCallback<ClickEvent>(e => { if (!(e.target is Button)) Online.TakeSeat(index); });
                 if (!room.IsQuick && room.IAmHost && room.AllowsBots)
@@ -237,8 +239,8 @@ namespace Seep.UI.Screens
                 }
                 return view;
             }
-            string state = seat.IsBot ? T("bot") : seat.IsAway ? T("away") : seat.IsHost ? T("host") : T(seat.IsReady ? "isReady" : "notReadyYet");
-            if (own && place != 0) state = T("partner") + " · " + state;
+            string state = seat.IsBot ? T("bot") : seat.IsAway ? T("away") : room.IsQuick ? string.Empty : seat.IsHost ? T("host") : T(seat.IsReady ? "isReady" : "notReadyYet");
+            if (own && place != 0) state = state.Length > 0 ? T("partner") + " · " + state : T("partner");
             view.Add(new Portrait(seat.Name, seat.Avatar, own));
             view.Add(Words(place == 0 ? T("you") : seat.Name, state));
             if (seat.IsBot && room.IAmHost && !room.IsQuick) view.Add(Ui.IconButton(Glyph.Close, string.Empty, string.Empty, () => Online.SetBot(index, false)));

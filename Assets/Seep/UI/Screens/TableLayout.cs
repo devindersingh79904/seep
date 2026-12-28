@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Seep.Core.Cards;
 using Seep.Core.Session;
 using Seep.Core.Table;
 using UnityEngine;
@@ -14,12 +15,10 @@ namespace Seep.UI.Screens
     {
         public const float HouseHeight = 108;
         public const float HouseCardWidth = 52;
-        private const float HouseMinWidth = 118;
-
-        /// <summary>The value and the lock stand left of the cards.</summary>
-        private const float Badge = 40;
-        private const float HousePadding = 7;
+        private const float HouseMinWidth = 104;
+        private const float HousePadding = 9;
         private const float Gap = 8;
+        private const int MostCards = 4;
         private const float Smallest = 0.3f;
 
         /// <summary>On a tall phone the cards on the table are larger than in the drawing.</summary>
@@ -43,20 +42,37 @@ namespace Seep.UI.Screens
 
         public IReadOnlyList<Vector2> Loose { get; }
 
-        /// <summary>The left edge of every card of a house, group by group. Groups stay apart, also when the house has to be squeezed.</summary>
+        /// <summary>
+        /// What is drawn of a house: the last cards that make its value, at most four. The badge says the rest, and a tap on the house
+        /// lists every card.
+        /// </summary>
+        public static IReadOnlyList<IReadOnlyList<Card>> LastCards(House house)
+        {
+            var shown = new List<IReadOnlyList<Card>>();
+            int count = 0;
+            foreach (IReadOnlyList<Card> set in house.Sets.Reverse())
+            {
+                if (count > 0 && count + set.Count > MostCards) break;
+                shown.Insert(0, set.Skip(set.Count - MostCards).ToList());
+                count += set.Count;
+            }
+            return shown;
+        }
+
+        /// <summary>The left edge of every card of a house that is drawn, group by group. Groups stay apart, also when the house has to be squeezed.</summary>
         public static (float[] cards, float width) House(House house, float available)
         {
             var at = new List<float>();
             float x = 0;
-            foreach (var set in house.Sets)
+            foreach (IReadOnlyList<Card> set in LastCards(house))
             {
                 for (int i = 0; i < set.Count; i++) at.Add(x + i * InGroup);
                 x += (set.Count - 1) * InGroup + NextGroup;
             }
-            float last = at[at.Count - 1], room = available - Badge - HousePadding - HouseCardWidth;
+            float last = at[at.Count - 1], room = available - 2 * HousePadding - HouseCardWidth;
             float squeeze = last > room ? Mathf.Max(0.1f, room / last) : 1;
-            float width = Mathf.Max(Mathf.Min(HouseMinWidth, available), Badge + HousePadding + HouseCardWidth + last * squeeze);
-            float left = Badge + (width - Badge - HousePadding - HouseCardWidth - last * squeeze) / 2;
+            float width = Mathf.Max(Mathf.Min(HouseMinWidth, available), 2 * HousePadding + HouseCardWidth + last * squeeze);
+            float left = HousePadding + (width - 2 * HousePadding - HouseCardWidth - last * squeeze) / 2;
             return (at.Select(a => left + a * squeeze).ToArray(), width);
         }
 

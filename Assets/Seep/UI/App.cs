@@ -355,6 +355,8 @@ namespace Seep.UI
         private void ShowRemoteGame(RemoteGame game)
         {
             SetSecure(false);
+            // A question about leaving the room has no meaning any more when the match starts.
+            if (_screen is RoomScreen) _root.Q("dialog")?.RemoveFromHierarchy();
             Show(new GameScreen(this, game));
         }
 

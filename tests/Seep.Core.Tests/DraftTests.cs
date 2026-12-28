@@ -12,7 +12,7 @@ namespace Seep.Core.Tests
     /// <summary>Putting a move together by dragging or tapping, and what the screen says about it (SEEP-54).</summary>
     public sealed class DraftTests
     {
-        private static string Text(TableState table, Move move) => Strings.Describe(move, table);
+        private static string Text(TableState table, Move move) => Strings.Describe(move, table, true);
 
         private static Move Dropped(string hand, TableState table, string card, params string[] on)
         {
@@ -71,7 +71,8 @@ namespace Seep.Core.Tests
             TableState table = Rig.Lay("5H 3C 5C");
             MoveDraft draft = MoveDraft.Start(Rig.Turn("8S QH", table), Rig.C("8S"));
             Assert.That(draft.Captures.Select(m => Text(table, m)), Is.EquivalentTo(new[] { "Pick up 5 + 3", "Pick up 5 + 3" }));
-            Assert.That(draft.Captures.Select(m => Strings.Describe(m, table, true)), Is.EquivalentTo(new[] { "Pick up 5♥ + 3♣", "Pick up 5♣ + 3♣" }));
+            Assert.That(draft.Captures.Select(m => Strings.Describe(m, table, true, true)), Is.EquivalentTo(new[] { "Pick up 5♥ + 3♣", "Pick up 5♣ + 3♣" }));
+            Assert.That(Strings.DescribeAll(draft.Captures.ToArray(), table), Is.EquivalentTo(new[] { "Pick up 5♥ + 3♣", "Pick up 5♣ + 3♣" }), "two choices never read the same");
             Assert.That(draft.With(Rig.C("5C")).Decided, Is.EqualTo(Move.Capture(Rig.C("8S"), Rig.C("5C"), Rig.C("3C"))));
         }
 

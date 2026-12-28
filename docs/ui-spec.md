@@ -1,7 +1,7 @@
 # UI Spec
 
 Look: [DESIGN.md](../DESIGN.md). Rules: [game-rules.md](game-rules.md). Texts in all languages: `Assets/Seep/UI/Strings.cs`. Pictures of the real screens: run the play tests, then see `Builds/screens`.
-Design pictures: the `Revamp3` and `Revamp4` screens in the Stitch project, copied to `artifacts/SEEP-54/stitch/`. The pictures in `artifacts/design/new/` are older and no longer followed.
+Design pictures: the `Revamp3`, `Revamp4` and `Revamp5` screens in the Stitch project, copied to `artifacts/SEEP-54/stitch/`. The pictures in `artifacts/design/new/` are older and no longer followed.
 
 | Screen | Content |
 |:--|:--|
@@ -21,8 +21,10 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 
 **Playing a card: one tap or one drag.** There is no tick and no second tap.
 
-- **Tap** a card: with one meaning it is played. With several, the turn bar offers each result in words ("House 10 = (6+4) + 10", "Pick up 5"), and one tap on it plays it. Tapping table cards narrows the choice.
-- **Drag** a card onto a card, a house, the felt or your pile and let go: that is the move. Every place where it fits glows with a short label, and the words name the result before you let go. The empty felt only throws a card, it never picks up.
+- **Tap** a card: with one meaning it is played. With several, the turn bar offers each result in words ("Build house 10", "Pick up 5"; the sum is added only where two would read the same), and one tap on it plays it. Tapping table cards narrows the choice.
+- **Drag** a card onto a card, a house, the felt or your pile and let go: that is the move. The place below the card turns gold and says what will happen. A card that cannot be thrown goes to the nearest place that takes it. The empty felt only throws a card, it never picks up.
+- **Two or three meanings on one place:** they stand side by side there while the card is over it ("Pick up house 10", "Make house 10 pakka"). Let go on the left or right side, or on the words, and that is played. Exactly in the middle it asks with buttons.
+- **Table cards can be dragged too:** put a 4 on a 6, then a 10 from the hand on both. Gathering is not a move; without a hand card that takes them together they slide back.
 - **Undo:** a pickup that was not chosen from a list waits 2.2 seconds with an Undo button. Nobody else sees it before, and online the server hears of it only then. Not in a lesson, nor in the last 5 seconds of an online turn.
 - **Over the hand, or where it fits nothing:** the card goes back and nothing changes.
 
@@ -35,7 +37,7 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 | Bidding | Four cards, four face-down cards, buttons 9 to K. One tap is the bid. Values not in the hand are disabled |
 | Redeal | The bidder's four cards, why no bid is possible, who deals again |
 | Your turn | "Your turn". Cards without a move are darker |
-| Several moves | One button per result and a cross, in the place of the turn bar |
+| Several moves | While dragging: the results side by side at the place. After a tap: one button per result and a cross, in the place of the turn bar |
 | Hint | The light bulb marks a good move, says why, and "Play it" plays it. It knows only what the player can see. Can be switched off |
 | Tip | First time only: one line in the turn bar, closed with a cross. All tips are in Rules |
 | Messages | The ten messages and four faces between the table and the turn bar. One tap sends and closes. After three in ten seconds: "Please wait a moment" with a countdown |
@@ -43,7 +45,8 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 | Not allowed | A line that says why, for example "Keep this K: you own the K house" |
 | Menu | Continue game, Rules, Home, Restart, Concede, then the settings. A game on this phone stands still; an online game goes on. A lesson has no Restart or Concede |
 | Coins | Online with an entry: coins fly from every player to the middle with the prize, at the end to the winners, and the total counts up |
-| Tap a house | Its sets, owners and points |
+| House | The last cards that make it, at most four |
+| Tap a house | All its sets, owners and points |
 | Seep | Banner with the bonus, confetti for your own team |
 | Deal over (baazi) | Card points, seeps, total, lead bar to 100. Sideways the lead bar stands beside the points; title and buttons never leave the screen |
 | Result | Winner, reason, coins won or lost, new balance, every deal, whether the shuffle check passed |

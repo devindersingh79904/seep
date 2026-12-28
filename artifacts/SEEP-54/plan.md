@@ -90,3 +90,25 @@ Taps: solo game 1, online game 1, bid 1, any clear move 1 tap or 1 drag, a move 
 | Revamp4 - Play Table Partners Opposite | 38c4b6ea1e9e4cd19467cafede0553b6 |
 | Revamp4 - Drag Preview And Undo Pickup | 716e6815a49441538b367756bd0cc810 |
 | Revamp4 - Prize Coins To The Table And Winner | 9019e6a78498466f891170f28a17bbee |
+
+## Third round, 28 December ("Revamp5")
+The owner: not user friendly, and dragging not good enough. The owner's example video was studied for its principles only; nothing was copied.
+
+| Before | Now |
+|:--|:--|
+| Labels on every target, dimming, sentences while dragging | Only the place below the card turns gold, with a few words |
+| The card was pulled towards targets | It stays under the finger and rests tilted on the place |
+| Two meanings needed a tap on a button | Let go on the left or right side of the place (owner's idea); the buttons stay for tapping |
+| Table cards could not be moved | They can be put together first |
+| Houses in dark boxes with all cards | A fan of the last cards, four at most (owner's idea) |
+| Table cards were sorted again after every move | They keep their order |
+| Players in boxes | Pictures on the table with a fan of card backs |
+| Home, room, result as lists of boxes | The same card table on all of them |
+
+Taps: a move with several meanings is now one drag, without a further tap.
+
+| Screen in Stitch | ID |
+|:--|:--|
+| Revamp5 - Home | bf005a2f151d41349ef62e3b9836614c |
+| Revamp5 - Result | a3615248968548209e430d18d8888dc4 |
+| Revamp5 - Drag with two choices | efeb36bbd6ce4ddd98532303cdde2705 |

@@ -125,7 +125,7 @@ namespace Seep.UI.Screens
             if (_summary != null) Leave();
             else if (_pauseMenu != null) ClosePauseMenu();
             else if (_talk != null) CloseTalk();
-            else if (_draft != null || _hint != null) Cancel();
+            else if (_draft != null || _hint != null || _stack.Count > 0) Cancel();
             else OpenPauseMenu();
         }
 
@@ -156,6 +156,7 @@ namespace Seep.UI.Screens
         public override void Dispose()
         {
             _finished = true;
+            Application.targetFrameRate = 60;
             if (_loop != null) App.StopCoroutine(_loop);
             if (_remote != null)
             {
@@ -306,13 +307,17 @@ namespace Seep.UI.Screens
             _action = null;
             _settled = null;
             _marked = null;
+            _sent = null;
+            Forget();
             ShowState();
+            PlaceHand();
             BeforeTurn();
             App.Sounds.Play(Sound.Turn);
             App.Haptics.Nudge();
             ScreenReader.Say(_title.text);
             _hurried = false;
             IsMyMove = true;
+            Application.targetFrameRate = Mathf.Clamp(Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value), 60, 120);
             ShowTargets();
             if (_game.State.Phase == MatchPhase.Bidding) ShowBidding();
             else ShowTip();
@@ -325,8 +330,11 @@ namespace Seep.UI.Screens
                 yield return null;
             }
             IsMyMove = false;
+            Application.targetFrameRate = 60;
             HideBidding();
+            Vector2? resting = _sent.HasValue ? _placedAt : null;
             Forget();
+            _placedAt = resting;
             // The time may have run out while a tip or a hint was shown.
             ForgetNews();
             RefreshCover();

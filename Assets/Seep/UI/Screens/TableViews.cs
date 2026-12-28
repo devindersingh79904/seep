@@ -24,6 +24,7 @@ namespace Seep.UI.Screens
         private readonly VisualElement _bubble;
         private readonly Icon _mute = new Icon(Glyph.Mute, "seat-mute hidden");
         private readonly Label _said = Ui.Text(string.Empty, "bubble-text");
+        private readonly CardFan _fan = new CardFan();
         private IVisualElementScheduledItem _hide;
 
         public SeatView(string name, int colour, bool ownTeam, Action onTap)
@@ -37,6 +38,7 @@ namespace Seep.UI.Screens
             _bubble.style.display = DisplayStyle.None;
             VisualElement text = Ui.Box("seat-text", Ui.Text(name, "seat-name"), _info);
             text.pickingMode = PickingMode.Ignore;
+            Add(_fan);
             Add(Portrait);
             Add(text);
             Add(_tags);
@@ -51,8 +53,12 @@ namespace Seep.UI.Screens
         /// <summary>Players on the left and right edge are drawn upright, so that the middle of the table stays free for the cards.</summary>
         public void StandAtSide(bool side) => EnableInClassList("seat-side", side);
 
-        public void Show(string info, IEnumerable<string> tags, bool turn, bool away)
+        /// <param name="place">1 left, 2 above, 3 right; -1 for the viewer, whose cards are in the hand.</param>
+        public void HoldFan(int place) => _fan.Open(place);
+
+        public void Show(string info, IEnumerable<string> tags, bool turn, bool away, int cards)
         {
+            _fan.Show(cards);
             _info.text = info;
             _tags.Clear();
             foreach (string tag in tags) _tags.Add(Ui.Text(tag, "seat-tag"));
@@ -91,28 +97,115 @@ namespace Seep.UI.Screens
         }
     }
 
+    /// <summary>The cards a player still holds, as a fan behind the picture that opens towards the middle of the table.</summary>
+    internal sealed class CardFan : VisualElement
+    {
+        private const float Step = 14;
+        private const float Spread = 104;
+        private const float Near = 15;
+        private const float Tall = 28;
+        private const float Wide = 19;
+
+        private int _place = -1;
+        private int _cards;
+
+        public CardFan()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("fan");
+            generateVisualContent += Draw;
+        }
+
+        public void Open(int place)
+        {
+            _place = place;
+            MarkDirtyRepaint();
+        }
+
+        public void Show(int cards)
+        {
+            if (_cards == cards) return;
+            _cards = cards;
+            MarkDirtyRepaint();
+        }
+
+        private void Draw(MeshGenerationContext context)
+        {
+            if (_place < 0 || _cards == 0) return;
+            Painter2D p = context.painter2D;
+            Vector2 centre = contentRect.center;
+            float towards = _place == 1 ? 0 : _place == 2 ? 90 : 180, radius = contentRect.width / 2, step = Mathf.Min(Step, Spread / _cards);
+            p.lineWidth = 1;
+            p.lineJoin = LineJoin.Round;
+            for (int i = 0; i < _cards; i++)
+            {
+                float angle = (towards + (i - (_cards - 1) / 2f) * step) * Mathf.Deg2Rad;
+                Vector2 along = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), across = new Vector2(-along.y, along.x);
+                float far = radius + Near, near = far - Tall;
+                Vector2 At(float a, float b) => centre + along * a + across * b;
+                p.fillColor = new Color32(0xFF, 0xFD, 0xF8, 255);
+                p.strokeColor = new Color32(0x3A, 0x10, 0x1C, 255);
+                p.BeginPath();
+                p.MoveTo(At(near, -Wide / 2));
+                p.LineTo(At(far, -Wide / 2));
+                p.LineTo(At(far, Wide / 2));
+                p.LineTo(At(near, Wide / 2));
+                p.ClosePath();
+                p.Fill();
+                p.Stroke();
+                p.fillColor = new Color32(0x7A, 0x1B, 0x36, 255);
+                p.BeginPath();
+                p.MoveTo(At(near, -Wide / 2 + 2));
+                p.LineTo(At(far - 2, -Wide / 2 + 2));
+                p.LineTo(At(far - 2, Wide / 2 - 2));
+                p.LineTo(At(near, Wide / 2 - 2));
+                p.ClosePath();
+                p.Fill();
+            }
+        }
+    }
+
     /// <summary>
-    /// A house: a round badge with its value, a lock when it is pakka, its cards in groups that each make the value, and below them
-    /// whose house it is. The colour of the badge is the colour of the team that owns it.
+    /// A house, lying as a real pile: its cards fanned out in groups that each make the value, a round badge with the value in the
+    /// colour of the team that owns it, a lock when it is pakka, and below whose house it is.
     /// </summary>
     internal sealed class HouseView : VisualElement
     {
+        private const float Tilt = 5;
+
+        private readonly House _house;
+        private readonly float _room;
+
         public HouseView(House house, float available, bool fourColour, int ownSide, Func<int, string> nameOf)
         {
+            (_house, _room) = (house, available);
             usageHints = UsageHints.DynamicTransform;
             this.With("house table-item " + (house.IsPakka ? "house-pakka" : "house-normal"));
             (float[] places, float width) = TableLayout.House(house, available);
             style.width = Width = width;
             style.height = TableLayout.HouseHeight;
             bool own = house.Owners.Any(o => MatchSettings.SideOf(o) == ownSide);
-            Add(Ui.Box("house-badge " + (own ? "house-own" : "house-theirs"), Ui.Text(Card.RankText(house.Value), "house-value")));
-            if (house.IsPakka) Add(new Icon(Glyph.Lock, "house-lock"));
             int i = 0;
-            foreach (Card card in house.Sets.SelectMany(s => s.OrderByDescending(c => c.Value).ThenBy(c => c.Suit)))
+            foreach (IReadOnlyList<Card> set in TableLayout.LastCards(house))
             {
-                var view = new CardView(card, fourColour, "house-card") { pickingMode = PickingMode.Ignore };
-                view.style.left = places[i++];
-                Add(view);
+                int inSet = 0;
+                foreach (Card card in set.OrderByDescending(c => c.Value).ThenBy(c => c.Suit))
+                {
+                    var view = new CardView(card, fourColour, "house-card") { pickingMode = PickingMode.Ignore };
+                    view.style.left = places[i++];
+                    if (set.Count > 1) view.style.rotate = new Rotate(Mathf.Lerp(-Tilt, Tilt, inSet / (set.Count - 1f)));
+                    inSet++;
+                    Add(view);
+                }
+            }
+            VisualElement badge = Ui.Box("house-badge " + (own ? "house-own" : "house-theirs"), Ui.Text(Card.RankText(house.Value), "house-value"));
+            badge.style.left = width / 2 - 17;
+            Add(badge);
+            if (house.IsPakka)
+            {
+                VisualElement locked = Ui.Box("house-lock", new Icon(Glyph.Lock, "house-lock-icon"));
+                locked.style.left = width / 2 + 14;
+                Add(locked);
             }
             VisualElement owners = Ui.Box("owners");
             foreach (int owner in house.Owners)
@@ -125,6 +218,12 @@ namespace Seep.UI.Screens
         }
 
         public float Width { get; }
+
+        public int Value => _house.Value;
+
+        /// <summary>Whether this drawing is still right, so that a house that did not change slides to its new place.</summary>
+        public bool Shows(House house, float available) => Mathf.Approximately(available, _room) && house.Value == _house.Value && house.IsPakka == _house.IsPakka
+            && house.Owners.SequenceEqual(_house.Owners) && house.Cards.SequenceEqual(_house.Cards);
     }
 
     /// <summary>Three small chevrons in the corner of the table between the player on turn and the next one, always clockwise.</summary>

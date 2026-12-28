@@ -118,6 +118,8 @@ namespace Seep.UI
             ["mCaptureHouse"] = R("Pick up house {0}", "Ghar {0} uthao", "घर {0} उठाओ", "ਘਰ {0} ਚੁੱਕੋ"),
             ["mCaptureBoth"] = R("Pick up house {0} and {1}", "Ghar {0} aur {1} uthao", "घर {0} और {1} उठाओ", "ਘਰ {0} ਅਤੇ {1} ਚੁੱਕੋ"),
             ["mBuild"] = R("House {0} = {1}", "Ghar {0} = {1}", "घर {0} = {1}", "ਘਰ {0} = {1}"),
+            ["mBuildShort"] = R("Build house {0}", "Ghar {0} banao", "घर {0} बनाओ", "ਘਰ {0} ਬਣਾਓ"),
+            ["mCementShort"] = R("Make house {0} pakka", "Ghar {0} pakka karo", "घर {0} पक्का करो", "ਘਰ {0} ਪੱਕਾ ਕਰੋ"),
             ["mRaise"] = R("Raise house {0} to {1}", "Ghar {0} ko {1} karo", "घर {0} को {1} करो", "ਘਰ {0} ਨੂੰ {1} ਕਰੋ"),
             ["mCement"] = R("Pakka house {0} = {1}", "Pakka ghar {0} = {1}", "पक्का घर {0} = {1}", "ਪੱਕਾ ਘਰ {0} = {1}"),
             ["notTogether"] = R("{0} and {1} cannot be used together now", "{0} aur {1} abhi saath nahi chal sakte", "{0} और {1} अभी साथ नहीं चल सकते", "{0} ਅਤੇ {1} ਹੁਣ ਇਕੱਠੇ ਨਹੀਂ ਚੱਲ ਸਕਦੇ"),
@@ -426,14 +428,17 @@ namespace Seep.UI
             ["undo"] = R("Undo", "Wapas lo", "वापस लो", "ਵਾਪਸ ਲਓ"),
             ["won"] = R("Won", "Jeete", "जीते", "ਜਿੱਤੇ"),
             ["hintLabel"] = R("Hint", "Hint", "संकेत", "ਸੰਕੇਤ"),
-            ["pickUpShort"] = R("Pick up", "Uthao", "उठाओ", "ਚੁੱਕੋ"),
             ["dropOnLit"] = R("Put it on a green card", "Hare card par rakho", "हरे पत्ते पर रखो", "ਹਰੇ ਪੱਤੇ ਤੇ ਰੱਖੋ"),
+            ["noCardForBoth"] = R("None of your cards can take these together", "Inke saath koi card nahi chalega", "इनके साथ तुम्हारा कोई पत्ता नहीं चलेगा", "ਇਨ੍ਹਾਂ ਨਾਲ ਤੁਹਾਡਾ ਕੋਈ ਪੱਤਾ ਨਹੀਂ ਚੱਲੇਗਾ"),
+            ["setLook"] = R("Look", "Look", "रूप", "ਰੂਪ"),
+            ["setGame"] = R("Playing", "Khel", "खेल", "ਖੇਡ"),
+            ["setSound"] = R("Sound and alerts", "Awaaz aur khabar", "आवाज़ और सूचना", "ਆਵਾਜ਼ ਅਤੇ ਸੂਚਨਾ"),
+            ["setCards"] = R("Easy to see", "Saaf dikhe", "साफ़ दिखे", "ਸਾਫ਼ ਦਿਖੇ"),
             ["nextTag"] = R("Next", "Agla", "अगला", "ਅਗਲਾ"),
             ["useBidShort"] = R("Use your bid of {0}", "Apni {0} ki boli lagao", "अपनी {0} की बोली खेलो", "ਆਪਣੀ {0} ਦੀ ਬੋਲੀ ਖੇਡੋ"),
             ["bidTap"] = R("Tap the value you bid", "Boli ka number dabao", "बोली का अंक दबाओ", "ਬੋਲੀ ਦਾ ਅੰਕ ਦਬਾਓ"),
             ["letGo"] = R("Let go to play, or back to the hand", "Chhodo to chaal, ya wapas haath me", "छोड़ो तो चाल, या वापस हाथ में", "ਛੱਡੋ ਤਾਂ ਚਾਲ, ਜਾਂ ਵਾਪਸ ਹੱਥ ਵਿੱਚ"),
             ["letGoChoose"] = R("Let go, then choose", "Chhodo, phir chuno", "छोड़ो, फिर चुनो", "ਛੱਡੋ, ਫਿਰ ਚੁਣੋ"),
-            ["ways"] = R("{0} ways", "{0} tareeke", "{0} तरीक़े", "{0} ਤਰੀਕੇ"),
             ["backToHand"] = R("Back to your hand", "Wapas haath me", "वापस हाथ में", "ਵਾਪਸ ਹੱਥ ਵਿੱਚ"),
             ["notPossible"] = R("Not possible", "Yeh nahi hoga", "यह नहीं होगा", "ਇਹ ਨਹੀਂ ਹੋਵੇਗਾ"),
             ["tryInstead"] = R("You can: {0}.", "Yeh kar sakte ho: {0}.", "यह कर सकते हो: {0}।", "ਇਹ ਕਰ ਸਕਦੇ ਹੋ: {0}।"),
@@ -537,10 +542,11 @@ namespace Seep.UI
 
         public static string OnlineError(string code) => Has("error_" + code) ? Get("error_" + code) : Has("why" + code) ? Get("why" + code, string.Empty, string.Empty) : Get("error_other");
 
-        /// <summary>What a move does, with the groups as they will lie on the table: "House 10 = (6+4) + 10".</summary>
+        /// <summary>What a move does, in as few words as possible: "Build house 10".</summary>
         /// <param name="table">The table before the move.</param>
+        /// <param name="sums">Write the groups as they will lie on the table, for when two moves would read the same: "House 10 = (6+4) + 10".</param>
         /// <param name="suits">Write the suits too, for when two moves would read the same.</param>
-        public static string Describe(Move move, TableState table, bool suits = false)
+        public static string Describe(Move move, TableState table, bool sums = false, bool suits = false)
         {
             string sum = SumText.Of(table.SetsAfter(move), suits ? Name : (System.Func<Card, string>)null);
             bool house = move.Kind == MoveKind.Capture && table.HouseOf(move.Card.Value) != null;
@@ -552,24 +558,18 @@ namespace Seep.UI
                 MoveKind.Capture when move.Loose.Count == 1 => Get("mCapture", (suits ? Name(move.Card) : Rank(move.Card.Value)) + " + " + sum),
                 MoveKind.Capture => Get("mCapture", sum),
                 MoveKind.Raise => Get("mRaise", Rank(move.RaisedFrom), Rank(move.HouseValue)),
+                MoveKind.Build when !sums => Get("mBuildShort", Rank(move.HouseValue)),
+                MoveKind.Cement when !sums => Get("mCementShort", Rank(move.HouseValue)),
                 MoveKind.Build => Get("mBuild", Rank(move.HouseValue), sum),
                 _ => Get("mCement", Rank(move.HouseValue), sum),
             };
         }
 
-        /// <summary>A word or two for a card on the table: what happens when the chosen card is put there.</summary>
-        public static string Short(IReadOnlyList<Move> moves)
-        {
-            if (moves.All(m => m.Kind == MoveKind.Capture)) return Get("pickUpShort");
-            if (moves.All(m => m.IsHouseMove && m.HouseValue == moves[0].HouseValue)) return Get("houseTitle", Rank(moves[0].HouseValue));
-            return Get("ways", moves.Count);
-        }
-
-        /// <summary>One text per move, with suits only where two of them would read the same.</summary>
+        /// <summary>One text per move, with the sum or the suits only where two of them would read the same.</summary>
         public static IReadOnlyList<string> DescribeAll(IReadOnlyList<Move> moves, TableState table)
         {
-            string[] plain = moves.Select(m => Describe(m, table)).ToArray();
-            return plain.Select((text, i) => plain.Count(t => t == text) > 1 ? Describe(moves[i], table, true) : text).ToArray();
+            string[] plain = moves.Select(m => Describe(m, table)).ToArray(), sums = moves.Select(m => Describe(m, table, true)).ToArray();
+            return plain.Select((text, i) => plain.Count(t => t == text) == 1 ? text : sums.Count(t => t == sums[i]) == 1 ? sums[i] : Describe(moves[i], table, true, true)).ToArray();
         }
 
         private static int Column(Language language) => language switch

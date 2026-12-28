@@ -14,6 +14,22 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 28 December 2026, second version: drag and drop rebuilt, new home, room and result pages (SEEP-54)
+
+| Suite | Result |
+|:--|:--|
+| Rules, bots, saving | 201 passed, 0 failed |
+| Server | 82 passed, 0 failed, 4 skipped as before |
+| Screens in Unity, with a full online match on a local server | 129 passed, 0 failed. In the last parallel run `AnOrdinaryUpdateCanWait` failed, because the runs share their saved settings; it passed when run alone |
+
+New tests: letting go on the left or right side chooses between two meanings; table cards can be put together; at most four cards of a house are drawn; just below a house is the felt. Four rule tests check the words of a move and were changed with them ("Build house 10" instead of the sum).
+
+**By touch on one emulator (Android 16, 1080x2400), test build against a local server:** the 10 on the 10 house, let go on the right: pakka at once, no tap; a refused drop shakes and says why; a table card dragged on another one; online: search, bots join, deal, the game goes on by itself after the app was closed. Screen recording of a drag: 60 pictures a second.
+
+**Found on the phone and fixed:** a card let go on the empty felt just below a house was refused, because it touched the owner's name; online, a played card slid back towards the hand until the server answered; after a match that ended while the app was closed, every online button stayed grey; the question "Leave the room?" stayed open over a match that had started; "Free seat" was cut off in the room. The last four were checked by eye, not by an automatic test.
+
+**Still not tested:** a real phone; iOS (needs a Mac); the Hindi and Punjabi texts by a native speaker.
+
 ## 28 December 2026: partners opposite, undo, prize coins (SEEP-54)
 
 | Suite | Result |

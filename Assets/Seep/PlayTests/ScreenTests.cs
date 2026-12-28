@@ -1108,6 +1108,160 @@ namespace Seep.PlayTests
             Assert.That((onCard, onPile, back, refused, wrong, thrown, undone), Is.EqualTo((true, true, true, true, true, true, true)));
         }
 
+        /// <summary>Like at a real table: loose cards are put together first, then a card from the hand goes on all of them.</summary>
+        [UnityTest]
+        public IEnumerator CardsOnTheTableCanBePutTogether([Values("390x844", "844x390")] string size)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            bool together = false, refused = false;
+            StartGame("HBBB", 7);
+            int seed = 7;
+            float end = Time.realtimeSinceStartup + 100;
+            while (!(together && refused))
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"together {together}, refused {refused}");
+                yield return null;
+                if (!(_app.CurrentScreen is GameScreen))
+                {
+                    StartGame("HBBB", ++seed);
+                    continue;
+                }
+                if (!MyTurn) continue;
+                if (!Session.State.IsPlaying)
+                {
+                    PlayTurn();
+                    continue;
+                }
+                yield return Frames(SettleFrames);
+                TurnContext rules = Session.State.Turn;
+                int plays = Session.State.PlayCount;
+                CardView ViewOf(Card card) => _app.Root.Query<CardView>(className: "table-item").ToList().First(v => v.Card == card);
+                IReadOnlyList<Card> loose = Session.State.Table.Loose;
+                foreach (Card first in loose)
+                    foreach (Card second in loose.Where(c => c != first))
+                    {
+                        if (Session.State.PlayCount != plays || !MyTurn) continue;
+                        MoveDraft Both(Card c) => MoveDraft.Start(rules, c).With(first)?.With(second);
+                        List<CardView> fitting = Hand().Where(v => Both(v.Card) != null).ToList();
+                        if (fitting.Count == 0 && refused) continue;
+                        CardView hand = fitting.FirstOrDefault(v => Both(v.Card).Decided != null);
+                        if (fitting.Count > 0 && (hand == null || together)) continue;
+                        Vector2 home = ViewOf(second).worldBound.center;
+                        Assert.That(Table.PutOnTable(ViewOf(second), ViewOf(first).worldBound.center), Is.True);
+                        yield return new WaitForSecondsRealtime(0.25f);
+                        Assert.That(Session.State.PlayCount, Is.EqualTo(plays), "gathering cards is not a move");
+                        if (hand == null)
+                        {
+                            Assert.That(Vector2.Distance(ViewOf(second).worldBound.center, home), Is.LessThan(2), "it goes back when no card of the hand takes both");
+                            refused = true;
+                            continue;
+                        }
+                        Assert.That(ViewOf(second).worldBound.Overlaps(ViewOf(first).worldBound), Is.True, "they lie on one pile");
+                        yield return Capture("pile-" + size);
+                        Move expected = Both(hand.Card).Decided;
+                        Assert.That(Table.BeginDrag(hand), Is.True);
+                        Table.DragTo(ViewOf(first).worldBound.center);
+                        yield return Frames(2);
+                        Assert.That(_app.Root.Q<Label>(className: "ghost-text").text, Is.EqualTo(Strings.Describe(expected, Session.State.Table)));
+                        Table.Drop(ViewOf(first).worldBound.center);
+                        yield return Until(() => Session.State.PlayCount > plays);
+                        together = true;
+                    }
+                if (Session.State.PlayCount == plays && MyTurn) PlayTurn();
+                yield return Until(() => !(_app.CurrentScreen is GameScreen) || Session.State.PlayCount > plays);
+            }
+        }
+
+        /// <summary>A card that could mean two things on one place: the side it is let go on decides, without another tap.</summary>
+        [UnityTest]
+        public IEnumerator TheSideOfTheDropChooses([Values("360x640", "844x390")] string size)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            int seed = 7;
+            StartGame("HBBB", seed);
+            bool side = false, middle = false, longHouse = false, below = false;
+            float end = Time.realtimeSinceStartup + 100;
+            while (!(side && middle && longHouse && below))
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"side {side}, middle {middle}, long house {longHouse}, below {below}");
+                yield return null;
+                if (!(_app.CurrentScreen is GameScreen))
+                {
+                    StartGame("HBBB", ++seed);
+                    continue;
+                }
+                if (!MyTurn) continue;
+                if (!Session.State.IsPlaying)
+                {
+                    PlayTurn();
+                    continue;
+                }
+                yield return Frames(SettleFrames);
+                int plays = Session.State.PlayCount;
+                foreach (House house in Session.State.Table.Houses)
+                {
+                    int drawn = TableLayout.LastCards(house).Sum(s => s.Count);
+                    Assert.That(drawn, Is.InRange(1, 4), "only the last cards that make the house");
+                    Assert.That(TableLayout.LastCards(house).Last().Sum(c => c.Value) == house.Value || house.Sets.Last().Count > 4, Is.True);
+                    longHouse |= house.Cards.Count > 4;
+                }
+                foreach (CardView own in Hand())
+                {
+                    // Just below a house that does not take the card is the felt.
+                    if (below || Session.State.PlayCount != plays) break;
+                    MoveDraft draft = MoveDraft.Start(Session.State.Turn, own.Card);
+                    HouseView house = _app.Root.Query<HouseView>().ToList().FirstOrDefault(h => draft.OnFelt != null && draft.Houses.Count == 0 && draft.With(Session.State.Table.HouseOf(h.Value)) == null);
+                    if (house == null) continue;
+                    Vector2 at = new Vector2(house.worldBound.center.x, house.worldBound.yMax + own.worldBound.height * 0.3f);
+                    Rect dropped = new Rect(at - own.worldBound.size / 2, own.worldBound.size);
+                    if (_app.Root.Query(className: "table-item").ToList().Any(i => i != house && i.worldBound.Overlaps(dropped)) || !_app.Root.Q(className: "table").worldBound.Contains(at)) continue;
+                    Assert.That(Table.BeginDrag(own), Is.True);
+                    Table.Drop(at);
+                    yield return Until(() => Session.State.PlayCount > plays);
+                    below = true;
+                }
+                foreach (CardView own in Hand())
+                {
+                    if (Session.State.PlayCount != plays || side && middle) break;
+                    MoveDraft draft = MoveDraft.Start(Session.State.Turn, own.Card);
+                    if (draft.Options.Count == 0) continue;
+                    CardView on = _app.Root.Query<CardView>(className: "table-item").ToList().FirstOrDefault(v => draft.With(v.Card) is { Decided: null } d && d.Options.Count == 2);
+                    if (on == null) continue;
+                    Vector2 centre = on.worldBound.center;
+                    Assert.That(Table.BeginDrag(own), Is.True);
+                    Table.DragTo(centre);
+                    yield return Frames(2);
+                    List<Label> pads = _app.Root.Query<Label>(className: "drop-pad").ToList();
+                    Assert.That((pads.Count, pads.Count(p => p.ClassListContains("drop-pad-on"))), Is.EqualTo((2, 0)), "both meanings are shown, none is chosen in the middle");
+                    foreach (Label pad in pads) Assert.That((pad.worldBound.xMin >= 0, pad.worldBound.xMax <= _app.Root.worldBound.xMax, pad.worldBound.yMin >= 0), Is.EqualTo((true, true, true)), "the words stay on the screen");
+                    if (!middle)
+                    {
+                        Table.Drop(centre);
+                        yield return Frames(2);
+                        Assert.That((Session.State.PlayCount, _app.Root.Query<Button>("choice").ToList().Count), Is.EqualTo((plays, 2)), "let go in the middle: it asks");
+                        Press(_app.Root.Q(className: "cover").Query<Button>().ToList().First(b => b.name != "choice"));
+                        yield return Frames(3);
+                        middle = true;
+                        continue;
+                    }
+                    Table.DragTo(centre + new Vector2(on.worldBound.width * 0.3f, 0));
+                    yield return Frames(2);
+                    Assert.That((pads[0].ClassListContains("drop-pad-on"), pads[1].ClassListContains("drop-pad-on")), Is.EqualTo((false, true)));
+                    yield return Capture("side-" + size);
+                    Vector2 word = pads[0].worldBound.center;
+                    Table.DragTo(word);
+                    Assert.That(pads[0].ClassListContains("drop-pad-on"), Is.True, "the words themselves take the card too");
+                    Table.Drop(word);
+                    yield return Until(() => Session.State.PlayCount > plays);
+                    side = true;
+                }
+                if (Session.State.PlayCount == plays && MyTurn) PlayTurn();
+                yield return Until(() => !(_app.CurrentScreen is GameScreen) || Session.State.PlayCount > plays);
+            }
+        }
+
         // ---- New versions ----
 
         /// <summary>Google Play, played by the test.</summary>

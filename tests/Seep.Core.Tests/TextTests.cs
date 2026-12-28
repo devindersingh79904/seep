@@ -78,7 +78,8 @@ namespace Seep.Core.Tests
             {
                 Strings.Describe(Move.Throw(C("10D")), table), Strings.Describe(Move.Capture(C("JH"), C("9C"), C("2D")), table), Strings.Describe(Move.Capture(C("QH")), table),
                 Strings.Describe(Move.Build(C("7H"), 10, C("3C")), table), Strings.Describe(Move.Raise(C("AC"), 12), table), Strings.Describe(Move.Cement(C("8D"), 11, C("3C"), C("9C"), C("2D")), table),
-            }, Is.EqualTo(new[] { "Throw 10♦", "Pick up house J and 9 + 2", "Pick up house Q", "House 10 = 7 + 3", "Raise house Q to K", "Pakka house J = (6+5) + (8+3) + (9+2)" }));
+            }, Is.EqualTo(new[] { "Throw 10♦", "Pick up house J and 9 + 2", "Pick up house Q", "Build house 10", "Raise house Q to K", "Make house J pakka" }));
+            Assert.That((Strings.Describe(Move.Build(C("7H"), 10, C("3C")), table, true), Strings.Describe(Move.Cement(C("8D"), 11, C("3C"), C("9C"), C("2D")), table, true)), Is.EqualTo(("House 10 = 7 + 3", "Pakka house J = (6+5) + (8+3) + (9+2)")));
             Assert.That((Strings.Amount(100000), Strings.Amount(-500)), Is.EqualTo(("1,00,000", "-500")));
         }
 

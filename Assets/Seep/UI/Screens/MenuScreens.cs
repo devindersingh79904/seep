@@ -20,10 +20,12 @@ namespace Seep.UI.Screens
     internal sealed class HomeScreen : OnlinePage
     {
         private const float FanHeight = 160;
+        private const float LeastFanHeight = 70;
         private static readonly string[] FanCards = { "KH", "AS", "10D", "9C" };
 
         private VisualElement _screen;
         private string _shown;
+        private string _leftRoom;
 
         public HomeScreen(App app) : base(app) { }
 
@@ -43,6 +45,12 @@ namespace Seep.UI.Screens
 
         private void Fill()
         {
+            if (OnlineSide && IsConnected && Online.Room is { IsOver: true } over && _leftRoom != over.Code)
+            {
+                // The match ended while the app was closed. Its room would keep every online button switched off.
+                _leftRoom = over.Code;
+                Online.LeaveRoom();
+            }
             // Only a real change draws the page again, so that no tap gets lost.
             OnlineAccount me = Online?.Account;
             string now = $"{OnlineSide} {Online?.Connection} {me?.Coins} {me?.Name} {me?.Avatar} {me?.CanClaimDaily} {me?.RefillSeconds == 0} {Online?.Room?.Code}";
@@ -57,16 +65,22 @@ namespace Seep.UI.Screens
                 else if (!online) App.ShowHomeSide(false);
                 if (App.CurrentScreen == this) Again();
             }).With("home-tabs"));
+            if (OnlineSide) _screen.Add(Status(me));
             ScrollView body = Ui.Scroll((OnlineSide ? OnlineParts() : OfflineParts()).ToArray());
             body.RemoveFromClassList("grow");
             body.AddToClassList("home-body");
-            _screen.Add(body);
-            _screen.Add(Fan());
+            _screen.Add(Ui.Box("home-main", OnlineSide ? OnlineTable() : OfflineTable(), body));
             _screen.Add(Ui.Box("pair home-links",
-                Ui.Button(T("learn"), "btn-secondary btn-small", App.ShowTutorial),
-                Ui.Button(T("rules"), "btn-secondary btn-small", App.ShowRules),
-                Ui.Button(T("score"), "btn-secondary btn-small", App.ShowScore)));
+                Ui.IconButton(Glyph.Star, T("learn"), "home-link", App.ShowTutorial),
+                Ui.IconButton(Glyph.Book, T("rules"), "home-link", App.ShowRules),
+                Ui.IconButton(Glyph.Chart, T("score"), "home-link", App.ShowScore)));
             if (scroll != Vector2.zero) body.schedule.Execute(() => body.scrollOffset = scroll);
+        }
+
+        /// <summary>The page opens at a card table: the cards in the middle, and "Play" right below them.</summary>
+        private VisualElement TableWith(Button play, string line, Action change)
+        {
+            return Ui.Box("home-table", new Felt(Settings.Theme, Settings.Look == Look.Light), Fan(), play, Line(line, change));
         }
 
         /// <summary>Four cards where the page has room for them. They breathe a little.</summary>
@@ -86,7 +100,12 @@ namespace Seep.UI.Screens
             }
             Move(0);
             if (!Settings.ReduceMotion) fan.schedule.Execute(() => Move(Time.realtimeSinceStartup)).Every(33);
-            fan.RegisterCallback<GeometryChangedEvent>(e => fan.style.visibility = e.newRect.height < FanHeight ? Visibility.Hidden : Visibility.Visible);
+            fan.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                float size = Mathf.Min(1, e.newRect.height / FanHeight);
+                fan.style.visibility = e.newRect.height < LeastFanHeight ? Visibility.Hidden : Visibility.Visible;
+                fan.style.scale = new Scale(new Vector3(size, size, 1));
+            });
             return fan;
         }
 
@@ -121,12 +140,15 @@ namespace Seep.UI.Screens
 
         // ---- Offline ----
 
-        private IEnumerable<VisualElement> OfflineParts()
+        private VisualElement OfflineTable()
         {
             Button play = PlayButton(() => App.Play(false));
             play.name = "playSolo";
-            yield return play;
-            yield return Line(Describe(Settings.ToMatchSettings(0)) + " · " + T("botsLine", T(Settings.Level.ToString())), () => App.ShowSetup(false));
+            return TableWith(play, Describe(Settings.ToMatchSettings(0)) + " · " + T("botsLine", T(Settings.Level.ToString())), () => App.ShowSetup(false));
+        }
+
+        private IEnumerable<VisualElement> OfflineParts()
+        {
             SavedMatch saved = App.Data.Match;
             if (saved != null)
             {
@@ -159,18 +181,22 @@ namespace Seep.UI.Screens
 
         // ---- Online ----
 
-        private IEnumerable<VisualElement> OnlineParts()
+        private CoinTable Stake => Online.Account?.Tables.FirstOrDefault(t => t.Entry == Settings.Entry) ?? Online.Account?.Tables[0];
+
+        private VisualElement OnlineTable()
         {
-            OnlineAccount me = Online.Account;
-            CoinTable table = me?.Tables.FirstOrDefault(t => t.Entry == Settings.Entry) ?? me?.Tables[0];
-            bool enough = IsConnected && me.Coins >= table.MinCoins;
-            yield return Status(me);
+            CoinTable table = Stake;
+            bool enough = IsConnected && Online.Account.Coins >= table.MinCoins;
             Button play = PlayButton(() => Do(done => Online.QuickPlay(Match, table.Entry, done), App.ShowOnline));
             play.name = "quick";
             play.SetEnabled(enough && Online.Room == null);
-            yield return play;
-            string line = Describe(Match) + (table == null ? string.Empty : " · " + Stakes(table.Entry, table.Prize));
-            yield return Line(line, App.ShowOnlineSetup);
+            return TableWith(play, Describe(Match) + (table == null ? string.Empty : " · " + Stakes(table.Entry, table.Prize)), App.ShowOnlineSetup);
+        }
+
+        private IEnumerable<VisualElement> OnlineParts()
+        {
+            CoinTable table = Stake;
+            bool enough = IsConnected && Online.Account.Coins >= table.MinCoins;
             if (IsConnected && !enough) yield return Ui.Text(T("minCoins", Strings.Amount(table.MinCoins)), "caption warn gap");
             Button friends = Ui.IconButton(Glyph.People, T("withFriends"), "btn-secondary", () => Do(done => Online.CreateRoom(Match, table.Entry, false, done), App.ShowOnline));
             Button code = Ui.IconButton(Glyph.Phone, T("enterCode"), "btn-secondary", AskCode);
@@ -602,9 +628,11 @@ namespace Seep.UI.Screens
                 app.SettingsChanged();
             });
 
-            VisualElement rules = Ui.Box("panel", Toggle("underNine", s.UnderNineLoses, v => s.UnderNineLoses = v), Ui.Text(T("underNineInfo"), "caption help"));
+            VisualElement alerts = Ui.Box("panel set-list", Toggle("sound", s.Sound, v => s.Sound = v), Toggle("vibration", s.Vibration, v => s.Vibration = v));
+            VisualElement rules = Ui.Box("set-rule", Toggle("underNine", s.UnderNineLoses, v => s.UnderNineLoses = v), Ui.Text(T("underNineInfo"), "caption help"));
             var parts = new List<VisualElement>
             {
+                Ui.Text(T("setLook"), "set-title"),
                 Ui.Box("panel",
                     Ui.Text(T("language"), "label"),
                     Choice(new[] { Language.English, Language.Hinglish, Language.Hindi, Language.Punjabi }, s.Language, LanguageName, l =>
@@ -626,16 +654,20 @@ namespace Seep.UI.Screens
                     }),
                     Ui.Text(T("cardBack"), "label"),
                     Looks("back", (CardBackStyle[])Enum.GetValues(typeof(CardBackStyle)), s.CardBack, Palette.Back, b => s.CardBack = b)),
-                Ui.Box("panel",
-                    Toggle("sound", s.Sound, v => s.Sound = v),
-                    Toggle("vibration", s.Vibration, v => s.Vibration = v),
-                    Toggle("largeText", s.LargeText, v => s.LargeText = v),
+                Ui.Text(T("setGame"), "set-title"),
+                Ui.Box("panel set-list",
                     Toggle("hints", s.Hints, v => s.Hints = v),
                     Toggle("askFirst", s.AskFirst, v => s.AskFirst = v),
-                    Toggle("fastGame", s.Fast, v => s.Fast = v),
+                    Toggle("fastGame", s.Fast, v => s.Fast = v)),
+                Ui.Text(T("setCards"), "set-title"),
+                Ui.Box("panel set-list",
+                    Toggle("largeText", s.LargeText, v => s.LargeText = v),
                     Toggle("fourColour", s.FourColourCards, v => s.FourColourCards = v),
                     Toggle("reduceMotion", s.ReduceMotion, v => s.ReduceMotion = v)),
+                Ui.Text(T("setSound"), "set-title"),
+                alerts,
             };
+            if (!inGame) parts[3].Add(rules);
             if (!inGame)
             {
                 Button hidden = Ui.Button(T("hiddenPlayers"), "btn-secondary", () => PlayerSheet.ShowHidden(app));
@@ -643,8 +675,7 @@ namespace Seep.UI.Screens
                 hidden.style.marginBottom = 12;
                 parts.Add(hidden);
             }
-            if (app.Push?.IsAvailable == true) parts[1].Insert(2, Toggle("notifications", s.Notifications, v => s.Notifications = v));
-            if (!inGame) parts.Add(rules);
+            if (app.Push?.IsAvailable == true) alerts.Add(Toggle("notifications", s.Notifications, v => s.Notifications = v));
             return parts.ToArray();
         }
     }

@@ -21,12 +21,28 @@ namespace Seep.UI.Screens
     internal partial class GameScreen
     {
         private const float HandLift = 8;
-        private const float DragStart = 8;
+        private const float DragStart = 6;
         private const float DragLift = 22;
         private const float DragSize = 1.08f;
+
+        /// <summary>The finger moves this far until the card has risen above it, so it never jumps.</summary>
+        private const float LiftWay = 60;
+        private const float Reach = 14;
+
+        /// <summary>Up to this many meanings are chosen by the place where the card is let go; more are listed afterwards.</summary>
+        private const int MostPads = 3;
+        private const float PadWidth = 124;
+        private const float PadHeight = 46;
+        private const float PadGap = 6;
+
+        /// <summary>So close to the middle of the place nothing is chosen yet; let go there and the choice is asked for.</summary>
+        private const float Undecided = 7;
         private const float PileReach = 12;
-        private const float LeastOverlap = 0.2f;
-        private const float Magnet = 0.35f;
+        private const float LeastOverlap = 0.12f;
+        private const float LeastWrong = 0.45f;
+
+        /// <summary>The cards of a house; below them stands only a name, and a card put there is meant for the felt.</summary>
+        private const float CardsOfHouse = 0.7f;
         private const float UndoSeconds = 2.2f;
         private const double UndoNeedsSeconds = 5;
         private const float BiddingHeight = 60;
@@ -54,8 +70,15 @@ namespace Seep.UI.Screens
         private Vector2 _pressAt;
         private Vector2 _grab;
         private Vector2? _placedAt;
+
+        /// <summary>Played and on its way to the server. It stays where it was put until the answer is there.</summary>
+        private Card? _sent;
         private int _dragEndFrame = -9;
-        private (string title, string text) _dragText;
+        private readonly List<Target> _aims = new List<Target>();
+        private Target _over;
+        private VisualElement _pads;
+        private IReadOnlyList<Move> _padMoves;
+        private Move _leaning;
         private Label _ghostText;
         private VisualElement _bidding;
         private VisualElement _talk;
@@ -120,9 +143,22 @@ namespace Seep.UI.Screens
                 Cancel();
                 return;
             }
-            Cancel();
+            if (_draft != null) Cancel();
+            else ForgetNews();
             MoveDraft draft = Start(view);
-            if (draft != null) Use(draft, draft.Decided, draft.Options);
+            if (draft == null) return;
+            if (_stack.Count > 1)
+            {
+                // Table cards that were put together beforehand: the card is meant for all of them.
+                MoveDraft all = WithAll(draft, _stack);
+                if (all == null)
+                {
+                    RefuseStack(view);
+                    return;
+                }
+                draft = all;
+            }
+            Use(draft, draft.Decided, draft.Options);
         }
 
         /// <summary>Null when the card cannot be played now; the reason is shown then.</summary>
@@ -139,14 +175,16 @@ namespace Seep.UI.Screens
 
         private void TapLoose(Card card)
         {
-            if (!CanChoose) return;
-            if (_draft == null) Refuse(T("tapHandFirst"));
+            if (!CanChoose || Time.frameCount - _dragEndFrame <= 1) return;
+            if (_draft == null && _stack.Any(s => s.Is(card))) Cancel();
+            else if (_draft == null) Refuse(T("tapHandFirst"));
             else if (_draft.With(card) is MoveDraft next) Use(next, next.Decided, next.Options);
             else RefuseLoose(card);
         }
 
         private void TapHouse(House house)
         {
+            if (Time.frameCount - _dragEndFrame <= 1) return;
             if (!CanChoose || _draft == null) ShowHouse(house);
             else if (_draft.With(house) is MoveDraft next) Use(next, next.Decided, next.Options);
             else RefuseHouse(house);
@@ -159,26 +197,38 @@ namespace Seep.UI.Screens
             _draft = draft;
             if (decided != null && !Settings.AskFirst)
             {
-                if (decided.Kind == MoveKind.Capture && CanTakeBack)
-                {
-                    _pending = decided;
-                    RefreshCover();
-                }
-                else Play(decided);
+                PlayOrHold(decided);
                 return;
             }
-            _choices = options.OrderBy(m => m.Kind == MoveKind.Throw).ThenByDescending(m => m.Loose.Count).ToArray();
+            _choices = InOrder(options);
             App.Haptics.Tick();
             PlaceHand();
             ShowTargets();
             RefreshCover();
         }
 
+        private static IReadOnlyList<Move> InOrder(IReadOnlyList<Move> options) => options.OrderBy(m => m.Kind == MoveKind.Throw).ThenByDescending(m => m.Loose.Count).ToArray();
+
+        /// <summary>A pickup can be taken back for a moment, everything else is played at once.</summary>
+        private void PlayOrHold(Move move)
+        {
+            if (move.Kind == MoveKind.Capture && CanTakeBack)
+            {
+                _pending = move;
+                RefreshCover();
+            }
+            else Play(move);
+        }
+
         private void Play(Move move)
         {
             if (!CanChoose) return;
             MoveError error = _game.Play(move);
-            if (error == MoveError.None) return;
+            if (error == MoveError.None)
+            {
+                _sent = move.Card;
+                return;
+            }
             Cancel();
             Explain(error, move.Card, move.Card.Value);
         }
@@ -233,6 +283,7 @@ namespace Seep.UI.Screens
         {
             Forget();
             ForgetNews();
+            Unstack();
             PlaceHand();
             ShowTargets();
             RefreshCover();
@@ -268,6 +319,7 @@ namespace Seep.UI.Screens
             }
             if (!view.HasPointerCapture(e.pointerId)) view.CapturePointer(e.pointerId);
             DragTo(Aim(e.position));
+            e.StopPropagation();
         }
 
         private void ReleaseCard(CardView view, PointerUpEvent e)
@@ -279,70 +331,130 @@ namespace Seep.UI.Screens
         }
 
         /// <summary>The card stays under the finger where it was taken hold of, a little higher so that it can be seen.</summary>
-        private Vector2 Aim(Vector2 finger) => finger - _grab - new Vector2(0, DragLift);
+        private Vector2 Aim(Vector2 finger) => finger - _grab - new Vector2(0, DragLift * Mathf.Clamp01((finger - _pressAt).magnitude / LiftWay));
 
         /// <summary>Lifts a card out of the hand and lights up everything on the table that it can be used with.</summary>
         internal bool BeginDrag(CardView view)
         {
             if (!CanChoose) return false;
             ForgetNews();
-            if (_draft?.Card != view.Card)
+            // A card that already lies on the table is taken up again: it may go somewhere else now.
+            Forget();
+            if (_stack.Count == 1) _stack.Clear();
+            _draft = Start(view);
+            if (_draft == null)
             {
-                Forget();
-                _draft = Start(view);
-                if (_draft == null)
-                {
-                    PlaceHand();
-                    return false;
-                }
+                PlaceHand();
+                return false;
             }
-            _choices = null;
             _dragged = view;
+            FindAims();
+            _over = default;
+            view.RemoveFromClassList("card-rest");
             view.AddToClassList("card-drag");
             view.BringToFront();
             _ghostText = Ui.Text(string.Empty, "ghost-text");
+            _ghostText.style.display = DisplayStyle.None;
             _screen.Add(_ghostText);
-            _dragText = (null, null);
-            _table.AddToClassList("table-drop");
             _pile.EnableInClassList("pile-hint", _draft.Captures.Count > 0);
             App.Haptics.Tick();
             PlaceHand();
             ShowTargets();
+            RefreshCover();
             return true;
+        }
+
+        /// <summary>
+        /// Everything the card could be put on, worked out once when it is lifted. While it moves only distances are compared, so it
+        /// stays under the finger on a slow phone too.
+        /// </summary>
+        private void FindAims()
+        {
+            _aims.Clear();
+            MoveDraft stacked = _stack.Count > 1 ? WithAll(_draft, _stack) : null;
+            MoveDraft Meant(Piece piece, MoveDraft alone) => _stack.Count > 1 && _stack.Contains(piece) ? stacked : alone;
+            foreach (KeyValuePair<Card, CardView> item in _loose) _aims.Add(new Target(TargetKind.Loose, Meant(new Piece(item.Key), _draft.With(item.Key)), item.Key, view: item.Value));
+            foreach (KeyValuePair<int, HouseView> item in _houses)
+            {
+                House house = _shown.HouseOf(item.Key);
+                _aims.Add(new Target(TargetKind.House, Meant(new Piece(house), _draft.With(house)), house: house, view: item.Value));
+            }
         }
 
         /// <param name="centre">Where the middle of the card is, in screen points.</param>
         internal void DragTo(Vector2 centre)
         {
             centre = Inside(App.Root.worldBound, centre);
-            Target target = TargetAt(centre);
-            PutAt(_dragged, Pulled(centre, target), DragSize);
-            MoveDraft with = target.Draft;
-            _marked = with?.Decided ?? (target.Kind == TargetKind.Felt ? _draft.OnFelt : target.Kind == TargetKind.Pile && _draft.Captures.Count == 1 ? _draft.Captures[0] : null);
-            _pile.EnableInClassList("pile-target", target.Kind == TargetKind.Pile && _draft.Captures.Count > 0);
-            int ways = target.Kind == TargetKind.Pile ? _draft.Captures.Count : with?.Options.Count ?? 0;
-            (string, string) text;
-            if (target.Kind == TargetKind.None) text = (T("backToHand"), string.Empty);
-            else if (_marked != null) text = (Strings.Describe(_marked, _shown), T("letGo"));
-            else if (target.Kind == TargetKind.Felt) text = (T("dropOnLit"), string.Empty);
-            else if (ways == 0) text = (T("notPossible"), string.Empty);
-            else text = (T("ways", ways), T("letGoChoose"));
-            ShowTargets(with);
-            _ghostText.style.display = target.Kind == TargetKind.None ? DisplayStyle.None : DisplayStyle.Flex;
-            _ghostText.EnableInClassList("ghost-no", target.Kind != TargetKind.None && _marked == null && (ways == 0 || target.Kind == TargetKind.Felt));
-            PlaceGhostText(centre);
-            if (text == _dragText) return;
-            _dragText = text;
-            _ghostText.text = text.Item1;
-            RefreshCover();
+            PutAt(_dragged, centre, DragSize);
+            Target target = OnPads(centre) ? _over : TargetAt(centre);
+            if (!target.Same(_over))
+            {
+                _over = target;
+                ShowOver(target);
+            }
+            if (_pads != null) Lean(centre);
+            if (_ghostText.style.display == DisplayStyle.Flex) PlaceGhostText(centre);
         }
 
-        /// <summary>A card or house that can be used draws the dragged card towards it, so the player feels where it will land.</summary>
-        private Vector2 Pulled(Vector2 centre, Target target)
+        /// <summary>Only the place under the card says what will happen there. Everything else stays quiet.</summary>
+        private void ShowOver(Target target)
         {
-            if (target.Draft == null || Settings.ReduceMotion) return centre;
-            if (target.Kind == TargetKind.Loose) return Vector2.Lerp(centre, _loose[target.Loose].worldBound.center + new Vector2(8, 12), Magnet);
-            return target.Kind == TargetKind.House ? Vector2.Lerp(centre, _houses[target.House.Value].worldBound.center, Magnet) : centre;
+            bool pile = target.Kind == TargetKind.Pile;
+            MoveDraft with = pile || target.Kind == TargetKind.Felt ? null : target.Draft;
+            _marked = with?.Decided ?? (pile && _draft.Captures.Count == 1 ? _draft.Captures[0] : null);
+            _pile.EnableInClassList("pile-target", pile && _draft.Captures.Count > 0);
+            int ways = pile ? _draft.Captures.Count : with?.Options.Count ?? 0;
+            _pads?.RemoveFromHierarchy();
+            (_pads, _padMoves, _leaning) = (null, null, null);
+            if (with != null && ways > 1 && ways <= MostPads)
+            {
+                ShowPads(target.View, InOrder(with.Options));
+                ways = 0;
+            }
+            string text = _marked != null ? Strings.Describe(_marked, _shown) : ways > 1 ? T("letGoChoose") : string.Empty;
+            _ghostText.text = text;
+            _ghostText.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (text.Length > 0 || _pads != null) App.Haptics.Tick();
+            ShowTargets(with);
+        }
+
+        /// <summary>
+        /// When the card could mean two things here, both stand side by side at the place, and the side it is let go on is the
+        /// choice. So this takes no extra tap either.
+        /// </summary>
+        private void ShowPads(VisualElement place, IReadOnlyList<Move> moves)
+        {
+            _padMoves = moves;
+            _pads = Ui.Box("drop-pads");
+            _pads.pickingMode = PickingMode.Ignore;
+            float room = _screen.layout.width, width = Mathf.Min(PadWidth, (room - 8) / moves.Count - PadGap), all = moves.Count * (width + PadGap);
+            foreach (string text in Strings.DescribeAll(moves, _shown))
+            {
+                Label pad = Ui.Text(text, "drop-pad");
+                (pad.style.width, pad.style.height, pad.style.marginLeft, pad.style.marginRight) = (width, PadHeight, PadGap / 2, PadGap / 2);
+                _pads.Add(pad);
+            }
+            Rect at = _screen.WorldToLocal(place.worldBound);
+            float above = at.yMin - PadHeight - PadGap;
+            _pads.style.left = Mathf.Clamp(at.center.x - all / 2, 4, Mathf.Max(4, room - all - 4));
+            _pads.style.top = above < 2 ? at.yMax + PadGap : above;
+            _screen.Add(_pads);
+        }
+
+        /// <summary>The card may also be let go on one of the words themselves.</summary>
+        private bool OnPads(Vector2 centre) => _pads != null && _pads.worldBound.Contains(centre);
+
+        private void Lean(Vector2 centre)
+        {
+            Rect place = OnPads(centre) ? _pads.worldBound : _over.View.worldBound;
+            float off = centre.x - place.center.x;
+            int count = _padMoves.Count, i = Mathf.Clamp((int)((off / place.width + 0.5f) * count), 0, count - 1);
+            Move move = count == 2 && Mathf.Abs(off) < Undecided ? null : _padMoves[i];
+            if (move == _leaning) return;
+            _leaning = _marked = move;
+            for (int k = 0; k < count; k++) _pads[k].EnableInClassList("drop-pad-on", _padMoves[k] == move);
+            if (move != null) App.Haptics.Tick();
+            ShowTargets(_over.Draft);
         }
 
         /// <summary>The words float above the card and stay on the screen.</summary>
@@ -351,8 +463,8 @@ namespace Seep.UI.Screens
             Vector2 at = _screen.WorldToLocal(centre);
             float width = _ghostText.layout.width, room = _screen.layout.width;
             if (float.IsNaN(width)) width = 160;
-            _ghostText.style.left = Mathf.Clamp(at.x - width / 2, 4, Mathf.Max(4, room - width - 4));
-            _ghostText.style.top = Mathf.Max(2, at.y - HandLayout.CardHeight * _handLayout.Scale * DragSize / 2 - 36);
+            float x = Mathf.Clamp(at.x - width / 2, 4, Mathf.Max(4, room - width - 4));
+            _ghostText.style.translate = new Translate(x, Mathf.Max(2, at.y - HandLayout.CardHeight * _handLayout.Scale * DragSize / 2 - 36));
         }
 
         /// <summary>
@@ -363,9 +475,18 @@ namespace Seep.UI.Screens
         {
             CardView view = _dragged;
             centre = Inside(App.Root.worldBound, centre);
-            Target target = TargetAt(centre);
+            DragTo(centre);
+            Target target = _over;
+            Move leaning = _leaning;
             MoveDraft draft = _draft;
             EndDrag();
+            if (leaning != null)
+            {
+                _placedAt = target.View.worldBound.center + RestOffset;
+                PlaceHand();
+                PlayOrHold(leaning);
+                return;
+            }
             switch (target.Kind)
             {
                 case TargetKind.None:
@@ -388,7 +509,9 @@ namespace Seep.UI.Screens
             }
             Move move = target.Kind == TargetKind.Pile ? (draft.Captures.Count == 1 ? draft.Captures[0] : null) : target.Kind == TargetKind.Felt ? draft.OnFelt : target.Draft.Decided;
             IReadOnlyList<Move> options = target.Kind == TargetKind.Pile ? draft.Captures : target.Kind == TargetKind.Felt && move != null ? new[] { move } : target.Draft.Options;
-            _placedAt = target.Kind == TargetKind.Pile ? (Vector2?)null : Inside(_table.worldBound, centre);
+            // It lies on what it was put on, like a card on a real pile, until the move is clear.
+            _placedAt = target.Kind == TargetKind.Pile ? (Vector2?)null : target.View != null && move == null ? target.View.worldBound.center + RestOffset : centre;
+            if (target.View != null && move == null && _stack.Count == 0) _stack.Add(target.Piece);
             Use(target.Draft ?? draft, move, options);
         }
 
@@ -402,13 +525,16 @@ namespace Seep.UI.Screens
         private void EndDrag()
         {
             _dragged.RemoveFromClassList("card-drag");
-            _table.RemoveFromClassList("table-drop");
             _pile.RemoveFromClassList("pile-hint");
             _pile.RemoveFromClassList("pile-target");
             _ghostText?.RemoveFromHierarchy();
             _ghostText = null;
+            _pads?.RemoveFromHierarchy();
+            (_pads, _padMoves, _leaning) = (null, null, null);
             _dragged = null;
             _marked = null;
+            _over = default;
+            _aims.Clear();
             _dragEndFrame = Time.frameCount;
         }
 
@@ -416,7 +542,14 @@ namespace Seep.UI.Screens
 
         private readonly struct Target
         {
-            public Target(TargetKind kind, MoveDraft draft = null, Card loose = default, House house = null) => (Kind, Draft, Loose, House) = (kind, draft, loose, house);
+            public Target(TargetKind kind, MoveDraft draft = null, Card loose = default, House house = null, VisualElement view = null) => (Kind, Draft, Loose, House, View) = (kind, draft, loose, house, view);
+
+            /// <summary>The card or house on the table; null for the felt and the pile.</summary>
+            public VisualElement View { get; }
+
+            public Piece Piece => House != null ? new Piece(House) : new Piece(Loose);
+
+            public bool Same(Target other) => Kind == other.Kind && View == other.View;
 
             public TargetKind Kind { get; }
 
@@ -427,28 +560,45 @@ namespace Seep.UI.Screens
             public House House { get; }
         }
 
-        /// <summary>What the card lies on most. Something it can be used with wins over a neighbour that it only touches a little more.</summary>
+        /// <summary>
+        /// What the card is meant for. Something it can be used with counts from a little further away, and wins over a neighbour that
+        /// does not fit. A card that cannot be thrown goes to the nearest place that takes it, wherever on the table it is let go.
+        /// </summary>
         private Target TargetAt(Vector2 centre)
         {
-            Rect pile = _pile.worldBound, table = _table.worldBound;
-            if (new Rect(pile.x - PileReach, pile.y - PileReach, pile.width + 2 * PileReach, pile.height + 2 * PileReach).Contains(centre)) return new Target(TargetKind.Pile, _draft.Captures.Count > 0 ? _draft : null);
-            if (!table.Contains(centre)) return new Target(TargetKind.None);
+            Rect pile = _pile.worldBound;
+            if (Grown(pile, PileReach).Contains(centre)) return new Target(TargetKind.Pile, _draft.Captures.Count > 0 ? _draft : null, view: _pile);
+            if (!_table.worldBound.Contains(centre)) return new Target(TargetKind.None);
             Vector2 size = new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) * (_handLayout.Scale * DragSize);
             var card = new Rect(centre - size / 2, size);
-            var best = new Target(TargetKind.Felt, _draft);
-            float most = LeastOverlap;
-            void Try(Rect place, Func<Target> make)
+            Target best = default, wrong = default, nearest = default;
+            float most = LeastOverlap, mostWrong = LeastWrong, near = float.MaxValue;
+            foreach (Target aim in _aims)
             {
-                float width = Mathf.Min(card.xMax, place.xMax) - Mathf.Max(card.xMin, place.xMin), height = Mathf.Min(card.yMax, place.yMax) - Mathf.Max(card.yMin, place.yMin);
-                if (width <= 0 || height <= 0) return;
-                Target target = make();
-                float share = width * height / Mathf.Min(place.width * place.height, card.width * card.height) * (target.Draft != null ? 1.6f : 1);
-                if (share <= most) return;
-                (best, most) = (target, share);
+                Rect place = aim.View.worldBound;
+                if (aim.Draft == null)
+                {
+                    if (aim.Kind == TargetKind.House) place.height *= CardsOfHouse;
+                    float covered = Covered(card, place);
+                    if (covered > mostWrong) (wrong, mostWrong) = (aim, covered);
+                    continue;
+                }
+                float share = Covered(card, Grown(place, Reach)), distance = (place.center - centre).sqrMagnitude;
+                if (share > most) (best, most) = (aim, share);
+                if (distance < near) (nearest, near) = (aim, distance);
             }
-            foreach (KeyValuePair<Card, CardView> item in _loose) Try(item.Value.worldBound, () => new Target(TargetKind.Loose, _draft.With(item.Key), item.Key));
-            foreach (KeyValuePair<int, HouseView> item in _houses) Try(item.Value.worldBound, () => new Target(TargetKind.House, _draft.With(_shown.HouseOf(item.Key)), house: _shown.HouseOf(item.Key)));
-            return best;
+            if (best.View != null) return best;
+            if (wrong.View != null) return wrong;
+            return _draft.OnFelt == null && nearest.View != null ? nearest : new Target(TargetKind.Felt, _draft);
+        }
+
+        private static Rect Grown(Rect r, float by) => new Rect(r.x - by, r.y - by, r.width + 2 * by, r.height + 2 * by);
+
+        /// <summary>The share of the smaller one that both have in common.</summary>
+        private static float Covered(Rect a, Rect b)
+        {
+            float width = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin), height = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return width <= 0 || height <= 0 ? 0 : width * height / Mathf.Min(a.width * a.height, b.width * b.height);
         }
 
         /// <summary>The nearest place where a whole card fits inside the area.</summary>
@@ -469,44 +619,31 @@ namespace Seep.UI.Screens
             ShowTargets();
         }
 
-        /// <summary>Gold is what the move uses. While a card is chosen, mint is what it can be used with and everything else is dimmed.</summary>
+        /// <summary>Gold is what the move uses. While a card is chosen, a thin mint edge shows what it can be used with.</summary>
         /// <param name="over">The draft with the card or house that the dragged card is over.</param>
         private void ShowTargets(MoveDraft over = null)
         {
             Move marked = _marked ?? _hint?.Move;
             MoveDraft picked = over ?? _draft;
-            bool choosing = _draft != null && _pending == null && CanChoose;
             foreach (KeyValuePair<Card, CardView> item in _loose)
             {
-                bool gold = marked != null ? marked.Loose.Contains(item.Key) : picked?.Loose.Contains(item.Key) == true, usable = _draft?.With(item.Key) != null;
+                bool gold = marked != null ? marked.Loose.Contains(item.Key) : picked?.Loose.Contains(item.Key) == true;
                 item.Value.EnableInClassList("card-target", gold);
-                item.Value.EnableInClassList("card-hint", usable && !gold);
-                item.Value.EnableInClassList("card-dim", _draft != null && !usable && !gold);
-                Tag(item.Value, choosing && usable ? _draft.With(item.Key) : null);
+                item.Value.EnableInClassList("card-hint", !gold && Fits(item.Value, () => _draft.With(item.Key)));
             }
             foreach (KeyValuePair<int, HouseView> item in _houses)
             {
-                bool gold = marked != null ? MoveDraft.Uses(marked, item.Key) : picked?.Houses.Contains(item.Key) == true, usable = _draft?.With(_shown.HouseOf(item.Key)) != null;
+                bool gold = marked != null ? MoveDraft.Uses(marked, item.Key) : picked?.Houses.Contains(item.Key) == true;
                 item.Value.EnableInClassList("house-target", gold);
-                item.Value.EnableInClassList("house-hint", usable && !gold);
-                item.Value.EnableInClassList("card-dim", _draft != null && !usable && !gold);
-                Tag(item.Value, choosing && usable ? _draft.With(_shown.HouseOf(item.Key)) : null);
+                item.Value.EnableInClassList("house-hint", !gold && Fits(item.Value, () => _draft.With(_shown.HouseOf(item.Key))));
             }
         }
 
-        /// <summary>Every card and house that lights up also says what happens there, before the card is let go.</summary>
-        private static void Tag(VisualElement view, MoveDraft there)
+        private bool Fits(VisualElement view, Func<MoveDraft> with)
         {
-            Label tag = view.Q<Label>(className: "target-tag");
-            if (there == null)
-            {
-                tag?.RemoveFromHierarchy();
-                return;
-            }
-            if (tag == null) view.Add(tag = Ui.Text(string.Empty, "target-tag"));
-            tag.pickingMode = PickingMode.Ignore;
-            string text = Strings.Short(there.Options);
-            if (tag.text != text) tag.text = text;
+            if (_draft == null) return false;
+            foreach (Target aim in _aims) if (aim.View == view) return aim.Draft != null;
+            return with() != null;
         }
 
         // ---- The turn bar ----
@@ -544,7 +681,7 @@ namespace Seep.UI.Screens
                 time.schedule.Execute(() => time.AddToClassList("undo-out"));
                 _cover.Add(time);
             }
-            else if (_dragged != null) Text(_dragText.title ?? string.Empty, _dragText.text ?? string.Empty, "cover-drag");
+            else if (_dragged != null) _cover.AddToClassList("hidden");
             else if (_reason != null) Text(string.Empty, _reason, "cover-reason");
             else if (_choices != null)
             {
@@ -658,7 +795,7 @@ namespace Seep.UI.Screens
         }
 
         /// <summary>What the chosen card can do instead.</summary>
-        private string Instead() => Settings.Hints && _draft.Options.Count > 0 ? T("tryInstead", Strings.Describe(_draft.Options.OrderBy(m => m.Kind == MoveKind.Throw).First(), _shown)) : string.Empty;
+        private string Instead() => Settings.Hints && _draft.Options.FirstOrDefault(m => m.Kind != MoveKind.Throw) is Move other ? T("tryInstead", Strings.Describe(other, _shown)) : string.Empty;
 
         /// <param name="value">The house the reason is about.</param>
         private void Explain(MoveError error, Card card, int value, string instead = "")

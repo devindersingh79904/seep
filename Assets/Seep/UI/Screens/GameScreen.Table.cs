@@ -24,11 +24,14 @@ namespace Seep.UI.Screens
         private const float Edge = 12;
 
         /// <summary>The players left and right, and the room that is left free at the sides when only two play.</summary>
-        private const float SideWidth = 58;
+        private const float SideWidth = 64;
         private const float SideHeight = 84;
         private const float SideHeightLow = 74;
-        private const float PlateHeight = 46;
+        private const float PlateHeight = 50;
         private const float PlateHeightLow = 40;
+
+        /// <summary>How far the fan of cards reaches over the picture of a player.</summary>
+        private const float FanReach = 13;
         private const float LowTable = 360;
         private const float HandMargin = 8;
         private const float ChosenLift = 8;
@@ -138,6 +141,7 @@ namespace Seep.UI.Screens
                 _seats[i]?.RemoveFromHierarchy();
                 _seats[i] = new SeatView(_game.Seats[i].Name, ColourOf(i), MatchSettings.SideOf(i) == OwnSide, () => ShowPlayer(seat));
                 _seats[i].StandAtSide(PlaceOf(i) % 2 == 1 && _seats.Length == 4);
+                _seats[i].HoldFan(i == _viewer ? -1 : _seats.Length == 2 ? 2 : PlaceOf(i));
                 _table.Add(_seats[i]);
             }
             _seats[_viewer].AddToClassList("seat-me");
@@ -172,6 +176,8 @@ namespace Seep.UI.Screens
             _table.Q<Felt>().RemoveFromHierarchy();
             _table.Insert(0, NewFelt());
             foreach (CardView view in _loose.Values.Concat(_handViews)) view.RemoveFromHierarchy();
+            foreach (HouseView view in _houses.Values) view.RemoveFromHierarchy();
+            _houses.Clear();
             _loose.Clear();
             _handViews.Clear();
             FillBar();
@@ -275,7 +281,7 @@ namespace Seep.UI.Screens
                 if (playing && i == next) tags.Add(T("nextTag"));
                 if (i == s.Dealer) tags.Add(T("dealer"));
                 bool partner = _seats.Length == 4 && PlaceOf(i) == 2;
-                _seats[i].Show(away ? T("botPlays") : partner ? T("partner") + " · " + _counts[i] : i == _viewer && !_game.IsPassAndPlay ? T("you") + " · " + _counts[i] : bot ? T("bot") + " · " + _counts[i] : T("cards", _counts[i]), tags, playing && i == _turn, away);
+                _seats[i].Show(away ? T("botPlays") : partner ? T("partner") + " · " + _counts[i] : i == _viewer && !_game.IsPassAndPlay ? T("you") + " · " + _counts[i] : bot ? T("bot") + " · " + _counts[i] : T("cards", _counts[i]), tags, playing && i == _turn, away, _counts[i]);
                 _seats[i].ShowMuted(_muted.Contains(i));
             }
             // The corner of the table between the two players, so nothing has to run across the cards.
@@ -336,7 +342,7 @@ namespace Seep.UI.Screens
 
         private float PlateTall => IsLow ? PlateHeightLow : PlateHeight;
 
-        private float PlateWidth => Mathf.Min(168, _table.layout.width - 2 * SideWidth - 2 * Edge);
+        private float PlateWidth => PlateTall;
 
         private float SideTall => IsLow ? SideHeightLow : SideHeight;
 
@@ -345,7 +351,7 @@ namespace Seep.UI.Screens
         {
             get
             {
-                float side = _seats.Length == 4 ? SideWidth + 4 : 44, top = TagRoom + PlateTall + 6, bottom = PlateTall + TagRoom + 6;
+                float side = _seats.Length == 4 ? SideWidth + 4 : 44, top = TagRoom + PlateTall + 4 + FanReach, bottom = PlateTall + TagRoom + 6;
                 return new Rect(side, top, Mathf.Max(1, _table.layout.width - 2 * side), Mathf.Max(1, _table.layout.height - top - bottom));
             }
         }
@@ -386,21 +392,28 @@ namespace Seep.UI.Screens
             RefreshSeats();
         }
 
-        private static IReadOnlyList<Card> SortedLoose(TableState table) => table.Loose.OrderByDescending(c => c.Value).ThenBy(c => c.Suit).ToList();
+        /// <summary>Where everything on the table belongs, also while it is being moved.</summary>
+        private readonly Dictionary<VisualElement, Vector2> _corners = new Dictionary<VisualElement, Vector2>();
+        private float _tableScale = 1;
 
         /// <summary>Moves what stays, adds what is new and removes what is gone.</summary>
         private void ShowTable(TableState table)
         {
+            if (_held != null) PutBack();
+            if (_shown != table) _stack.Clear();
             _shown = table;
+            _corners.Clear();
             foreach (VisualElement back in _items.Query("back").ToList()) back.RemoveFromHierarchy();
             if (float.IsNaN(_table.layout.width) || _table.layout.width <= 0) return;
             TableLayout layout = TableLayout.For(table, Area);
+            _tableScale = layout.Scale;
             foreach (Card gone in _loose.Keys.Except(table.Loose).ToList())
             {
                 _loose[gone].RemoveFromHierarchy();
                 _loose.Remove(gone);
             }
-            IReadOnlyList<Card> loose = SortedLoose(table);
+            // In the order they came to the table, so a new card never moves the others out of their order.
+            IReadOnlyList<Card> loose = table.Loose;
             for (int i = 0; i < loose.Count; i++)
             {
                 Card card = loose[i];
@@ -409,22 +422,38 @@ namespace Seep.UI.Screens
                 {
                     view = new CardView(card, Settings.FourColourCards, "table-item");
                     view.RegisterCallback<ClickEvent>(_ => TapLoose(card));
+                    MakeMovable(view, new Piece(card));
                     _loose[card] = view;
                     _items.Add(view);
                 }
                 Place(view, layout.Loose[i], layout.Scale);
+                _corners[view] = layout.Loose[i];
             }
-            foreach (HouseView old in _houses.Values) old.RemoveFromHierarchy();
-            _houses.Clear();
+            float room = Area.width / layout.Scale;
+            foreach (HouseView old in _houses.Values.Where(v => !table.Houses.Any(h => v.Shows(h, room))).ToList())
+            {
+                old.RemoveFromHierarchy();
+                _houses.Remove(old.Value);
+            }
             for (int i = 0; i < table.Houses.Count; i++)
             {
                 House house = table.Houses[i];
-                var view = new HouseView(house, Area.width / layout.Scale, Settings.FourColourCards, OwnSide, o => o == _viewer && !_game.IsPassAndPlay ? T("you") : _game.Seats[o].Name);
+                if (_houses.TryGetValue(house.Value, out HouseView same))
+                {
+                    Glide(same);
+                    Place(same, layout.Houses[i], layout.Scale);
+                    _corners[same] = layout.Houses[i];
+                    continue;
+                }
+                var view = new HouseView(house, room, Settings.FourColourCards, OwnSide, o => o == _viewer && !_game.IsPassAndPlay ? T("you") : _game.Seats[o].Name);
                 view.RegisterCallback<ClickEvent>(_ => TapHouse(house));
+                MakeMovable(view, new Piece(house));
                 _houses[house.Value] = view;
                 _items.Add(view);
                 Place(view, layout.Houses[i], layout.Scale);
+                _corners[view] = layout.Houses[i];
             }
+            PlaceStack();
             ShowTargets();
         }
 
@@ -602,7 +631,7 @@ namespace Seep.UI.Screens
             (Vector2 from, float size) = TakeFromHand(e.Seat, e.Move.Card);
             TableLayout after = TableLayout.For(e.Table, Area);
             Vector2 to;
-            if (e.Kind == GameEventKind.Thrown) to = after.Loose[SortedLoose(e.Table).ToList().IndexOf(e.Move.Card)] + new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) * (after.Scale / 2);
+            if (e.Kind == GameEventKind.Thrown) to = after.Loose[e.Table.Loose.ToList().IndexOf(e.Move.Card)] + new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) * (after.Scale / 2);
             else
             {
                 int index = e.Table.Houses.ToList().FindIndex(h => h.Value == e.Move.HouseValue);
@@ -628,12 +657,13 @@ namespace Seep.UI.Screens
             Mark(move);
             List<VisualElement> taken = move.Loose.Where(_loose.ContainsKey).Select(c => (VisualElement)_loose[c]).ToList();
             if (_houses.TryGetValue(move.Card.Value, out HouseView house)) taken.Add(house);
-            Vector2 middle = taken.Count == 0 ? Area.center : taken.Select(CentreOf).Aggregate((a, b) => a + b) / taken.Count;
-            var played = new CardView(move.Card, Settings.FourColourCards, "flying card-target card-lifted");
+            // It lands on the nearest of them, a little aside, so that both can be seen.
+            Vector2 middle = taken.Count == 0 ? Area.center : taken.Select(CentreOf).OrderBy(c => (c - from).sqrMagnitude).First() + RestOffset * _tableScale;
+            var played = new CardView(move.Card, Settings.FourColourCards, "flying card-target card-lifted card-rest");
             _air.Add(played);
             Put(played, from, size);
             App.Sounds.Play(Sound.Slide);
-            yield return Fly(new VisualElement[] { played }, _ => from, _ => middle);
+            yield return Fly(new VisualElement[] { played }, _ => from, _ => middle, _tableScale);
             yield return Wait(LookSeconds);
             App.Sounds.Play(Sound.Gather);
             if (!Settings.ReduceMotion)
@@ -679,7 +709,7 @@ namespace Seep.UI.Screens
             // A dragged card goes on from where it was let go, not from the hand again.
             Vector2 from = CentreOf(inHand);
             App.Haptics.Tick();
-            _placedAt = null;
+            (_placedAt, _sent) = (null, null);
             ShowHand(_handViews.Where(v => v != inHand).Select(v => v.Card).ToList());
             return (from, _handLayout.Scale);
         }
@@ -826,7 +856,9 @@ namespace Seep.UI.Screens
                 if (view == _dragged) continue;
                 bool chosen = _draft?.Card == view.Card || _hint?.Move?.Card == view.Card;
                 view.EnableInClassList("card-chosen", chosen);
-                if (_placedAt.HasValue && _draft?.Card == view.Card)
+                bool rests = _placedAt.HasValue && (_draft?.Card ?? _sent) == view.Card;
+                view.EnableInClassList("card-rest", rests);
+                if (rests)
                 {
                     PutAt(view, _placedAt.Value);
                     view.BringToFront();
