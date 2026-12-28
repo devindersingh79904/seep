@@ -23,7 +23,15 @@ namespace Seep.UI.Screens
         private const float HandLift = 8;
         private const float DragStart = 6;
         private const float DragLift = 22;
-        private const float DragSize = 1.08f;
+        private const float DragSize = 1.12f;
+
+        /// <summary>A held card leans against the way it is pulled, like paper in the air.</summary>
+        private const float LeanPerSpeed = 0.012f;
+        private const float MostLean = 11;
+        private const float Follow = 14;
+
+        /// <summary>Let go while moving up faster than this, in dp a second, a card is thrown from the hand.</summary>
+        private const float ThrowSpeed = 700;
 
         /// <summary>The finger moves this far until the card has risen above it, so it never jumps.</summary>
         private const float LiftWay = 60;
@@ -69,6 +77,13 @@ namespace Seep.UI.Screens
         private CardView _dragged;
         private Vector2 _pressAt;
         private Vector2 _grab;
+        private Vector2 _speed;
+        private Vector2 _speedAt;
+        private float _speedTime;
+        private Vector2 _dragAt;
+        private Vector2 _swingAt;
+        private float _dragSize;
+        private IVisualElementScheduledItem _swing;
         private Vector2? _placedAt;
 
         /// <summary>Played and on its way to the server. It stays where it was put until the answer is there.</summary>
@@ -304,12 +319,22 @@ namespace Seep.UI.Screens
         {
             Vector2 at = e.position;
             (_pressed, _pressAt, _grab) = (view, at, at - view.worldBound.center);
+            (_speed, _speedAt, _speedTime) = (Vector2.zero, at, Time.realtimeSinceStartup);
             view.CapturePointer(e.pointerId);
+        }
+
+        private void Measure(Vector2 finger)
+        {
+            float now = Time.realtimeSinceStartup, passed = now - _speedTime;
+            if (passed < 0.004f) return;
+            _speed = Vector2.Lerp(_speed, (finger - _speedAt) / passed, Mathf.Clamp01(passed * 30));
+            (_speedAt, _speedTime) = (finger, now);
         }
 
         private void MoveCard(CardView view, PointerMoveEvent e)
         {
             if (_pressed != view) return;
+            Measure(e.position);
             if (_dragged == null)
             {
                 if (((Vector2)e.position - _pressAt).sqrMagnitude < DragStart * DragStart) return;
@@ -327,8 +352,26 @@ namespace Seep.UI.Screens
         private void ReleaseCard(CardView view, PointerUpEvent e)
         {
             _pressed = null;
-            if (_dragged == view) Drop(Aim(e.position));
+            if (_dragged == view)
+            {
+                Measure(e.position);
+                if (_speed.y < -ThrowSpeed && TargetAt(Aim(e.position)).Kind == TargetKind.None) ThrowDragged();
+                else Drop(Aim(e.position));
+            }
             if (view.HasPointerCapture(e.pointerId)) view.ReleasePointer(e.pointerId);
+        }
+
+        /// <summary>A flick out of the hand that ends before the table means the same as a tap, and the card flies on from here.</summary>
+        internal void ThrowDragged()
+        {
+            CardView view = _dragged;
+            Vector2 at = view.worldBound.center;
+            bool clear = _draft.Decided != null && !Settings.AskFirst;
+            EndDrag();
+            Forget();
+            if (clear) _placedAt = at;
+            PlaceHand();
+            Tap(view);
         }
 
         /// <summary>The card stays under the finger where it was taken hold of, a little higher so that it can be seen.</summary>
@@ -353,6 +396,11 @@ namespace Seep.UI.Screens
             _over = default;
             view.RemoveFromClassList("card-rest");
             view.AddToClassList("card-drag");
+            view.Lifted = true;
+            _dragAt = _swingAt = view.worldBound.center;
+            _dragSize = 1;
+            if (Settings.ReduceMotion) _dragSize = DragSize;
+            else _swing = _screen.schedule.Execute(Swing).Every(1);
             view.BringToFront();
             _ghostText = Ui.Text(string.Empty, "ghost-text");
             _ghostText.style.display = DisplayStyle.None;
@@ -386,7 +434,8 @@ namespace Seep.UI.Screens
         internal void DragTo(Vector2 centre)
         {
             centre = Inside(App.Root.worldBound, centre);
-            PutAt(_dragged, centre, DragSize);
+            _dragAt = centre;
+            PutAt(_dragged, centre, _dragSize);
             Target target = OnPads(centre) ? _over : TargetAt(centre);
             if (!target.Same(_over))
             {
@@ -395,6 +444,19 @@ namespace Seep.UI.Screens
             }
             if (_pads != null) Lean(centre);
             if (_ghostText.style.display == DisplayStyle.Flex) PlaceGhostText(centre);
+        }
+
+        /// <summary>The middle of the card stays with the finger. Only its angle and size follow softly.</summary>
+        private void Swing(TimerState time)
+        {
+            if (_dragged == null || time.deltaTime <= 0) return;
+            float seconds = time.deltaTime / 1000f, part = 1 - Mathf.Exp(-seconds * Follow);
+            float lean = Mathf.Clamp((_dragAt.x - _swingAt.x) / seconds * LeanPerSpeed, -MostLean, MostLean);
+            _swingAt = _dragAt;
+            _dragged.Tilt = Mathf.Lerp(_dragged.Tilt, lean, part);
+            if (Mathf.Abs(_dragged.Tilt) < 0.05f) _dragged.Tilt = 0;
+            _dragSize = Mathf.Lerp(_dragSize, DragSize, part);
+            PutAt(_dragged, _dragAt, _dragSize);
         }
 
         /// <summary>Only the place under the card says what will happen there. Everything else stays quiet.</summary>
@@ -526,6 +588,10 @@ namespace Seep.UI.Screens
         private void EndDrag()
         {
             _dragged.RemoveFromClassList("card-drag");
+            _dragged.Lifted = false;
+            _dragged.Tilt = 0;
+            _swing?.Pause();
+            _swing = null;
             _pile.RemoveFromClassList("pile-hint");
             _pile.RemoveFromClassList("pile-target");
             _ghostText?.RemoveFromHierarchy();

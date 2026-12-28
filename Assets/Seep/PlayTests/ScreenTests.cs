@@ -1141,6 +1141,52 @@ namespace Seep.PlayTests
         }
 
         /// <summary>Like at a real table: loose cards are put together first, then a card from the hand goes on all of them.</summary>
+        /// <summary>A quick flick that ends before the table throws the card, a slow one puts it back. Straight and lying cards look right.</summary>
+        [UnityTest]
+        public IEnumerator AFlickOutOfTheHandPlaysTheCard()
+        {
+            yield return Launch();
+            StartGame("HBBB", 11);
+            bool Throwable(CardView v) => MoveDraft.Start(Session.State.Turn, v.Card).Decided is { Kind: MoveKind.Throw };
+            while (!(MyTurn && Session.State.IsPlaying && Hand().Any(Throwable)))
+            {
+                if (MyTurn) PlayTurn();
+                yield return null;
+            }
+            yield return Frames(SettleFrames);
+            CardView card = Hand().First(Throwable);
+            Card played = card.Card;
+            Vector2 from = card.worldBound.center;
+            Send(card, EventType.MouseDown, from);
+            for (int i = 1; i <= 6; i++)
+            {
+                yield return new WaitForSecondsRealtime(.03f);
+                Send(card, EventType.MouseDrag, from + new Vector2(i * 9, -i * 2));
+            }
+            Assert.That(card.Lifted && card.Tilt > 1, Is.True, "a held card leans: " + card.Tilt);
+            yield return Capture("card-held");
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.That(Mathf.Abs(card.Tilt), Is.LessThan(1), "and hangs straight again");
+            Send(card, EventType.MouseUp, from + new Vector2(54, -12));
+            Assert.That(MyTurn && !card.Lifted, Is.True, "a slow one goes back");
+            yield return new WaitForSecondsRealtime(.3f);
+            from = card.worldBound.center;
+            Send(card, EventType.MouseDown, from);
+            yield return new WaitForSecondsRealtime(.02f);
+            Send(card, EventType.MouseDrag, from + new Vector2(0, -35));
+            yield return new WaitForSecondsRealtime(.02f);
+            Send(card, EventType.MouseDrag, from + new Vector2(0, -75));
+            Send(card, EventType.MouseUp, from + new Vector2(0, -76));
+            yield return Until(() => Session.State.Table.Loose.Contains(played) || !Session.State.Hand.Contains(played));
+
+            static void Send(CardView card, EventType type, Vector2 at)
+            {
+                var source = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
+                using EventBase e = type == EventType.MouseDown ? PointerDownEvent.GetPooled(source) : type == EventType.MouseUp ? PointerUpEvent.GetPooled(source) : (EventBase)PointerMoveEvent.GetPooled(source);
+                card.panel.visualTree.SendEvent(e);
+            }
+        }
+
         [UnityTest]
         public IEnumerator TurningThePhoneAndBackKeepsTheHandLarge()
         {

@@ -1,6 +1,6 @@
 # Seep Design System
 
-Values live in `App.uss` and `Art.cs`; everything is drawn in code, so there are no pictures to licence or scale. The screens were designed as `Revamp3`, the table, undo and coins again as `Revamp4`, in the Stitch project (SEEP-54), copies in `artifacts/SEEP-54/stitch/`.
+Values live in `App.uss` and `Art.cs`; all is drawn in code except the figures of the picture cards. The screens were designed as `Revamp3`, the table, undo and coins again as `Revamp4`, in the Stitch project (SEEP-54), copies in `artifacts/SEEP-54/stitch/`.
 
 **Idea:** a real card table: pick up a card, put it down, done. A quiet teal room, one lit table, white cards, and gold only for what is yours or can be pressed now. One main action per page.
 
@@ -52,14 +52,16 @@ Poppins (Regular, SemiBold, Bold) for Latin and Hindi. Two fallback fonts: Noto 
 At least 360x640dp upright or 640x360dp sideways, smaller screens are scaled down and tablets up, inside the safe area. "Large text" and the phone's own text size enlarge everything. The parts of the game page are stacked and never overlap. Your plate is at the bottom of the table, your partner's at the top, the opponents' at the left and right edge, never three in one row; everything on the felt shrinks together until it fits. A test checks this in both looks, both directions and four languages.
 
 ## Motion
+A held card grows by 12 %, throws a longer shadow and leans up to 11 degrees against the way it is pulled. A flick that ends before the table plays the card like a tap. Cards on the table lie up to 1.8 degrees askew, always the same for a card.
 Cards slide for 0.26 s. "Less motion" shows the end position at once and leaves out the confetti, the moving cards on the home page and the face animations.
 
 ## Assets and licences
 | Asset | Source | Licence |
 |:--|:--|:--|
-| Cards, felt, icons, app icon, confetti | Made by us in code | Ours |
+| Card paper, pips, felt, icons, app icon, confetti | Made by us in code | Ours |
+| Figures of J, Q and K | "SVG playing cards" by Adrian Kennard, after Goodall & Son, about 1870, in our colours | CC0 |
 | Poppins, Noto Sans Gurmukhi, Noto Sans Symbols 2 | Google Fonts | SIL OFL 1.1 |
 | Card sounds | "Casino Audio" by Kenney | CC0 |
 | Chimes | Made by us in code | Ours |
 
-The licence files are next to the fonts, the sound credits in `Assets/Seep/Audio/CREDITS.txt`.
+The licence files are next to the fonts, the sound credits in `Assets/Seep/Audio/CREDITS.txt`, those of the card figures in `Assets/Seep/UI/Resources/Cards/CREDITS.txt`.

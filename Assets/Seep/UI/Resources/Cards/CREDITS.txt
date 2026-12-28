@@ -1,0 +1,3 @@
+The figures of the jacks, queens and kings come from "SVG playing cards" by Adrian Kennard (RevK), https://www.me.uk/cards/,
+after Goodall & Son cards of about 1870. Released under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+Changed for Seep: other colours, thicker lines, without corner letters and frame.

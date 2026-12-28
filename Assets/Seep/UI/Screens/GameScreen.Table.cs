@@ -422,7 +422,7 @@ namespace Seep.UI.Screens
                 if (_loose.TryGetValue(card, out CardView view)) Glide(view);
                 else
                 {
-                    view = new CardView(card, Settings.FourColourCards, "table-item");
+                    view = new CardView(card, Settings.FourColourCards, "table-item") { Tilt = CardView.TiltOf(card) };
                     view.RegisterCallback<ClickEvent>(_ => TapLoose(card));
                     MakeMovable(view, new Piece(card));
                     _loose[card] = view;
@@ -495,6 +495,13 @@ namespace Seep.UI.Screens
 
         private static void Place(VisualElement view, Vector2 corner, float scale)
         {
+            if (view is CardView card)
+            {
+                // Views turn about their corner, a card in the hand turns about its middle.
+                Vector2 half = new Vector2(HandLayout.CardWidth, HandLayout.CardHeight) * (scale / 2);
+                corner += half - (Vector2)(Quaternion.Euler(0, 0, card.Tilt) * half);
+                view.style.rotate = card.Tilt == 0 ? new StyleRotate(StyleKeyword.Null) : new Rotate(card.Tilt);
+            }
             view.style.translate = new Translate(corner.x, corner.y);
             view.style.scale = new Scale(new Vector3(scale, scale, 1));
         }
@@ -641,7 +648,7 @@ namespace Seep.UI.Screens
             }
             Mark(e.Move);
             Say(e);
-            yield return FlyCard(e.Move.Card, from, size, to, after.Scale);
+            yield return FlyCard(e.Move.Card, from, size, to, after.Scale, e.Kind == GameEventKind.Thrown ? CardView.TiltOf(e.Move.Card) : 0);
             App.Sounds.Play(Sound.Place);
             ShowTable(e.Table);
         }
@@ -716,13 +723,14 @@ namespace Seep.UI.Screens
             return (from, _handLayout.Scale);
         }
 
-        private IEnumerator FlyCard(Card card, Vector2 from, float size, Vector2 to, float endScale)
+        private IEnumerator FlyCard(Card card, Vector2 from, float size, Vector2 to, float endScale, float tilt)
         {
-            var view = new CardView(card, Settings.FourColourCards, "flying card-lifted");
+            var view = new CardView(card, Settings.FourColourCards, "flying card-lifted") { Tilt = tilt, Lifted = true };
             _air.Add(view);
             Put(view, from, size);
             App.Sounds.Play(Sound.Slide);
             yield return Fly(new VisualElement[] { view }, _ => from, _ => to, endScale);
+            view.Lifted = false;
             yield return Wait(0.12f);
             view.RemoveFromHierarchy();
         }

@@ -150,33 +150,40 @@
 
 /* Cards */
 .card { position: relative; background-color: #FFFDF8; border-radius: 8px; border-width: 1px; border-color: rgba(17,24,39,0.4); width: 64px; height: 88px; flex-shrink: 0; }
-.corner { position: absolute; left: 3px; top: 1px; width: 25px; align-items: center; }
+.corner { position: absolute; left: 1px; top: 1px; width: 26px; height: 41px; align-items: center; border-radius: 6px; background-color: #FFFDF8; }
 .card-rank { font-size: 21px; height: 25px; margin: 0; padding: 0; letter-spacing: -1px; -unity-font-definition: resource("Fonts/Poppins-Bold"); -unity-text-align: middle-center; }
 .corner-suit { width: 15px; height: 15px; }
-.card-pip { position: absolute; right: 6px; bottom: 6px; width: 29px; height: 29px; }
-.card-court { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; border-radius: 2px; background-color: #E0AE38; }
+/* The print keeps its place inside a thicker edge. */
+.card-face { position: absolute; left: 0; top: 0; width: 62px; height: 86px; }
+.card-target > .card-face, .card-chosen > .card-face { left: -3px; top: -3px; }
+.card-hint > .card-face { left: -2px; top: -2px; }
+.under > .card-face { left: -3px; top: -3px; }
+.mini > .card-face { width: 42px; height: 58px; }
+.house-card > .card-face { width: 50px; height: 68px; }
+.home-card > .card-face { width: 70px; height: 102px; }
+.card-print { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.card-figure { position: absolute; left: 17%; right: 4%; top: 4.5%; bottom: 4.5%; }
 .card-back { background-color: #7A1B36; border-width: 3px; border-color: #FFFEFA; }
 .card-lifted, .card-drag { background-color: #FFFFFF; }
+.card-lifted .corner, .card-drag .corner { background-color: #FFFFFF; }
 .card-coming { opacity: 0; }
 .table-item, .flying { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .gathering { opacity: 0.9; }
-.hand-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition-property: translate, scale; transition-duration: 170ms; transition-timing-function: ease-out-cubic; }
+.hand-card { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition-property: translate, scale, rotate; transition-duration: 170ms; transition-timing-function: ease-out-cubic; }
 .card-off { background-color: #C4CAD1; }
+.card-off .corner { background-color: #C4CAD1; }
+.card-off .card-figure { opacity: 0.55; }
 .card-rest { rotate: 6deg; }
 .under { border-width: 4px; border-color: #F5C443; }
-.card-hint, .card-target, .card-chosen, .card-drag { border-width: 4px; }
-.card-hint > .corner, .card-target > .corner, .card-chosen > .corner, .card-drag > .corner { left: 0; top: -2px; }
-.card-hint > .card-pip, .card-target > .card-pip, .card-chosen > .card-pip, .card-drag > .card-pip { right: 3px; bottom: 3px; }
-.card-hint > .card-court, .card-target > .card-court, .card-chosen > .card-court, .card-drag > .card-court { left: 0; right: 0; bottom: 0; }
+.card-hint, .card-target, .card-chosen { border-width: 4px; }
 .card-hint { border-color: #5EE0B4; }
 .card.card-hint { border-width: 3px; }
 .card-target, .card-chosen { border-color: #F5C443; }
-.card-drag { border-color: #5EE0B4; transition-duration: 0s; }
+.card-drag { transition-duration: 0s; }
 .mini { width: 44px; height: 60px; margin-right: 4px; }
 .mini .card-rank, .house-card .card-rank { font-size: 17px; height: 20px; }
-.mini .corner, .house-card .corner { width: 21px; left: 1px; }
+.mini .corner, .house-card .corner { width: 20px; height: 33px; left: 1px; }
 .mini .corner-suit, .house-card .corner-suit { width: 12px; height: 12px; }
-.mini > .card-pip, .house-card > .card-pip { width: 19px; height: 19px; right: 4px; bottom: 6px; }
 
 /* The table. Upright: score line, table, turn bar, hand. Sideways the score line and the turn bar stand beside the table. */
 .game { padding: 4px 0 0 0; }

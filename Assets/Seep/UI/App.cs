@@ -128,6 +128,7 @@ namespace Seep.UI
             _root = document.rootVisualElement;
             _root.styleSheets.Add(Resources.Load<StyleSheet>("App"));
             _root.AddToClassList("root");
+            CardView.LoadFigures();
             _safe = Ui.Box("safe");
             _root.Add(_safe);
 

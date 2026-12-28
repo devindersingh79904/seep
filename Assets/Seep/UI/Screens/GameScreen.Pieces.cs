@@ -103,6 +103,7 @@ namespace Seep.UI.Screens
             _heldFrom -= (Vector2)view.worldBound.center;
             StopGliding(view);
             view.AddToClassList("held");
+            if (view is CardView card) card.Lifted = true;
             view.BringToFront();
             App.Haptics.Tick();
             return true;
@@ -192,6 +193,7 @@ namespace Seep.UI.Screens
             _dragEndFrame = Time.frameCount;
             if (view == null) return;
             view.RemoveFromClassList("held");
+            if (view is CardView card) card.Lifted = false;
             foreach (VisualElement other in _loose.Values.Concat<VisualElement>(_houses.Values)) other.RemoveFromClassList("under");
             Glide(view);
             PlacePieces();
