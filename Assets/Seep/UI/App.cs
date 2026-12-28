@@ -276,7 +276,10 @@ namespace Seep.UI
             ShowHome();
         }
 
-        public void ShowHistory() => Show(new HistoryScreen(this));
+        public void ShowAccount() => Show(new AccountScreen(this));
+
+        /// <param name="back">The page it was opened from.</param>
+        public void ShowHistory(Action back) => Show(new HistoryScreen(this, back));
 
         /// <summary>Opens online play. The first time, the player confirms their age and accepts the policy.</summary>
         public void PlayOnline()

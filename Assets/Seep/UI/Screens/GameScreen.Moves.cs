@@ -299,9 +299,12 @@ namespace Seep.UI.Screens
 
         // ---- Dragging ----
 
-        private void Press(CardView view, Vector2 at)
+        /// <summary>The card holds the finger from the first touch. A quick flick may leave the card before the next frame, and would be lost.</summary>
+        private void Press(CardView view, PointerDownEvent e)
         {
+            Vector2 at = e.position;
             (_pressed, _pressAt, _grab) = (view, at, at - view.worldBound.center);
+            view.CapturePointer(e.pointerId);
         }
 
         private void MoveCard(CardView view, PointerMoveEvent e)
@@ -317,7 +320,6 @@ namespace Seep.UI.Screens
                     return;
                 }
             }
-            if (!view.HasPointerCapture(e.pointerId)) view.CapturePointer(e.pointerId);
             DragTo(Aim(e.position));
             e.StopPropagation();
         }
@@ -325,8 +327,7 @@ namespace Seep.UI.Screens
         private void ReleaseCard(CardView view, PointerUpEvent e)
         {
             _pressed = null;
-            if (_dragged != view) return;
-            Drop(Aim(e.position));
+            if (_dragged == view) Drop(Aim(e.position));
             if (view.HasPointerCapture(e.pointerId)) view.ReleasePointer(e.pointerId);
         }
 

@@ -112,3 +112,21 @@ Taps: a move with several meanings is now one drag, without a further tap.
 | Revamp5 - Home | bf005a2f151d41349ef62e3b9836614c |
 | Revamp5 - Result | a3615248968548209e430d18d8888dc4 |
 | Revamp5 - Drag with two choices | efeb36bbd6ce4ddd98532303cdde2705 |
+
+## Fourth round, 28 December ("Revamp6")
+The owner: redesign setup, score, rules and account too, and make offline proper.
+
+| Before | Now |
+|:--|:--|
+| Setup: two boxes, a long form for names, scrolling | The table with the players in their places; a tap changes one; one line for each choice |
+| Prizes in a box | Prizes on the table |
+| Score: a form for the name, eight tiles with a gap, a large red button | You on the table with your win rate, six tiles, a quiet reset |
+| Account: a sheet with seven buttons | A page like the score, with one row for the coin history |
+| Rules: paragraphs | A picture made of cards for each rule, and short points |
+| "Pass the phone": a bare page | The next player on the card table |
+
+| Screen in Stitch | ID |
+|:--|:--|
+| Revamp6 - Setup | 4f10152aab57451292d278a0e49ddd14 |
+| Revamp6 - Score and account | 209cb39b5a69465db6b8d82074d6413f |
+| Revamp6 - Rules with pictures | f64d8ca33b064fcbb2744a41df072cff |

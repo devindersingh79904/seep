@@ -119,7 +119,7 @@ namespace Seep.UI.Screens
         {
             bool account = OnlineSide && Online.Account != null;
             string name = account ? Online.Account.Name : App.PlayerName;
-            Button profile = Ui.Button(string.Empty, "chip", account ? ShowAccount : (Action)App.ShowScore);
+            Button profile = Ui.Button(string.Empty, "chip", account ? App.ShowAccount : (Action)App.ShowScore);
             profile.name = "profile";
             profile.Add(new Portrait(name, account ? Online.Account.Avatar : App.Data.Profile.Avatar, true));
             profile.Add(Ui.Text(name, "chip-text"));
@@ -128,7 +128,7 @@ namespace Seep.UI.Screens
             VisualElement top = Ui.Box("home-top", Ui.Box("home-logo", Ui.Text("Seep", "home-name")), profile);
             if (account)
             {
-                Button coins = Ui.Button(string.Empty, "chip chip-coins", App.ShowHistory);
+                Button coins = Ui.Button(string.Empty, "chip chip-coins", () => App.ShowHistory(App.ShowHome));
                 coins.name = "coins";
                 coins.Add(new Icon(Glyph.Coin, "coin"));
                 coins.Add(Ui.Text(Strings.Amount(Online.Account.Coins), "coins-text"));
@@ -158,10 +158,10 @@ namespace Seep.UI.Screens
                 {
                     MatchEngine engine = session.Engine;
                     string title = engine.Settings.Mode == MatchMode.Baazi ? T("Baazi") + " · " + T("dealNumber", engine.DealNumber) : T("Normal");
-                    yield return Row(Glyph.Play, "resume", title, T("leadLine", engine.PointsOf(0), engine.PointsOf(1)), "home-row-new", App.ResumeMatch);
+                    yield return Ui.Row(Glyph.Play, "resume", title, T("leadLine", engine.PointsOf(0), engine.PointsOf(1)), "home-row-new", App.ResumeMatch);
                 }
             }
-            yield return Row(Glyph.Phone, "playFamily", T("playFamily"), T("playFamilyInfo"), string.Empty, () => App.Play(true));
+            yield return Ui.Row(Glyph.Phone, "playFamily", T("playFamily"), T("playFamilyInfo"), string.Empty, () => App.Play(true));
             if (!Settings.TutorialOffered) yield return TutorialOffer();
         }
 
@@ -207,7 +207,7 @@ namespace Seep.UI.Screens
             if (Online.Room is { IsOver: false } room)
             {
                 yield return Ui.Text(T("resumeOnline"), "home-section");
-                yield return Row(Glyph.Play, "resume", room.IsQuick ? T("quickPlay") : T("roomNamed", RoomState.Pretty(room.Code)), T(room.IsPlaying ? "gameRuns" : "roomWaits"), "home-row-new", App.ShowOnline);
+                yield return Ui.Row(Glyph.Play, "resume", room.IsQuick ? T("quickPlay") : T("roomNamed", RoomState.Pretty(room.Code)), T(room.IsPlaying ? "gameRuns" : "roomWaits"), "home-row-new", App.ShowOnline);
             }
             if (!IsConnected)
             {
@@ -301,198 +301,6 @@ namespace Seep.UI.Screens
             change.name = "change";
             return Ui.Box("home-line", Ui.Text(text, "caption"), change);
         }
-
-        private static VisualElement Row(Glyph glyph, string name, string title, string info, string classes, Action onClick)
-        {
-            Button row = Ui.Button(string.Empty, "home-row " + classes, onClick);
-            row.name = name;
-            row.Add(new Icon(glyph));
-            row.Add(Ui.Box("home-row-text", Ui.Text(title, "home-row-title"), Ui.Text(info, "caption")));
-            row.Add(new Icon(Glyph.Next));
-            return row;
-        }
-    }
-
-    /// <summary>Chooses the kind of game, the coins online and, on a shared phone, who sits where.</summary>
-    internal sealed class SetupScreen : AppScreen
-    {
-        public enum Kind { Solo, Family, Online }
-
-        private readonly Kind _kind;
-        private readonly string[] _names = new string[4];
-        private readonly BotLevel?[] _kinds = { null, null, BotLevel.Medium, BotLevel.Medium };
-        private VisualElement _screen;
-
-        public SetupScreen(App app, Kind kind) : base(app)
-        {
-            _kind = kind;
-            IReadOnlyList<string> random = app.RandomNames(3);
-            _names[0] = app.PlayerName;
-            for (int i = 1; i < _names.Length; i++) _names[i] = random[i - 1];
-        }
-
-        private GameSettings Settings => App.Data.Settings;
-
-        public override VisualElement Build()
-        {
-            _screen = Ui.Box("screen");
-            Fill();
-            return _screen;
-        }
-
-        private void Fill()
-        {
-            _screen.Clear();
-            var content = new List<VisualElement> { Options(Settings, () => { App.Save(); Fill(); }) };
-            if (_kind == Kind.Family) content.Add(Seats());
-            else if (_kind == Kind.Online) content.Add(Stakes());
-            else
-            {
-                content.Add(Ui.Box("panel", Ui.Text(T("botLevel"), "label"),
-                    Ui.Pills(new[] { BotLevel.Easy, BotLevel.Medium, BotLevel.Hard }, Settings.Level, l => T(l.ToString()), l =>
-                    {
-                        Settings.Level = l;
-                        App.Save();
-                    }),
-                    Ui.Text(T("botsFair"), "caption help")));
-            }
-            _screen.Add(Ui.Header(T(_kind == Kind.Family ? "playFamily" : _kind == Kind.Solo ? "playSolo" : "playOnline"), OnBack));
-            ScrollView body = Ui.Scroll(content.ToArray());
-            _screen.Add(body);
-            if (_kind == Kind.Solo)
-            {
-                body.RemoveFromClassList("grow");
-                body.AddToClassList("setup-body");
-                _screen.Add(Places());
-            }
-            Button start = Ui.Button(T(_kind == Kind.Online ? "ok" : "start"), "btn-primary btn-big", Start);
-            start.name = "start";
-            _screen.Add(start);
-        }
-
-        /// <summary>The table as it will be: the partner opposite, the others left and right. Only where the page has room for it.</summary>
-        private VisualElement Places()
-        {
-            VisualElement table = Ui.Box("setup-table", new Felt(Settings.Theme, Settings.Look == Look.Light));
-            for (int place = 0; place < 4; place++)
-            {
-                if (Settings.Players == 2 && place % 2 == 1) continue;
-                bool own = place == 0 || (place == 2 && Settings.Players == 4);
-                string name = place == 0 ? App.PlayerName : T("bot");
-                table.Add(Ui.Box("setup-seat setup-seat-" + place, new Portrait(name, place == 0 ? App.Data.Profile.Avatar : place + 1, own), Ui.Text(place == 0 ? T("you") : own ? T("partner") : T("bot"), string.Empty)));
-            }
-            table.RegisterCallback<GeometryChangedEvent>(e => table.style.visibility = e.newRect.height < 132 ? Visibility.Hidden : Visibility.Visible);
-            return table;
-        }
-
-        /// <summary>The coins that every player puts in.</summary>
-        private VisualElement Stakes()
-        {
-            OnlineAccount me = App.Online?.Account;
-            if (me == null) return Ui.Box("hidden");
-            CoinTable table = me.Tables.FirstOrDefault(t => t.Entry == Settings.Entry) ?? me.Tables[0];
-            VisualElement cards = Ui.Box("stakes");
-            foreach (CoinTable each in me.Tables)
-            {
-                int entry = each.Entry;
-                Button card = Ui.Button(string.Empty, "stake" + (each == table ? " stake-on" : string.Empty), () => { Settings.Entry = entry; App.Save(); Fill(); });
-                card.name = "stake-" + entry;
-                card.Add(entry == 0 ? Ui.Text(T("free"), "stake-prize") : (VisualElement)Ui.Box("stake-row", new Icon(Glyph.Coin, "coin"), Ui.Text(Strings.Amount(each.Prize), "stake-prize")));
-                bool few = me.Coins < each.MinCoins;
-                card.Add(Ui.Text(entry == 0 ? T("freeInfo") : T("entry") + ": " + Strings.Amount(entry), "stake-entry" + (few ? " stake-few" : string.Empty)));
-                card.Query().ForEach(e => { if (e != card) e.pickingMode = PickingMode.Ignore; });
-                cards.Add(card);
-            }
-            VisualElement panel = Ui.Box("panel", Ui.Box("row", Ui.Text(T("prize"), "label grow"), Ui.Coins(Strings.Amount(me.Coins))), cards);
-            if (table.Entry > 0) panel.Add(Ui.Text(T(Settings.Players == 2 ? "prize2" : "prize4", Strings.Amount(table.Prize)), "caption help"));
-            if (!table.AllowsBots) panel.Add(Ui.Text(T("noBotsHere"), "caption help"));
-            if (me.Coins < table.MinCoins) panel.Add(Ui.Text(T("minCoins", Strings.Amount(table.MinCoins)), "caption warn"));
-            return panel;
-        }
-
-        /// <summary>Players, match and houses.</summary>
-        private static VisualElement Options(GameSettings s, Action changed)
-        {
-            VisualElement panel = Ui.Box("panel",
-                Ui.Text(T("players"), "label"),
-                Ui.Pills(new[] { 2, 4 }, s.Players, n => T(n == 2 ? "players2" : "players4"), n => { s.Players = n; changed(); }),
-                Ui.Text(T("match"), "label"),
-                Ui.Pills(new[] { MatchMode.Normal, MatchMode.Baazi }, s.Mode, m => T(m.ToString()), m => { s.Mode = m; changed(); }),
-                Ui.Text(T(s.Mode == MatchMode.Normal ? "normalInfo" : "baaziInfo"), "caption help"),
-                Ui.Text(T("houses"), "label"),
-                Ui.Pills(new[] { HouseRule.Multiple, HouseRule.FixTwo }, s.Houses, h => T(h.ToString()), h => { s.Houses = h; changed(); }),
-                Ui.Text(T(s.Houses == HouseRule.Multiple ? "multipleInfo" : "fixTwoInfo"), "caption help"));
-            return panel;
-        }
-
-        private VisualElement Seats()
-        {
-            VisualElement panel = Ui.Box("panel", Ui.Text(T("whoPlays"), "label"));
-            for (int side = 0; side < 2; side++)
-            {
-                if (Settings.Players == 4) panel.Add(Ui.Box("team-head", new TeamMark(side == 0), Ui.Text(T("teamNumber", side + 1), "caption")));
-                for (int seat = side; seat < Settings.Players; seat += 2) panel.Add(SeatRow(seat));
-            }
-            if (Settings.Players == 4) panel.Add(Ui.Button(T("swapPartners"), "btn-secondary btn-small", () =>
-            {
-                (_names[1], _names[2]) = (_names[2], _names[1]);
-                (_kinds[1], _kinds[2]) = (_kinds[2], _kinds[1]);
-                Fill();
-            }));
-            panel.Add(Ui.Text(T("passInfo"), "caption help"));
-            return panel;
-        }
-
-        private VisualElement SeatRow(int seat)
-        {
-            var field = new TextField { value = _names[seat], maxLength = PlayerProfile.MaxNameLength }.With("field");
-            field.RegisterValueChangedCallback(e => _names[seat] = e.newValue);
-            BotLevel?[] order = { null, BotLevel.Easy, BotLevel.Medium, BotLevel.Hard };
-            Button kind = null;
-            kind = Ui.Button(KindName(_kinds[seat]), "btn-secondary seat-kind", () =>
-            {
-                _kinds[seat] = order[(Array.IndexOf(order, _kinds[seat]) + 1) % order.Length];
-                kind.text = KindName(_kinds[seat]);
-            });
-            return Ui.Box("seat-row", field, kind);
-        }
-
-        private static string KindName(BotLevel? level) => level == null ? T("Human") : T("botKind", T(level.ToString()));
-
-        private void Start()
-        {
-            if (_kind == Kind.Online)
-            {
-                App.ShowHome();
-                return;
-            }
-            if (_kind == Kind.Solo)
-            {
-                App.StartSolo();
-                return;
-            }
-            if (_kinds.Take(Settings.Players).Count(k => k == null) < 2)
-            {
-                Ui.Dialog(App.Root, T("whoPlays"), T("needHumans"), T("ok"), "btn-primary", () => { });
-                return;
-            }
-            IReadOnlyList<string> names = PlayerNames.Resolve(_names.Take(Settings.Players).ToList());
-            App.StartMatch(names.Select((n, i) => _kinds[i] is BotLevel level ? SeatConfig.Computer(n, level) : SeatConfig.Human(n)).ToList());
-        }
-    }
-
-    internal sealed class RulesScreen : AppScreen
-    {
-        private const int Sections = 9;
-
-        public RulesScreen(App app) : base(app) { }
-
-        public override VisualElement Build() => Ui.Box("screen", Ui.Header(T("howToPlay"), OnBack), Ui.IconButton(Glyph.Star, T("startTutorial"), "btn-primary gap", App.ShowTutorial), Content());
-
-        /// <summary>First the short tips that a new player sees during the game, then the rules. Shared with the in-game menu.</summary>
-        public static VisualElement Content() => Ui.Scroll(Enumerable.Range(1, Sections)
-            .Select(i => Ui.Box("panel", Ui.Text(T("r" + i + "t"), "heading gold"), Ui.Text(T("r" + i + "b"), "body")))
-            .Prepend(Ui.Box("panel", Ui.Text(T("tip"), "heading gold"), Ui.Text(string.Join("\n", new[] { T("tip0"), T("tip1"), T("tip2", 10), T("tip3") }.Select(t => "•  " + t)), "body"))).ToArray());
     }
 
     /// <summary>The privacy policy or the terms: the same text as in docs; the project setup copies it.</summary>
@@ -518,73 +326,12 @@ namespace Seep.UI.Screens
         public override void OnBack() => _back();
     }
 
-    internal sealed class ScoreScreen : AppScreen
-    {
-        public ScoreScreen(App app) : base(app) { }
-
-        public static int Percent(PlayerProfile p) => (int)Math.Round(p.WinPercent(), MidpointRounding.AwayFromZero);
-
-        public override VisualElement Build()
-        {
-            PlayerProfile p = App.Data.Profile;
-            VisualElement Stat(string value, string key) => Ui.Box("stat", Ui.Text(value, "stat-value"), Ui.Text(T(key), "caption center"));
-            VisualElement stats = Ui.Box("stats",
-                Stat(Percent(p) + "%", "statWon"), Stat(p.Wins + " / " + p.Games, "statGames"),
-                Stat(p.WinStreak > 0 ? p.WinStreak.ToString() : p.LossStreak > 0 ? "-" + p.LossStreak : "0", "statStreak"), Stat(p.BestStreak.ToString(), "statBestStreak"),
-                Stat(p.Seeps.ToString(), "statSeeps"), Stat(p.BestDeal.ToString(), "statBestDeal"),
-                Stat(p.Deals.ToString(), "statDeals"), Stat(p.Conceded.ToString(), "statConceded"));
-            return Ui.Box("screen", Ui.Header(T("score"), OnBack), Ui.Scroll(
-                ProfilePanel(App), stats, Ui.Text(T("scoreInfo"), "caption center gap"),
-                Ui.Button(T("resetScore"), "btn-danger", () => Ui.Dialog(App.Root, T("resetTitle"), T("resetBody"), T("resetScore"), "btn-danger", () =>
-                {
-                    p.ResetStats();
-                    App.Save();
-                    App.ShowScore();
-                }, T("cancel")))));
-        }
-
-        /// <summary>Name and picture. Also shown in the settings.</summary>
-        public static VisualElement ProfilePanel(App app)
-        {
-            PlayerProfile p = app.Data.Profile;
-            var field = new TextField { value = app.PlayerName, maxLength = PlayerProfile.MaxNameLength }.With("field");
-            void Changed()
-            {
-                app.Save();
-                if (app.Online?.Account != null) app.Online.Rename(app.PlayerName, p.Avatar);
-            }
-            field.RegisterCallback<FocusOutEvent>(_ =>
-            {
-                if (field.value.Trim() == app.PlayerName) return;
-                p.Name = field.value;
-                field.SetValueWithoutNotify(app.PlayerName);
-                Changed();
-            });
-            VisualElement colours = Ui.Box("swatches");
-            for (int i = 0; i < App.AvatarColourCount; i++)
-            {
-                int index = i;
-                Button swatch = null;
-                swatch = Ui.Button(string.Empty, "swatch", () =>
-                {
-                    p.Avatar = index;
-                    foreach (VisualElement other in colours.Children()) other.EnableInClassList("swatch-on", other == swatch);
-                    Changed();
-                });
-                swatch.style.backgroundColor = App.AvatarColour(i);
-                swatch.EnableInClassList("swatch-on", i == p.Avatar);
-                colours.Add(swatch);
-            }
-            return Ui.Box("panel", Ui.Text(T("yourName"), "label"), field, Ui.Text(T("yourColour"), "label"), colours);
-        }
-    }
-
     internal sealed class SettingsScreen : AppScreen
     {
         public SettingsScreen(App app) : base(app) { }
 
         public override VisualElement Build() => Ui.Box("screen", Ui.Header(T("settings"), OnBack),
-            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ScoreScreen.ProfilePanel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).Append(Ui.IconButton(Glyph.Book, T("terms"), "btn-secondary btn-gap", App.ShowTerms)).ToArray()));
+            Ui.Scroll(Content(App, App.ShowSettings, false).Prepend(ProfileSheet.Panel(App)).Append(Ui.IconButton(Glyph.Shield, T("privacy"), "btn-secondary", App.ShowPrivacy)).Append(Ui.IconButton(Glyph.Book, T("terms"), "btn-secondary btn-gap", App.ShowTerms)).ToArray()));
 
         public static string LanguageName(Language language) => language switch
         {

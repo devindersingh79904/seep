@@ -47,39 +47,7 @@ namespace Seep.UI.Screens
 
         // ---- Account ----
 
-        protected void ShowAccount()
-        {
-            OnlineAccount me = Online.Account;
-            VisualElement sheet = null;
-            var parts = new List<VisualElement> { PlayerSheet.Stats(me.Stats) };
-            if (me.IsGuest)
-            {
-                parts.Add(Ui.Text(T(Online.Logins.Count > 0 ? "guestInfo" : "guestOnly"), "body gap"));
-                foreach (string provider in Online.Logins)
-                {
-                    parts.Add(Ui.Button(T("loginWith", ProviderName(provider)), "btn-" + provider, () =>
-                    {
-                        sheet.RemoveFromHierarchy();
-                        Do(done => Online.BeginLogin(provider, answer =>
-                        {
-                            if (answer.Flag("ok")) Application.OpenURL(answer.Text("url"));
-                            done(answer);
-                        }));
-                    }));
-                }
-            }
-            else parts.Add(Ui.Box("shuffle", new Icon(Glyph.Check, "icon icon-small", Palette.Gold), Ui.Text(T("linked", string.Join(", ", me.Providers.Select(ProviderName))), "body")));
-            parts.Add(Ui.Button(T("coinHistory"), "btn-secondary", App.ShowHistory));
-            parts.Add(Ui.Button(T("changeName"), "btn-secondary", App.ShowScore));
-            parts.Add(Ui.Button(T("deleteAccount"), "btn-danger", () =>
-            {
-                sheet.RemoveFromHierarchy();
-                Ui.Dialog(App.Root, T("deleteTitle"), T("deleteBody"), T("deleteAccount"), "btn-danger", () => Do(Online.DeleteAccount), T("cancel"));
-            }));
-            sheet = Ui.Sheet(App.Root, me.Name, Ui.Box("stack", parts.ToArray()));
-        }
-
-        private static string ProviderName(string provider) => char.ToUpperInvariant(provider[0]) + provider.Substring(1);
+        protected static string ProviderName(string provider) => char.ToUpperInvariant(provider[0]) + provider.Substring(1);
 
         /// <summary>Back from the browser. When this login already has an account, the player decides which one to keep.</summary>
         public void FinishLogin(string code, bool change) => Online.FinishLogin(code, change, answer =>
@@ -272,9 +240,8 @@ namespace Seep.UI.Screens
     {
         public static VisualElement Stats(OnlineStats s)
         {
-            VisualElement Stat(string value, string key) => Ui.Box("stat", Ui.Text(value, "stat-value"), Ui.Text(Strings.Get(key), "caption center"));
-            return Ui.Box("stats", Stat(s.WinPercent + "%", "statWon"), Stat(s.LeavePercent + "%", "statLeft"), Stat(s.Games.ToString(), "statPlayed"),
-                Stat(s.Leaves.ToString(), "statLeaves"), Stat(s.BestStreak.ToString(), "statBestStreak"), Stat(s.Seeps.ToString(), "statSeeps"));
+            return ProfileView.Tiles((s.WinPercent + "%", "statWon"), (s.LeavePercent + "%", "statLeft"), (s.Games.ToString(), "statPlayed"),
+                (s.Leaves.ToString(), "statLeaves"), (s.BestStreak.ToString(), "statBestStreak"), (s.Seeps.ToString(), "statSeeps"));
         }
 
         /// <param name="player">Null for a bot and for a game on this phone.</param>
@@ -369,55 +336,6 @@ namespace Seep.UI.Screens
             }
             if (list.childCount == 0 && online) list.Add(Ui.Text(Strings.Get("nobodyHidden"), "body"));
             if (!online) list.Add(Ui.Text(Strings.Get("blockedOnline"), "caption"));
-        }
-    }
-
-    /// <summary>Every change of the coin balance, a page at a time.</summary>
-    internal sealed class HistoryScreen : AppScreen
-    {
-        private VisualElement _screen;
-
-        public HistoryScreen(App app) : base(app) { }
-
-        public override VisualElement Build()
-        {
-            _screen = Ui.Box("screen");
-            Open(null);
-            return _screen;
-        }
-
-        public override void OnBack() => App.ShowOnline();
-
-        private void Open(string cursor)
-        {
-            Show(null, "connecting");
-            App.Online.ShowHistory(cursor, page =>
-            {
-                if (App.CurrentScreen == this) Show(page, "sorry");
-            });
-        }
-
-        private void Show(CoinHistory page, string otherwise)
-        {
-            _screen.Clear();
-            _screen.Add(Ui.Header(T("coinHistory"), OnBack, App.Online.Account == null ? null : Ui.Coins(Strings.Amount(App.Online.Account.Coins))));
-            if (page == null)
-            {
-                _screen.Add(Ui.Text(T(otherwise), "body center grow"));
-                return;
-            }
-            VisualElement list = Ui.Box("panel");
-            foreach (CoinMovement m in page.Items)
-            {
-                DateTimeOffset.TryParse(m.At, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at);
-                list.Add(Ui.Box("sum-row", Ui.Box("grow", Ui.Text(T("coin_" + m.Type), "body"), Ui.Text(at.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), "caption")),
-                    Ui.Text((m.Amount > 0 ? "+" : string.Empty) + Strings.Amount(m.Amount), "sum-value " + (m.Amount > 0 ? "gold" : string.Empty)), Ui.Text(Strings.Amount(m.Balance), "sum-value muted")));
-            }
-            _screen.Add(Ui.Scroll(list));
-            Button newer = Ui.Button(T("newer"), "btn-secondary grow", () => Open(page.Previous)), older = Ui.Button(T("older"), "btn-secondary grow", () => Open(page.Next));
-            newer.SetEnabled(page.Previous != null);
-            older.SetEnabled(page.Next != null);
-            _screen.Add(Ui.Box("pair", newer, older));
         }
     }
 }

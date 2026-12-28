@@ -182,6 +182,27 @@ namespace Seep.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MenusFitSidewaysAndWithLargeText([Values("640x360", "360x640", "320x568")] string size, [Values(Look.Dark, Look.Light)] Look look)
+        {
+            int[] wh = size.Split('x').Select(int.Parse).ToArray();
+            yield return Launch(wh[0], wh[1]);
+            _app.Data.Settings.LargeText = size == "360x640";
+            _app.Data.Settings.Look = look;
+            _app.ApplySettings();
+            foreach ((string name, Action show) in new (string, Action)[]
+            {
+                ("solo", () => _app.ShowSetup(false)), ("family", () => _app.ShowSetup(true)), ("rules", _app.ShowRules), ("score", _app.ShowScore),
+            })
+            {
+                show();
+                yield return Capture($"menus-{name}-{size}-{look}");
+                ScrollView scroll = _app.Root.Q<ScrollView>();
+                scroll.scrollOffset = new Vector2(0, scroll.contentContainer.layout.height);
+                yield return Capture($"menus-{name}-{size}-{look}-end");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EverySizeShowsTheWholeTable([Values("320x568", "412x1004", "800x1280")] string size)
         {
             int[] wh = size.Split('x').Select(int.Parse).ToArray();
@@ -781,17 +802,28 @@ namespace Seep.PlayTests
             App.KeyboardHeight = () => keyboard;
             _app.ShowSetup(true);
             yield return Frames(3);
-            List<TextField> fields = _app.Root.Query<TextField>().ToList();
-            Assert.That(fields, Has.Count.EqualTo(4));
-            fields[3].Focus();
-            keyboard = keyboardDp * PixelScale;
-            foreach (TextField field in Enumerable.Reverse(fields))
+            for (int seat = 0; seat < 4; seat++)
             {
+                keyboard = 0;
+                Press(_app.Root.Q<Button>("seat-" + seat));
+                yield return Frames(3);
+                TextField field = _app.Root.Q<TextField>();
                 field.Focus();
+                keyboard = keyboardDp * PixelScale;
                 yield return Frames(5);
                 Assert.That(field.worldBound.yMax, Is.LessThanOrEqualTo(visibleDp));
+                field.value = "Name" + seat;
+                if (seat == 1) yield return Capture("seat-sheet");
+                Press(_app.Root.Q<Button>("seat-done"));
+                yield return Frames(3);
+                Assert.That(_app.Root.Q("seat-" + seat).Query<Label>().ToList().Any(l => l.text == "Name" + seat), Is.True, "the table shows the new name");
             }
-            Assert.That(_app.Root.Q<Button>("start").worldBound.yMax, Is.LessThanOrEqualTo(visibleDp), "start stays reachable");
+            keyboard = 0;
+            yield return Frames(5);
+            // Partners sit opposite: the second and the third player change places.
+            Press(_app.Root.Q<Button>("swap"));
+            yield return Frames(3);
+            Assert.That(_app.Root.Q("seat-1").Query<Label>().ToList().Any(l => l.text == "Name2"), Is.True);
         }
 
         [UnityTest]
@@ -1109,6 +1141,44 @@ namespace Seep.PlayTests
         }
 
         /// <summary>Like at a real table: loose cards are put together first, then a card from the hand goes on all of them.</summary>
+        /// <summary>The finger is far from the card in the first frame after the touch, and nothing in between was seen.</summary>
+        [UnityTest]
+        public IEnumerator AFlickThatLeavesTheCardAtOnceStillDragsIt()
+        {
+            yield return Launch();
+            StartGame("HBBB", 11);
+            while (true)
+            {
+                yield return Until(() => MyTurn);
+                yield return Frames(SettleFrames);
+                if (_app.Root.Q(className: "bid") == null) break;
+                PlayTurn();
+                yield return null;
+            }
+            CardView card = _app.Root.Query<CardView>(className: "hand-card").ToList().First();
+            Vector2 from = card.worldBound.center, to = _app.Root.Q(className: "table").worldBound.center;
+            Send(EventType.MouseDown, from);
+            yield return null;
+            Send(EventType.MouseDrag, to);
+            Assert.That(card.ClassListContains("card-drag"), Is.True, "the card follows");
+            yield return null;
+            Assert.That(Vector2.Distance(card.worldBound.center, to), Is.LessThan(60));
+            // Back in the hand: nothing is played.
+            Send(EventType.MouseDrag, from);
+            Send(EventType.MouseUp, from);
+            yield return null;
+            Assert.That(card.ClassListContains("card-drag"), Is.False);
+            Assert.That(card.panel.GetCapturingElement(PointerId.mousePointerId), Is.Null, "the finger is free again");
+            Assert.That(MyTurn, Is.True);
+
+            void Send(EventType type, Vector2 at)
+            {
+                var source = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
+                using EventBase e = type == EventType.MouseDown ? PointerDownEvent.GetPooled(source) : type == EventType.MouseUp ? PointerUpEvent.GetPooled(source) : (EventBase)PointerMoveEvent.GetPooled(source);
+                card.panel.visualTree.SendEvent(e);
+            }
+        }
+
         [UnityTest]
         public IEnumerator CardsOnTheTableCanBePutTogether([Values("390x844", "844x390")] string size)
         {
@@ -1466,9 +1536,25 @@ namespace Seep.PlayTests
             Press(_app.Root.Q<Button>("claim"));
             yield return Until(() => _app.Online.Account.Coins > coins);
             coins = _app.Online.Account.Coins;
-            _app.ShowHistory();
+            Press(_app.Root.Q<Button>("profile"));
+            yield return Capture("online-account");
+            _app.ShowOnlineSetup();
+            yield return Capture("online-setup");
+            _app.ShowAccount();
+            Press(_app.Root.Q<Button>("edit"));
+            yield return Frames(3);
+            _app.Root.Q<TextField>().value = "Asha";
+            yield return Capture("online-name");
+            // Closed while the name is still being typed: it is kept all the same.
+            Press(_app.Root.Q<Button>("profile-done"));
+            yield return Until(() => _app.Online.Account.Name == "Asha");
+            yield return Frames(3);
+            Assert.That(_app.Root.Q<Button>("edit").Q<Label>().text, Is.EqualTo("Asha"));
+            Press(_app.Root.Q<Button>("history"));
             yield return Until(() => _app.Root.Query(className: "sum-row").ToList().Count == 2);
             yield return Capture("online-history");
+            _app.Back();
+            Assert.That(_app.Root.Q<Button>("history"), Is.Not.Null, "back to the account");
             _app.Back();
 
             Press(_app.Root.Q<Button>("create"));

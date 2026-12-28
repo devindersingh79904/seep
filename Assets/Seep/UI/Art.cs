@@ -78,7 +78,7 @@ namespace Seep.UI
         }
     }
 
-    internal enum Glyph { Menu, Back, Close, Coin, Lock, Share, Trophy, Flag, Book, Chart, Gear, People, Globe, Phone, Robot, Gift, Sort, Talk, Check, Plus, Clock, Star, Shield, Copy, Bulb, Mute, Block, Play, Next, Sound, Refresh }
+    internal enum Glyph { Menu, Back, Close, Coin, Lock, Share, Trophy, Flag, Book, Chart, Gear, People, Globe, Phone, Robot, Gift, Sort, Talk, Check, Plus, Clock, Star, Shield, Copy, Bulb, Mute, Block, Play, Next, Sound, Refresh, Edit }
 
     /// <summary>A drawn icon in the text colour, so that no icon font or picture is needed.</summary>
     internal sealed class Icon : VisualElement
@@ -293,6 +293,10 @@ namespace Seep.UI
                 case Glyph.Refresh:
                     Arc(.5f, .5f, .34f, -30, 260);
                     Line(.82f, .12f, .82f, .34f, .6f, .34f);
+                    break;
+                case Glyph.Edit:
+                    Shape(.14f, .86f, .2f, .62f, .66f, .16f, .84f, .34f, .38f, .8f);
+                    Line(.55f, .28f, .72f, .45f);
                     break;
                 case Glyph.Copy:
                     Shape(.34f, .1f, .86f, .1f, .86f, .64f, .34f, .64f);

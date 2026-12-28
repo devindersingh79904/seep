@@ -479,10 +479,11 @@ namespace Seep.UI.Screens
             string name = _game.Seats[state.CurrentSeat].Name;
             _shield = Ui.Box("overlay shield",
                 Ui.Box("shield-body",
-                    Ui.Box("center-row", new Portrait(name, ColourOf(state.CurrentSeat), MatchSettings.SideOf(state.CurrentSeat) == OwnSide)),
-                    Ui.Text(T("passTo", name), "title-small"),
-                    Ui.Text(T("passBody", name), "body center gap"),
-                    Ui.Button(T("ready", name), "btn-primary", _game.ConfirmShield)));
+                    Ui.Box("hero shield-table", new Felt(Settings.Theme, Settings.Look == Look.Light),
+                        new Portrait(name, ColourOf(state.CurrentSeat), MatchSettings.SideOf(state.CurrentSeat) == OwnSide),
+                        Ui.Text(T("passTo", name), "title-small on-felt"),
+                        Ui.Text(T("passBody", name), "body center on-felt")),
+                    Ui.Button(T("ready", name), "btn-primary btn-big", _game.ConfirmShield)));
             _shield.name = "shield";
             _screen.Add(_shield);
             while (_game.Phase == SessionPhase.PrivacyShield) yield return null;
@@ -535,7 +536,7 @@ namespace Seep.UI.Screens
             _screen.Add(page);
         }
 
-        private void ShowRules() => ShowPage("howToPlay", RulesScreen.Content);
+        private void ShowRules() => ShowPage("howToPlay", () => RulesScreen.Content(App));
 
         private void ShowSettings() => ShowPage("settings", () => Ui.Scroll(SettingsScreen.Content(App, () =>
         {

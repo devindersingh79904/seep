@@ -66,7 +66,11 @@ namespace Seep.UI.Screens
 
         private void MakeMovable(VisualElement view, Piece piece)
         {
-            view.RegisterCallback<PointerDownEvent>(e => (_heldPressed, _heldFrom) = (view, e.position));
+            view.RegisterCallback<PointerDownEvent>(e =>
+            {
+                (_heldPressed, _heldFrom) = (view, e.position);
+                view.CapturePointer(e.pointerId);
+            });
             view.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (_heldPressed != view) return;
@@ -79,14 +83,12 @@ namespace Seep.UI.Screens
                         return;
                     }
                 }
-                if (!view.HasPointerCapture(e.pointerId)) view.CapturePointer(e.pointerId);
                 MovePiece(e.position);
             });
             view.RegisterCallback<PointerUpEvent>(e =>
             {
                 _heldPressed = null;
-                if (_held != view) return;
-                PutDown(e.position);
+                if (_held == view) PutDown(e.position);
                 if (view.HasPointerCapture(e.pointerId)) view.ReleasePointer(e.pointerId);
             });
             view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (_held == view) PutBack(); });

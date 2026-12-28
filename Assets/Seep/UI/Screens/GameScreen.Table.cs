@@ -835,7 +835,7 @@ namespace Seep.UI.Screens
         {
             var view = new CardView(card, Settings.FourColourCards, "hand-card");
             view.RegisterCallback<ClickEvent>(_ => { if (Time.frameCount - _dragEndFrame > 1) Tap(view); });
-            view.RegisterCallback<PointerDownEvent>(e => Press(view, e.position));
+            view.RegisterCallback<PointerDownEvent>(e => Press(view, e));
             view.RegisterCallback<PointerMoveEvent>(e => MoveCard(view, e));
             view.RegisterCallback<PointerUpEvent>(e => ReleaseCard(view, e));
             view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (_dragged == view) ReturnDragged(); });

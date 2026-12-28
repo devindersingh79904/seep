@@ -40,6 +40,20 @@ namespace Seep.UI
         public static VisualElement Header(string title, Action onBack, VisualElement right = null) =>
             Box("header", IconButton(Glyph.Back, string.Empty, "btn-quiet", onBack), Text(title, "heading grow center clip"), right ?? Box("header-spacer"));
 
+        /// <summary>A line that leads to another page.</summary>
+        /// <param name="info">A second, quiet line, or null.</param>
+        public static VisualElement Row(Glyph glyph, string name, string title, string info, string classes, Action onClick)
+        {
+            Button row = Button(string.Empty, "home-row " + classes, onClick);
+            row.name = name;
+            row.Add(new Icon(glyph));
+            VisualElement text = Box("home-row-text", Text(title, "home-row-title"));
+            if (info != null) text.Add(Text(info, "caption"));
+            row.Add(text);
+            row.Add(new Icon(Glyph.Next));
+            return row;
+        }
+
         /// <summary>A coin and an amount.</summary>
         public static VisualElement Coins(string amount, string classes = "coins") => Box(classes, new Icon(Glyph.Coin, "coin"), Text(amount, "coins-text"));
 

@@ -6,13 +6,13 @@ Design pictures: the `Revamp3`, `Revamp4` and `Revamp5` screens in the Stitch pr
 | Screen | Content |
 |:--|:--|
 | Home | Profile, settings, coins. Two tabs, **Online** and **Offline**, each with its own games, unfinished game and history. Offline: Play starts at once with the last options, Change opens them, Pass and play. Online: Quick play, Create room, join with a code. Learn, Rules, Score at the bottom |
-| Setup | Players 2 / 4, One deal / Baazi, Houses Multiple / Fix 2; bot level (solo) or names and seats (pass and play, at least two people) |
-| Rules, Tutorial | Nine short sections; nine steps on the real table |
-| Score, Settings, Privacy policy, Terms | Offline statistics; settings apply at once and are saved |
+| Setup | The card table with everybody in their place, below it one line for each choice: Players, Match, Houses, Bots. Solo: a tap on your picture changes name and colour. Pass and play: a tap on a player changes the name and person or bot; Swap partners in the middle; at least two people. Online: the prizes lie on the table. All of it fits an upright phone without scrolling |
+| Rules, Tutorial | How a card is moved, then nine rules, each with a small picture of cards and short points; nine steps on the real table |
+| Score, Settings, Privacy policy, Terms | Score: you on the table with your win rate, six tiles, a quiet reset. Settings apply at once and are saved |
 | Room | Code with Copy and Share, four seats in their real places, a bot switch per free seat, Ready, Start. Start fills free seats with bots when the table allows bots |
 | Player sheet | Win %, left early %, games, best streak, seeps; hide messages for this game or always, block (asks first), report with a reason |
-| Account | Record, Facebook login, blocked players, name, delete account |
-| Coin history | Every movement with the balance after it, 20 per page |
+| Account | A page like the score: you on the table with your win rate, three tiles, login, coin history, a quiet way to delete the account |
+| Coin history | Every movement with the balance below it, 20 per page. Back leads to the page it was opened from |
 
 ## Table
 Every part has its own fixed place, so nothing jumps or overlaps: menu, score and messages; the table; the turn bar with your picture, whose turn it is, who is next, hint, sort and your pile; your hand. Sideways, the score and the turn bar stand left of the table and the hand lies below both.
@@ -39,7 +39,7 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 | Your turn | "Your turn". Cards without a move are darker |
 | Several moves | While dragging: the results side by side at the place. After a tap: one button per result and a cross, in the place of the turn bar |
 | Hint | The light bulb marks a good move, says why, and "Play it" plays it. It knows only what the player can see. Can be switched off |
-| Tip | First time only: one line in the turn bar, closed with a cross. All tips are in Rules |
+| Tip | First time only: one line in the turn bar, closed with a cross. Rules starts with how cards are moved |
 | Messages | The ten messages and four faces between the table and the turn bar. One tap sends and closes. After three in ten seconds: "Please wait a moment" with a countdown |
 | Bubble | On the plate of the player who speaks, for 2.5 seconds. The screen reader says "[Name] says: [message]" |
 | Not allowed | A line that says why, for example "Keep this K: you own the K house" |
@@ -57,7 +57,7 @@ Every part has its own fixed place, so nothing jumps or overlaps: menu, score an
 
 **Settings:** name and colour; language (also of other players' messages); dark or light look; table (five colours, dark look only) and card back; large text; hints; ask before free choices; speed; sound, vibration, notifications, four-colour cards, less motion; the under-9 rule; hidden players; privacy policy and terms.
 
-**Pass and play:** "Pass the phone to ..." covers everything before another person's cards appear. Leaving the app hides them at once.
+**Pass and play:** "Pass the phone to ..." covers everything before another person's cards appear; the next player stands on the card table. Leaving the app hides them at once.
 
 **Online:** a ring runs out with the 30 seconds of a turn; the last 10 are counted down in words. After two missed turns a bot plays until the player returns. Connection lost: a red line, and the game goes on when it is back. Leaving asks first and names the coins that are lost.
 

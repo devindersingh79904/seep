@@ -14,6 +14,21 @@ Version 1.0.0 (1). PC: Windows 11, 24 cores. Phones: two Android emulators (Pixe
 
 **Repeated in the evening on the pushed version (a34e999):** all rule tests (175, now with the 8 long bot-match tests, which the earlier total of 167 left out) and server tests passed. 1,200 more bot matches (3,938 deals) finished cleanly. 300 players with three bots each on a fresh server build with 2 processors: no server errors, 99% of answers within 29 ms. Unity still had no licence, and the Android emulator was no longer on the PC either, so the screen tests, the APK and the emulator are **still open** for this version.
 
+## 28 December 2026, third version: setup, score, rules, account and coin history redesigned, quick drags (SEEP-54)
+
+| Suite | Result |
+|:--|:--|
+| Rules, bots, saving | 201 passed, 0 failed |
+| Screens in Unity, with a full online match on a local server | 136 passed, 0 failed |
+
+The server was not changed. New tests: setup, rules and score sideways, on 320x568, with large text and in both looks; changing players and swapping partners on the setup table; the account page, its name and its history; a quick flick still drags the card (this test fails without the fix).
+
+**Found on the phone and fixed:** a drag was lost when the finger left the card within one frame, for example in a quick flick or after holding the card still. The card now holds the finger from the first touch.
+
+**By touch on one emulator (Android 16, 1080x2400), test build against a local server:** score, all rules, setup for pass and play, the sheet for a player, a new solo game, a card held and then flicked onto another one, a throw with one tap, online account, a new name with the keyboard open, coin history. A pass and play game was started, but its screen cannot be photographed there, because the app blocks screenshots to protect the hands.
+
+**Still not tested:** a real phone; iOS (needs a Mac); this version against the live server; the Hindi and Punjabi texts by a native speaker.
+
 ## 28 December 2026, second version: drag and drop rebuilt, new home, room and result pages (SEEP-54)
 
 | Suite | Result |
