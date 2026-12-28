@@ -1609,8 +1609,16 @@ namespace Seep.PlayTests
             yield return Capture("online-home");
             long coins = _app.Online.Account.Coins;
             Assert.That(_app.Data.Settings.OnlineTab, Is.True);
-            Press(_app.Root.Q<Button>("claim"));
+            // The line around the button opens the week, and the coins can be taken there, too.
+            using (var click = ClickEvent.GetPooled())
+            {
+                click.target = _app.Root.Q("status");
+                _app.Root.Q("status").SendEvent(click);
+            }
+            yield return Capture("online-daily");
+            Press(_app.Root.Q("dialog").Q<Button>("claim"));
             yield return Until(() => _app.Online.Account.Coins > coins);
+            Assert.That(_app.Root.Q("dialog"), Is.Null);
             coins = _app.Online.Account.Coins;
             Press(_app.Root.Q<Button>("profile"));
             yield return Capture("online-account");

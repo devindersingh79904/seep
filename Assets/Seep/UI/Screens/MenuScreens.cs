@@ -231,16 +231,6 @@ namespace Seep.UI.Screens
                 line.Add(Ui.Text(text, "home-status-text"));
                 if (button != null) line.Add(button);
             }
-            Button Claim(Action<Action<JsonObject>> request)
-            {
-                Button claim = Ui.Button(T("claim"), "btn-primary", () => Do(request, () =>
-                {
-                    App.Sounds.Play(Sound.Coins);
-                    App.Haptics.Thud();
-                }));
-                claim.name = "claim";
-                return claim;
-            }
             if (Online.Connection == ConnectionState.Off) Fill(new Icon(Glyph.Globe), T("offlineOff"), Ui.Button(T("tryAgain"), "btn-secondary", () => Online.Connect(App.PlayerName)));
             else if (!IsConnected) Fill(new Spinner(!Settings.ReduceMotion), T(me == null ? "connecting" : "connectingAgain"), null);
             else if (me.RefillSeconds == 0) Fill(new Icon(Glyph.Gift), T("refill", Strings.Amount(me.RefillCoins)), Claim(Online.ClaimRefill));
@@ -248,6 +238,21 @@ namespace Seep.UI.Screens
             else Fill(new Icon(Glyph.Check), me.RefillSeconds > 0 ? T("refillWait", me.RefillSeconds / 3600, me.RefillSeconds / 60 % 60) : T("dailyDone"), null);
             if (IsConnected) line.RegisterCallback<ClickEvent>(e => { if (!(e.target is Button)) ShowDays(me); });
             return line;
+        }
+
+        private Button Claim(Action<Action<JsonObject>> request, Action pressed = null)
+        {
+            Button claim = Ui.Button(T("claim"), "btn-primary", () =>
+            {
+                pressed?.Invoke();
+                Do(request, () =>
+                {
+                    App.Sounds.Play(Sound.Coins);
+                    App.Haptics.Thud();
+                });
+            });
+            claim.name = "claim";
+            return claim;
         }
 
         private void ShowDays(OnlineAccount me)
@@ -262,7 +267,10 @@ namespace Seep.UI.Screens
                 days.Add(box);
             }
             string text = !me.CanClaimDaily ? T("dailyDone") : me.DailyCoins == 0 ? T("dailyRich") : T("daily", Strings.Amount(me.DailyCoins));
-            Ui.Sheet(App.Root, T("coin_daily_reward"), Ui.Text(text, "body"), days);
+            VisualElement sheet = null;
+            var content = new List<VisualElement> { Ui.Text(text, "body"), days };
+            if (me.CanClaimDaily) content.Add(Claim(Online.ClaimDaily, () => sheet.RemoveFromHierarchy()));
+            sheet = Ui.Sheet(App.Root, T("coin_daily_reward"), content.ToArray());
         }
 
         private void AskCode()
